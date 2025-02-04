@@ -1,0 +1,23 @@
+services:
+  db:
+    image: postgres:17
+    container_name: driftify-db
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+        - "5432:5432"
+    volumes:
+        - driftify-data:/var/lib/postgresql/data
+    networks:
+        - driftify-network
+    restart: unless-stopped
+
+volumes:
+  driftify-data:
+      driver: local
+
+networks:
+    driftify-network:
+      driver: bridge

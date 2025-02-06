@@ -1,4 +1,4 @@
-package com.driftify.service;
+package com.driftify.service.imple;
 
 import com.driftify.repository.UserRepository;
 import jakarta.transaction.Transactional;
@@ -10,7 +10,7 @@ import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
-public class AuthService implements UserDetailsService {
+public class UserDetailsServiceImpl implements UserDetailsService {
 
     private final UserRepository userRepository;
 

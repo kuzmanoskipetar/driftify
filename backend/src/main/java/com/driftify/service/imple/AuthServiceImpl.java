@@ -5,6 +5,8 @@ import com.driftify.exception.RoleNotFoundException;
 import com.driftify.exception.UsernameAlreadyExistsException;
 import com.driftify.model.Role;
 import com.driftify.model.User;
+import com.driftify.model.dto.AuthenticationRequest;
+import com.driftify.model.dto.AuthenticationResponse;
 import com.driftify.model.dto.RegistrationRequest;
 import com.driftify.model.enumeration.RoleName;
 import com.driftify.repository.RoleRepository;
@@ -13,9 +15,12 @@ import com.driftify.service.AuthService;
 import com.driftify.service.JwtService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.util.HashMap;
 import java.util.List;
 
 @Service
@@ -58,4 +63,23 @@ public class AuthServiceImpl implements AuthService {
         userRepository.save(user);
     }
 
+    @Override
+    public AuthenticationResponse authenticate(AuthenticationRequest request) {
+        Authentication authenticate = authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(
+                        request.getUsername(),
+                        request.getPassword()
+                )
+        );
+
+        HashMap<String, Object> claims = new HashMap<>();
+        User user = (User) authenticate.getPrincipal();
+        claims.put("fullName", user.getFirstName() + " " + user.getLastName());
+        String jwt = jwtService.generateToken(claims, user);
+
+        return AuthenticationResponse.builder()
+                .token(jwt)
+                .build();
+    }
 }
+

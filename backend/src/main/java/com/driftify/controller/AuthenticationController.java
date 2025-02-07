@@ -1,5 +1,7 @@
 package com.driftify.controller;
 
+import com.driftify.model.dto.AuthenticationRequest;
+import com.driftify.model.dto.AuthenticationResponse;
 import com.driftify.model.dto.RegistrationRequest;
 import com.driftify.service.AuthService;
 import jakarta.validation.Valid;
@@ -23,5 +25,13 @@ public class AuthenticationController {
         authService.register(request);
         return ResponseEntity.accepted()
                 .build();
+    }
+
+    @PostMapping("/authenticate")
+    @ResponseStatus(HttpStatus.OK)
+    public ResponseEntity<AuthenticationResponse> authenticate(
+            @RequestBody @Valid AuthenticationRequest request
+    ) {
+        return ResponseEntity.ok(authService.authenticate(request));
     }
 }

@@ -91,6 +91,7 @@ public class User implements UserDetails {
 
     @Override
     public boolean isEnabled() {
-        return isEmailVerified || isPhoneNumberVerified;
+        return true;
+        //return isEmailVerified || isPhoneNumberVerified;
     }
 }

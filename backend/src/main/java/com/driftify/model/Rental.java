@@ -58,9 +58,8 @@ public class Rental {
     @CreationTimestamp
     private LocalDateTime createdAt;
 
-//    TODO: Uncomment this when the review feature is implemented
-//    @OneToOne(mappedBy = "rental", cascade = CascadeType.ALL)
-//    private Review review;
+    @OneToOne(mappedBy = "rental", cascade = CascadeType.ALL)
+    private Review review;
 
     @PrePersist
     public void calculateTotalPrice() {

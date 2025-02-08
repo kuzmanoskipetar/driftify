@@ -1,0 +1,29 @@
+package com.driftify.exception.handler;
+
+import lombok.Getter;
+import org.springframework.http.HttpStatus;
+
+@Getter
+public enum ErrorCodes {
+
+    NO_CODE(0, HttpStatus.NOT_IMPLEMENTED, "An unspecified error occurred"),
+    INCORRECT_CURRENT_PASSWORD(300, HttpStatus.BAD_REQUEST, "The current password provided is incorrect"),
+    NEW_PASSWORD_DOES_NOT_MATCH(301, HttpStatus.BAD_REQUEST, "The new password does not match"),
+    ACCOUNT_LOCKED(302, HttpStatus.FORBIDDEN, "This account has been temporarily locked"),
+    ACCOUNT_DISABLED(303, HttpStatus.FORBIDDEN, "This account is disabled"),
+    BAD_CREDENTIALS(304, HttpStatus.UNAUTHORIZED, "Invalid username or password"),
+    EMAIL_ALREADY_EXISTS(305, HttpStatus.CONFLICT, "Email is already in use"),
+    USERNAME_ALREADY_EXISTS(306, HttpStatus.CONFLICT, "Username is already taken"),
+    ROLE_NOT_FOUND(307, HttpStatus.NOT_FOUND, "Role not found");
+
+    private final int code;
+    private final HttpStatus httpStatus;
+    private final String description;
+
+
+    ErrorCodes(int code, HttpStatus httpStatus, String description) {
+        this.code = code;
+        this.httpStatus = httpStatus;
+        this.description = description;
+    }
+}

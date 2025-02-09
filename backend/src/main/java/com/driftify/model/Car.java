@@ -2,6 +2,7 @@ package com.driftify.model;
 
 import com.driftify.model.enumeration.FuelType;
 import com.driftify.model.enumeration.Transmission;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.hypersistence.utils.hibernate.type.json.JsonType;
 import jakarta.persistence.*;
 import lombok.*;
@@ -70,13 +71,16 @@ public class Car {
     @Column(columnDefinition = "text")
     private String description;
 
-    private boolean available = true;
+    @OneToMany(mappedBy = "car", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @JsonIgnore
+    private List<CarAvailability> availability;
 
     @Type(JsonType.class)
     @Column(columnDefinition = "jsonb", nullable = false)
     private Map<String, Boolean> additionalFeatures;
 
-    @OneToMany(mappedBy = "car", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "car", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @JsonIgnore
     private List<CarImage> images = new ArrayList<>();
 
     @CreationTimestamp

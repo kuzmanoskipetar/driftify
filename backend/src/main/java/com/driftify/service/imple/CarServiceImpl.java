@@ -15,6 +15,8 @@ import com.driftify.repository.UserRepository;
 import com.driftify.service.CarService;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -71,5 +73,20 @@ public class CarServiceImpl implements CarService {
         }
 
         carRepository.delete(car);
+    }
+
+    @Override
+    public Page<CarResponseDTO> getAllCars(Pageable pageable) {
+        return carRepository.findAll(pageable)
+                .map(car -> modelMapper.map(car, CarResponseDTO.class));
+    }
+
+    @Override
+    public CarResponseDTO getCarById(Long carId) {
+
+        Car car = carRepository.findById(carId)
+                .orElseThrow(() -> new CarNotFoundException("Car with ID: " + carId + " does not exist"));
+
+        return modelMapper.map(car, CarResponseDTO.class);
     }
 }

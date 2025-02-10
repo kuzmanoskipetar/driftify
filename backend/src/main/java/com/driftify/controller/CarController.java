@@ -6,6 +6,10 @@ import com.driftify.model.dto.CarResponseDTO;
 import com.driftify.service.imple.CarServiceImpl;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -36,5 +40,23 @@ public class CarController {
     ) {
         Long userId = ((User) userDetails).getId();
         carService.deleteCar(userId, carId);
+    }
+
+    @GetMapping
+    public ResponseEntity<Page<CarResponseDTO>> getAllCars(
+            @RequestParam(name = "page", defaultValue = "0") int page,
+            @RequestParam(name = "size", defaultValue = "10") int size,
+            @RequestParam(name = "sortBy", defaultValue = "createdAt") String sortBy,
+            @RequestParam(name = "direction",defaultValue = "desc") String direction
+    ) {
+        Sort.Direction sortDirection = Sort.Direction.fromString(direction);
+        Pageable pageable = PageRequest.of(page, size, Sort.by(sortDirection, sortBy));
+
+        return ResponseEntity.ok(carService.getAllCars(pageable));
+    }
+
+    @GetMapping("/{carId}")
+    public ResponseEntity<CarResponseDTO> getCarById(@PathVariable Long carId) {
+        return ResponseEntity.ok(carService.getCarById(carId));
     }
 }

@@ -16,7 +16,9 @@ public enum ErrorCodes {
     USERNAME_ALREADY_EXISTS(306, HttpStatus.CONFLICT, "Username is already taken"),
     ROLE_NOT_FOUND(307, HttpStatus.NOT_FOUND, "Role not found"),
     USER_NOT_FOUND(308, HttpStatus.NOT_FOUND, "User not found"),
-    INVALID_ENUM(309, HttpStatus.BAD_REQUEST, "Invalid enum field value"),;
+    INVALID_ENUM(309, HttpStatus.BAD_REQUEST, "Invalid enum field value"),
+    CAR_NOT_FOUND(310, HttpStatus.NOT_FOUND, "Car not found"),
+    UNAUTHORIZED_OPERATION(311, HttpStatus.UNAUTHORIZED, "Unauthorized access");
 
     private final int code;
     private final HttpStatus httpStatus;

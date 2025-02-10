@@ -1,6 +1,8 @@
 package com.driftify.service.imple;
 
+import com.driftify.exception.CarNotFoundException;
 import com.driftify.exception.InvalidEnumException;
+import com.driftify.exception.UnauthorizedOperationException;
 import com.driftify.exception.UserNotFoundException;
 import com.driftify.model.Car;
 import com.driftify.model.User;
@@ -32,8 +34,8 @@ public class CarServiceImpl implements CarService {
         Transmission transmission;
         FuelType fuelType;
         try {
-        transmission = Transmission.valueOf(carRequestDTO.getTransmission().toUpperCase());
-        fuelType = FuelType.valueOf(carRequestDTO.getFuelType().toUpperCase());
+            transmission = Transmission.valueOf(carRequestDTO.getTransmission().toUpperCase());
+            fuelType = FuelType.valueOf(carRequestDTO.getFuelType().toUpperCase());
         } catch (IllegalArgumentException e) {
             throw new InvalidEnumException("Invalid type for enum: " + carRequestDTO.getFuelType());
         }
@@ -57,5 +59,17 @@ public class CarServiceImpl implements CarService {
                 .build();
 
         return modelMapper.map(carRepository.save(car), CarResponseDTO.class);
+    }
+
+    @Override
+    public void deleteCar(Long userId, Long carId) {
+        Car car = carRepository.findById(carId)
+                .orElseThrow(() -> new CarNotFoundException("Car with ID: " + carId + " does not exist"));
+
+        if (!car.getOwner().getId().equals(userId)) {
+            throw new UnauthorizedOperationException("You do not own this car, so you cannot delete it");
+        }
+
+        carRepository.delete(car);
     }
 }

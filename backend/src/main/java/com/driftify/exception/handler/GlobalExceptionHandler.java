@@ -16,6 +16,28 @@ import java.util.Set;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(UnauthorizedOperationException.class)
+    public ResponseEntity<ExceptionResponse> handleUnauthorizedOperationException(UnauthorizedOperationException exp) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(ExceptionResponse.builder()
+                        .businessErrorCode(ErrorCodes.UNAUTHORIZED_OPERATION.getCode())
+                        .businessErrorDescription(ErrorCodes.UNAUTHORIZED_OPERATION.getDescription())
+                        .error(exp.getMessage())
+                        .build()
+                );
+    }
+
+    @ExceptionHandler(CarNotFoundException.class)
+    public ResponseEntity<ExceptionResponse> handleCarNotFoundException(CarNotFoundException exp) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(ExceptionResponse.builder()
+                        .businessErrorCode(ErrorCodes.CAR_NOT_FOUND.getCode())
+                        .businessErrorDescription(ErrorCodes.CAR_NOT_FOUND.getDescription())
+                        .error(exp.getMessage())
+                        .build()
+                );
+    }
+
     @ExceptionHandler(InvalidEnumException.class)
     public ResponseEntity<ExceptionResponse> handleInvalidEnumException(InvalidEnumException exp) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)

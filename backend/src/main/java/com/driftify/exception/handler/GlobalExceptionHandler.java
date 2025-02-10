@@ -1,8 +1,6 @@
 package com.driftify.exception.handler;
 
-import com.driftify.exception.EmailAlreadyExistsException;
-import com.driftify.exception.RoleNotFoundException;
-import com.driftify.exception.UsernameAlreadyExistsException;
+import com.driftify.exception.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -17,6 +15,28 @@ import java.util.Set;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    @ExceptionHandler(InvalidEnumException.class)
+    public ResponseEntity<ExceptionResponse> handleInvalidEnumException(InvalidEnumException exp) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ExceptionResponse.builder()
+                        .businessErrorCode(ErrorCodes.INVALID_ENUM.getCode())
+                        .businessErrorDescription(ErrorCodes.INVALID_ENUM.getDescription())
+                        .error(exp.getMessage())
+                        .build()
+                );
+    }
+
+    @ExceptionHandler(UserNotFoundException.class)
+    public ResponseEntity<ExceptionResponse> handleUserNotFoundException(UserNotFoundException exp) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(ExceptionResponse.builder()
+                        .businessErrorCode(ErrorCodes.USER_NOT_FOUND.getCode())
+                        .businessErrorDescription(ErrorCodes.USER_NOT_FOUND.getDescription())
+                        .error(exp.getMessage())
+                        .build()
+                );
+    }
 
     @ExceptionHandler(EmailAlreadyExistsException.class)
     public ResponseEntity<ExceptionResponse> handleEmailAlreadyExistsException(EmailAlreadyExistsException exp) {

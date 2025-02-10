@@ -14,7 +14,9 @@ public enum ErrorCodes {
     BAD_CREDENTIALS(304, HttpStatus.UNAUTHORIZED, "Invalid username or password"),
     EMAIL_ALREADY_EXISTS(305, HttpStatus.CONFLICT, "Email is already in use"),
     USERNAME_ALREADY_EXISTS(306, HttpStatus.CONFLICT, "Username is already taken"),
-    ROLE_NOT_FOUND(307, HttpStatus.NOT_FOUND, "Role not found");
+    ROLE_NOT_FOUND(307, HttpStatus.NOT_FOUND, "Role not found"),
+    USER_NOT_FOUND(308, HttpStatus.NOT_FOUND, "User not found"),
+    INVALID_ENUM(309, HttpStatus.BAD_REQUEST, "Invalid enum field value"),;
 
     private final int code;
     private final HttpStatus httpStatus;

@@ -1,9 +1,11 @@
 package com.driftify.controller;
 
+import com.driftify.exception.InvalidSortDirectionException;
 import com.driftify.model.User;
 import com.driftify.model.dto.CarRequestDTO;
 import com.driftify.model.dto.CarResponseDTO;
 import com.driftify.model.dto.CarUpdateDTO;
+import com.driftify.model.enumeration.SortField;
 import com.driftify.service.CarService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -52,8 +54,17 @@ public class CarController {
             @RequestParam(name = "sortBy", defaultValue = "createdAt") String sortBy,
             @RequestParam(name = "direction", defaultValue = "desc") String direction
     ) {
-        Sort.Direction sortDirection = Sort.Direction.fromString(direction);
-        Pageable pageable = PageRequest.of(page, size, Sort.by(sortDirection, sortBy));
+
+        Sort.Direction sortDirection;
+        try {
+            sortDirection = Sort.Direction.fromString(direction.toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new InvalidSortDirectionException("Direction must be either 'ASC' or 'DESC'");
+        }
+
+        SortField sortField = SortField.fromString(sortBy);
+        Pageable pageable = PageRequest.of(page, size,
+                Sort.by(sortDirection, sortField.getFieldName()));
 
         return ResponseEntity.ok(carService.getAllCars(pageable));
     }

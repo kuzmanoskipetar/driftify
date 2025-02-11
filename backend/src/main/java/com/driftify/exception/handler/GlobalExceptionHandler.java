@@ -16,6 +16,28 @@ import java.util.Set;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(InvalidSortFieldException.class)
+    public ResponseEntity<ExceptionResponse> handleInvalidSortField(InvalidSortFieldException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ExceptionResponse.builder()
+                        .businessErrorCode(ErrorCodes.INVALID_SORT_FIELD.getCode())
+                        .businessErrorDescription(ErrorCodes.INVALID_SORT_FIELD.getDescription())
+                        .error(ex.getMessage())
+                        .build()
+                );
+    }
+
+    @ExceptionHandler(InvalidSortDirectionException.class)
+    public ResponseEntity<ExceptionResponse> handleInvalidSortDirection(InvalidSortDirectionException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ExceptionResponse.builder()
+                        .businessErrorCode(ErrorCodes.INVALID_SORT_DIRECTION.getCode())
+                        .businessErrorDescription(ErrorCodes.INVALID_SORT_DIRECTION.getDescription())
+                        .error(ex.getMessage())
+                        .build()
+                );
+    }
+
     @ExceptionHandler(UnauthorizedOperationException.class)
     public ResponseEntity<ExceptionResponse> handleUnauthorizedOperationException(UnauthorizedOperationException exp) {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)

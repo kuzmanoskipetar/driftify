@@ -18,7 +18,10 @@ public enum ErrorCodes {
     USER_NOT_FOUND(308, HttpStatus.NOT_FOUND, "User not found"),
     INVALID_ENUM(309, HttpStatus.BAD_REQUEST, "Invalid enum field value"),
     CAR_NOT_FOUND(310, HttpStatus.NOT_FOUND, "Car not found"),
-    UNAUTHORIZED_OPERATION(311, HttpStatus.UNAUTHORIZED, "Unauthorized access");
+    UNAUTHORIZED_OPERATION(311, HttpStatus.UNAUTHORIZED, "Unauthorized access"),
+    INVALID_SORT_DIRECTION(312, HttpStatus.BAD_REQUEST, "Invalid sort direction provided"),
+    INVALID_SORT_FIELD(313, HttpStatus.BAD_REQUEST, "Invalid sort field provided");
+
 
     private final int code;
     private final HttpStatus httpStatus;

@@ -35,14 +35,7 @@ public class CarServiceImpl implements CarService {
         User owner = userRepository.findById(ownerId)
                 .orElseThrow(() -> new UserNotFoundException("Owner not found"));
 
-        Transmission transmission;
-        FuelType fuelType;
-        try {
-            transmission = Transmission.valueOf(carRequestDTO.getTransmission().toUpperCase());
-            fuelType = FuelType.valueOf(carRequestDTO.getFuelType().toUpperCase());
-        } catch (IllegalArgumentException e) {
-            throw new InvalidEnumException("Invalid type for enum: " + carRequestDTO.getFuelType());
-        }
+        validateEnums(carRequestDTO.getTransmission(), carRequestDTO.getFuelType());
 
         Car car = Car.builder()
                 .owner(owner)
@@ -53,8 +46,8 @@ public class CarServiceImpl implements CarService {
                 .seatingCapacity(carRequestDTO.getSeatingCapacity())
                 .firstRegistration(carRequestDTO.getFirstRegistration())
                 .numberOfDoors(carRequestDTO.getNumberOfDoors())
-                .fuelType(fuelType)
-                .transmission(transmission)
+                .fuelType(FuelType.valueOf(carRequestDTO.getFuelType().toUpperCase()))
+                .transmission(Transmission.valueOf(carRequestDTO.getTransmission().toUpperCase()))
                 .fuelConsumption(carRequestDTO.getFuelConsumption())
                 .dailyRate(carRequestDTO.getDailyRate())
                 .description(carRequestDTO.getDescription())

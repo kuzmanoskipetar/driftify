@@ -23,12 +23,12 @@ public class CarRequestDTO {
     private String category;
 
     @NotNull(message = "Mileage is required")
-    @Min(0)
+    @Min(value = 0, message = "Mileage cannot be negative")
     private Integer mileage;
 
     @NotNull(message = "Seating capacity is required")
-    @Min(1)
-    @Max(10)
+    @Min(value = 1, message = "Seating capacity must be at least 1")
+    @Max(value = 10, message = "Seating capacity cannot exceed 10")
     private Integer seatingCapacity;
 
     @NotNull(message = "First registration date is required")
@@ -36,8 +36,8 @@ public class CarRequestDTO {
     private LocalDate firstRegistration;
 
     @NotNull(message = "Number of doors is required")
-    @Min(2)
-    @Max(5)
+    @Min(value = 2, message = "Number of doors must be at least 2")
+    @Max(value = 5, message = "Number of doors cannot exceed 5")
     private Integer numberOfDoors;
 
     @NotBlank(message = "Fuel type is required")
@@ -47,14 +47,16 @@ public class CarRequestDTO {
     private String transmission;
 
     @NotNull(message = "Fuel consumption is required")
-    @DecimalMin("0.0")
+    @DecimalMin(value = "0.0", message = "Fuel consumption must be positive")
     private double fuelConsumption;
 
     @NotNull(message = "Daily rate is required")
-    @DecimalMin("0.0")
+    @DecimalMin(value = "0.0", message = "Daily rate must be positive")
     private BigDecimal dailyRate;
 
+    @Size(max = 1000, message = "Description cannot exceed 1000 characters")
     private String description;
 
+    @NotNull(message = "Additional features are required")
     private Map<String, Boolean> additionalFeatures;
 }

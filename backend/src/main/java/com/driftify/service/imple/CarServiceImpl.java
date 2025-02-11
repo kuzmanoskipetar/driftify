@@ -8,6 +8,7 @@ import com.driftify.model.Car;
 import com.driftify.model.User;
 import com.driftify.model.dto.CarRequestDTO;
 import com.driftify.model.dto.CarResponseDTO;
+import com.driftify.model.dto.CarUpdateDTO;
 import com.driftify.model.enumeration.FuelType;
 import com.driftify.model.enumeration.Transmission;
 import com.driftify.repository.CarRepository;
@@ -20,6 +21,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 
 @Service
 @RequiredArgsConstructor
@@ -88,5 +90,77 @@ public class CarServiceImpl implements CarService {
                 .orElseThrow(() -> new CarNotFoundException("Car with ID: " + carId + " does not exist"));
 
         return modelMapper.map(car, CarResponseDTO.class);
+    }
+
+    @Override
+    public CarResponseDTO updateCar(Long carId, Long userId, CarUpdateDTO updateDTO) {
+        Car car = carRepository.findById(carId)
+                .orElseThrow(() -> new CarNotFoundException("Car with ID: " + carId + " does not exist"));
+
+        if (!car.getOwner().getId().equals(userId)) {
+            throw new UnauthorizedOperationException("You do not own this car, so you cannot update it");
+        }
+
+        validateEnums(updateDTO.getTransmission(), updateDTO.getFuelType());
+        updateCarFields(car, updateDTO);
+
+        Car updatedCar = carRepository.save(car);
+        return modelMapper.map(updatedCar, CarResponseDTO.class);
+    }
+
+    private void validateEnums(String transmission, String fuelType) {
+        try {
+            if (transmission != null) {
+                Transmission.valueOf(transmission.toUpperCase());
+            }
+            if (fuelType != null) {
+                FuelType.valueOf(fuelType.toUpperCase());
+            }
+        } catch (IllegalArgumentException e) {
+            throw new InvalidEnumException(
+                    "Invalid enum value! Must be one of: \n" +
+                            "Transmission: " + Arrays.toString(Transmission.values()) + "\n" +
+                            "Fuel Type: " + Arrays.toString(FuelType.values())
+            );
+        }
+    }
+
+    private void updateCarFields(Car car, CarUpdateDTO updateDTO) {
+        if (updateDTO.getBrand() != null) {
+            car.setBrand(updateDTO.getBrand());
+        }
+        if (updateDTO.getModel() != null) {
+            car.setModel(updateDTO.getModel());
+        }
+        if (updateDTO.getCategory() != null) {
+            car.setCategory(updateDTO.getCategory());
+        }
+        if (updateDTO.getMileage() != null) {
+            car.setMileage(updateDTO.getMileage());
+        }
+        if (updateDTO.getSeatingCapacity() != null) {
+            car.setSeatingCapacity(updateDTO.getSeatingCapacity());
+        }
+        if (updateDTO.getNumberOfDoors() != null) {
+            car.setNumberOfDoors(updateDTO.getNumberOfDoors());
+        }
+        if (updateDTO.getFuelType() != null) {
+            car.setFuelType(FuelType.valueOf(updateDTO.getFuelType().toUpperCase()));
+        }
+        if (updateDTO.getTransmission() != null) {
+            car.setTransmission(Transmission.valueOf(updateDTO.getTransmission().toUpperCase()));
+        }
+        if (updateDTO.getFuelConsumption() != null) {
+            car.setFuelConsumption(updateDTO.getFuelConsumption());
+        }
+        if (updateDTO.getDailyRate() != null) {
+            car.setDailyRate(updateDTO.getDailyRate());
+        }
+        if (updateDTO.getDescription() != null) {
+            car.setDescription(updateDTO.getDescription());
+        }
+        if (updateDTO.getAdditionalFeatures() != null) {
+            car.setAdditionalFeatures(updateDTO.getAdditionalFeatures());
+        }
     }
 }

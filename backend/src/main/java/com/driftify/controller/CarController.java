@@ -3,7 +3,8 @@ package com.driftify.controller;
 import com.driftify.model.User;
 import com.driftify.model.dto.CarRequestDTO;
 import com.driftify.model.dto.CarResponseDTO;
-import com.driftify.service.imple.CarServiceImpl;
+import com.driftify.model.dto.CarUpdateDTO;
+import com.driftify.service.CarService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -14,14 +15,16 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/cars")
 @RequiredArgsConstructor
+@Validated
 public class CarController {
 
-    private final CarServiceImpl carService;
+    private final CarService carService;
 
     @PostMapping
     public ResponseEntity<CarResponseDTO> createCar(
@@ -47,7 +50,7 @@ public class CarController {
             @RequestParam(name = "page", defaultValue = "0") int page,
             @RequestParam(name = "size", defaultValue = "10") int size,
             @RequestParam(name = "sortBy", defaultValue = "createdAt") String sortBy,
-            @RequestParam(name = "direction",defaultValue = "desc") String direction
+            @RequestParam(name = "direction", defaultValue = "desc") String direction
     ) {
         Sort.Direction sortDirection = Sort.Direction.fromString(direction);
         Pageable pageable = PageRequest.of(page, size, Sort.by(sortDirection, sortBy));
@@ -58,5 +61,15 @@ public class CarController {
     @GetMapping("/{carId}")
     public ResponseEntity<CarResponseDTO> getCarById(@PathVariable Long carId) {
         return ResponseEntity.ok(carService.getCarById(carId));
+    }
+
+    @PutMapping("/{carId}")
+    public ResponseEntity<CarResponseDTO> updateCar(
+            @PathVariable Long carId,
+            @RequestBody @Valid CarUpdateDTO updateDTO,
+            @AuthenticationPrincipal UserDetails userDetails
+    ) {
+        Long userId = ((User) userDetails).getId();
+        return ResponseEntity.ok(carService.updateCar(carId, userId, updateDTO));
     }
 }

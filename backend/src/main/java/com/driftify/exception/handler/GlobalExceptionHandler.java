@@ -16,6 +16,28 @@ import java.util.Set;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(InvalidDateRangeException.class)
+    public ResponseEntity<ExceptionResponse> handleInvalidDateRange(InvalidDateRangeException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ExceptionResponse.builder()
+                        .businessErrorCode(ErrorCodes.INVALID_DATE_RANGE.getCode())
+                        .businessErrorDescription(ErrorCodes.INVALID_DATE_RANGE.getDescription())
+                        .error(ex.getMessage())
+                        .build()
+                );
+    }
+
+    @ExceptionHandler(DateUnavailableException.class)
+    public ResponseEntity<ExceptionResponse> handleDateUnavailable(DateUnavailableException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ExceptionResponse.builder()
+                        .businessErrorCode(ErrorCodes.DATE_UNAVAILABLE.getCode())
+                        .businessErrorDescription(ErrorCodes.DATE_UNAVAILABLE.getDescription())
+                        .error(ex.getMessage())
+                        .build()
+                );
+    }
+
     @ExceptionHandler(InvalidSortFieldException.class)
     public ResponseEntity<ExceptionResponse> handleInvalidSortField(InvalidSortFieldException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)

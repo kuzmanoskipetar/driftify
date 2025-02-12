@@ -20,8 +20,9 @@ public enum ErrorCodes {
     CAR_NOT_FOUND(310, HttpStatus.NOT_FOUND, "Car not found"),
     UNAUTHORIZED_OPERATION(311, HttpStatus.UNAUTHORIZED, "Unauthorized access"),
     INVALID_SORT_DIRECTION(312, HttpStatus.BAD_REQUEST, "Invalid sort direction provided"),
-    INVALID_SORT_FIELD(313, HttpStatus.BAD_REQUEST, "Invalid sort field provided");
-
+    INVALID_SORT_FIELD(313, HttpStatus.BAD_REQUEST, "Invalid sort field provided"),
+    DATE_UNAVAILABLE(314, HttpStatus.CONFLICT, "Car is unavailable for selected dates"),
+    INVALID_DATE_RANGE(315, HttpStatus.BAD_REQUEST, "Invalid date range provided");
 
     private final int code;
     private final HttpStatus httpStatus;

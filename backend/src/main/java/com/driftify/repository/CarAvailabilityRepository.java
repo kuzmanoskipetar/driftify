@@ -9,4 +9,6 @@ import java.time.LocalDate;
 @Repository
 public interface CarAvailabilityRepository extends JpaRepository<CarAvailability, Long> {
     boolean existsByCarIdAndUnavailableDateBetween(Long carId, LocalDate startDate, LocalDate endDate);
+
+    void deleteByCarIdAndUnavailableDateBetween(Long carId, LocalDate startDate, LocalDate endDate);
 }

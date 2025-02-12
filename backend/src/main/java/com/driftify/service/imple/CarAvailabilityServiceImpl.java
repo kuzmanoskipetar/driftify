@@ -55,6 +55,24 @@ public class CarAvailabilityServiceImpl implements CarAvailabilityService {
                 .collect(Collectors.toList());
     }
 
+    @Override
+    public void unblockCarDates(Long carId, Long userId, LocalDate startDate, LocalDate endDate) {
+        Car car = carRepository.findById(carId)
+                .orElseThrow(() -> new CarNotFoundException("Car with ID: " + carId + " does not exist"));
+
+        if (!car.getOwner().getId().equals(userId)) {
+            throw new UnauthorizedOperationException("You do not own this car");
+        }
+
+        validateDateRange(startDate, endDate);
+
+        if (!isCarUnavailableInRange(carId, startDate, endDate)) {
+            throw new DateUnavailableException("Car is not unavailable in this date range");
+        }
+
+        availabilityRepository.deleteByCarIdAndUnavailableDateBetween(carId, startDate, endDate);
+    }
+
     private void validateDateRange(LocalDate startDate, LocalDate endDate) {
         if (startDate.isAfter(endDate)) {
             throw new InvalidDateRangeException("Start date must be before end date");

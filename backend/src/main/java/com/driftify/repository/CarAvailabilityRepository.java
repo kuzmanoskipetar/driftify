@@ -11,4 +11,6 @@ public interface CarAvailabilityRepository extends JpaRepository<CarAvailability
     boolean existsByCarIdAndUnavailableDateBetween(Long carId, LocalDate startDate, LocalDate endDate);
 
     void deleteByCarIdAndUnavailableDateBetween(Long carId, LocalDate startDate, LocalDate endDate);
+
+    void deleteByUnavailableDateBefore(LocalDate today);
 }

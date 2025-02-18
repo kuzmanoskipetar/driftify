@@ -2,7 +2,6 @@ package com.driftify.service.imple;
 
 import com.driftify.exception.CarNotFoundException;
 import com.driftify.exception.DateUnavailableException;
-import com.driftify.exception.InvalidDateRangeException;
 import com.driftify.exception.UnauthorizedOperationException;
 import com.driftify.model.Car;
 import com.driftify.model.CarAvailability;
@@ -12,6 +11,7 @@ import com.driftify.model.enumeration.UnavailabilityReason;
 import com.driftify.repository.CarAvailabilityRepository;
 import com.driftify.repository.CarRepository;
 import com.driftify.service.CarAvailabilityService;
+import com.driftify.service.CarAvailabilityValidationService;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Service;
@@ -26,9 +26,9 @@ import java.util.stream.Collectors;
 public class CarAvailabilityServiceImpl implements CarAvailabilityService {
 
     private final CarRepository carRepository;
-    private final CarAvailabilityRepository availabilityRepository;
     private final CarAvailabilityRepository carAvailabilityRepository;
     private final ModelMapper modelMapper;
+    private final CarAvailabilityValidationService validationService;
 
     @Override
     public List<CarAvailabilityResponseDTO> blockCarDates(Long carId, Long userId, CarAvailabilityRequestDTO requestDTO) {
@@ -39,9 +39,7 @@ public class CarAvailabilityServiceImpl implements CarAvailabilityService {
             throw new UnauthorizedOperationException("You do not own this car");
         }
 
-        validateDateRange(requestDTO.getStartDate(), requestDTO.getEndDate());
-
-        if (isCarUnavailableInRange(carId, requestDTO.getStartDate(), requestDTO.getEndDate())) {
+        if (!validationService.isCarAvailable(carId, requestDTO.getStartDate(), requestDTO.getEndDate())) {
             throw new DateUnavailableException("Car is already unavailable in this date range");
         }
 
@@ -64,27 +62,11 @@ public class CarAvailabilityServiceImpl implements CarAvailabilityService {
             throw new UnauthorizedOperationException("You do not own this car");
         }
 
-        validateDateRange(startDate, endDate);
-
-        if (!isCarUnavailableInRange(carId, startDate, endDate)) {
+        if (validationService.isCarAvailable(carId, startDate, endDate)) {
             throw new DateUnavailableException("Car is not unavailable in this date range");
         }
 
-        availabilityRepository.deleteByCarIdAndUnavailableDateBetween(carId, startDate, endDate);
-    }
-
-    private void validateDateRange(LocalDate startDate, LocalDate endDate) {
-        if (startDate.isAfter(endDate)) {
-            throw new InvalidDateRangeException("Start date must be before end date");
-        }
-
-        if (endDate.isBefore(LocalDate.now())) {
-            throw new InvalidDateRangeException("Cannot mark past dates as unavailable");
-        }
-    }
-
-    private boolean isCarUnavailableInRange(Long carId, LocalDate startDate, LocalDate endDate) {
-        return availabilityRepository.existsByCarIdAndUnavailableDateBetween(carId, startDate, endDate);
+        carAvailabilityRepository.deleteByCarIdAndUnavailableDateBetween(carId, startDate, endDate);
     }
 
     private List<CarAvailability> createAvailabilityRecords(Car car, LocalDate startDate, LocalDate endDate, UnavailabilityReason unavailabilityReason) {

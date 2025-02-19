@@ -87,9 +87,7 @@ public class RentalServiceImpl implements RentalService {
     @Override
     @Transactional(readOnly = true)
     public List<RentalResponseDTO> getUserRentals(Long ownerId) {
-        if (!userRepository.existsById(ownerId)) {
-            throw new UserNotFoundException("User not found");
-        }
+        verifyUserExists(ownerId);
 
         return rentalRepository.findByRenterId(ownerId)
                 .stream()
@@ -100,9 +98,7 @@ public class RentalServiceImpl implements RentalService {
     @Override
     @Transactional(readOnly = true)
     public List<RentalResponseDTO> getOwnerRentals(Long ownerId) {
-        if (!userRepository.existsById(ownerId)) {
-            throw new UserNotFoundException("User not found");
-        }
+        verifyUserExists(ownerId);
 
         return rentalRepository.findByCarOwnerId(ownerId)
                 .stream()
@@ -113,14 +109,11 @@ public class RentalServiceImpl implements RentalService {
     @Override
     @Transactional(readOnly = true)
     public RentalResponseDTO getRentalById(Long userId, Long rentalId) {
-        if (!userRepository.existsById(userId)) {
-            throw new UserNotFoundException("User not found");
-        }
+        verifyUserExists(userId);
 
-        Rental rental = rentalRepository.findById(rentalId)
-                .orElseThrow(() -> new RentalNotFoundException("Rental not found"));
+        Rental rental = getRentalById(rentalId);
 
-        if (!rental.getRenter().getId().equals(userId) && !rental.getCar().getOwner().getId().equals(userId)) {
+        if ((!isUserRenter(rental, userId) && !isUserOwner(rental, userId))) {
             throw new UnauthorizedRentalAccessException("You are not authorized to view this rental");
         }
 
@@ -129,38 +122,30 @@ public class RentalServiceImpl implements RentalService {
 
     @Override
     public RentalStatusResponseDTO updateRentalStatus(Long rentalId, Long userId, RentalStatusUpdateDTO statusUpdateDTO) {
-        if (!userRepository.existsById(userId)) {
-            throw new UserNotFoundException("User not found");
-        }
+        verifyUserExists(userId);
 
-        Rental rental = rentalRepository.findById(rentalId)
-                .orElseThrow(() -> new RentalNotFoundException("Rental not found"));
+        Rental rental = getRentalById(rentalId);
 
-        if (!rental.getCar().getOwner().getId().equals(userId)) {
-            throw new UnauthorizedRentalAccessException("Only the car owner can update rental status");
-        }
+        RentalStatus newStatus = validateAndParseStatus(statusUpdateDTO.getStatus());
+        RentalStatus currentStatus = rental.getStatus();
 
-        validateEnums(statusUpdateDTO.getStatus());
-        String oldStatus = rental.getStatus().toString();
-        String newStatus = statusUpdateDTO.getStatus().toUpperCase();
+        validateUserAuthorization(rental, userId, newStatus);
+        validateStatusChange(currentStatus, newStatus);
 
-        validateStatusTransition(rental, RentalStatus.valueOf(newStatus));
-
-        rental.setStatus(RentalStatus.valueOf(newStatus));
-        rental.setStatusUpdatedAt(LocalDateTime.now());
-        Rental updatedRental = rentalRepository.save(rental);
+        Rental updatedRental = updateRentalStatus(rental, newStatus);
 
         RentalStatusResponseDTO responseDTO = modelMapper.map(updatedRental, RentalStatusResponseDTO.class);
-        responseDTO.setOldStatus(RentalStatus.valueOf(oldStatus));
+        responseDTO.setOldStatus(currentStatus);
 
         return responseDTO;
     }
 
-    private void validateEnums(String status) {
+    private RentalStatus validateAndParseStatus(String status) {
         try {
             if (status != null) {
-                RentalStatus.valueOf(status.toUpperCase());
+                return RentalStatus.valueOf(status.toUpperCase());
             }
+            throw new InvalidEnumException("Status cannot be null");
         } catch (IllegalArgumentException e) {
             throw new InvalidEnumException(
                     "Invalid rental status! Must be one of: " +
@@ -170,9 +155,33 @@ public class RentalServiceImpl implements RentalService {
         }
     }
 
-    private void validateStatusTransition(Rental rental, RentalStatus newStatus) {
-        RentalStatus currentStatus = rental.getStatus();
+    private void validateUserAuthorization(Rental rental, Long userId, RentalStatus newStatus) {
+        if (newStatus == RentalStatus.CANCELLED) {
+            if (!isUserOwner(rental, userId) && !isUserRenter(rental, userId)) {
+                throw new UnauthorizedRentalAccessException("You are not authorized to cancel this rental");
+            }
+        } else if (!isUserOwner(rental, userId)) {
+            throw new UnauthorizedRentalAccessException("Only the car owner can update rental status");
+        }
+    }
 
+    private void validateStatusChange(RentalStatus currentStatus, RentalStatus newStatus) {
+        if (newStatus == RentalStatus.CANCELLED) {
+            validateCancellation(currentStatus);
+        } else {
+            validateStatusTransition(currentStatus, newStatus);
+        }
+    }
+
+    private void validateCancellation(RentalStatus currentStatus) {
+        if (currentStatus != RentalStatus.PENDING && currentStatus != RentalStatus.APPROVED) {
+            throw new InvalidStatusUpdateException(
+                    "Rental can only be cancelled when in PENDING or APPROVED currentStatus"
+            );
+        }
+    }
+
+    private void validateStatusTransition(RentalStatus currentStatus, RentalStatus newStatus) {
         if (currentStatus == newStatus) {
             throw new InvalidStatusUpdateException("New status must be different from current status");
         }
@@ -204,6 +213,31 @@ public class RentalServiceImpl implements RentalService {
         } else {
             throw new InvalidStatusUpdateException("Invalid status transition");
         }
+    }
+
+    private Rental updateRentalStatus(Rental rental, RentalStatus newStatus) {
+        rental.setStatus(newStatus);
+        rental.setStatusUpdatedAt(LocalDateTime.now());
+        return rentalRepository.save(rental);
+    }
+
+    private void verifyUserExists(Long userId) {
+        if (!userRepository.existsById(userId)) {
+            throw new UserNotFoundException("User not found");
+        }
+    }
+
+    private Rental getRentalById(Long rentalId) {
+        return rentalRepository.findById(rentalId)
+                .orElseThrow(() -> new RentalNotFoundException("Rental not found"));
+    }
+
+    private boolean isUserOwner(Rental rental, Long userId) {
+        return rental.getCar().getOwner().getId().equals(userId);
+    }
+
+    private boolean isUserRenter(Rental rental, Long userId) {
+        return rental.getRenter().getId().equals(userId);
     }
 }
 

@@ -16,6 +16,28 @@ import java.util.Set;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(InvalidRentalPeriodException.class)
+    public ResponseEntity<ExceptionResponse> handleInvalidRentalPeriod(InvalidRentalPeriodException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ExceptionResponse.builder()
+                        .businessErrorCode(ErrorCodes.INVALID_RENTAL_PERIOD.getCode())
+                        .businessErrorDescription(ErrorCodes.INVALID_RENTAL_PERIOD.getDescription())
+                        .error(ex.getMessage())
+                        .build()
+                );
+    }
+
+    @ExceptionHandler(SelfRentalNotAllowedException.class)
+    public ResponseEntity<ExceptionResponse> handleSelfRental(SelfRentalNotAllowedException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ExceptionResponse.builder()
+                        .businessErrorCode(ErrorCodes.SELF_RENTAL_NOT_ALLOWED.getCode())
+                        .businessErrorDescription(ErrorCodes.SELF_RENTAL_NOT_ALLOWED.getDescription())
+                        .error(ex.getMessage())
+                        .build()
+                );
+    }
+
     @ExceptionHandler(InvalidDateRangeException.class)
     public ResponseEntity<ExceptionResponse> handleInvalidDateRange(InvalidDateRangeException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)

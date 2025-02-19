@@ -22,7 +22,9 @@ public enum ErrorCodes {
     INVALID_SORT_DIRECTION(312, HttpStatus.BAD_REQUEST, "Invalid sort direction provided"),
     INVALID_SORT_FIELD(313, HttpStatus.BAD_REQUEST, "Invalid sort field provided"),
     DATE_UNAVAILABLE(314, HttpStatus.CONFLICT, "Car is unavailable for selected dates"),
-    INVALID_DATE_RANGE(315, HttpStatus.BAD_REQUEST, "Invalid date range provided");
+    INVALID_DATE_RANGE(315, HttpStatus.BAD_REQUEST, "Invalid date range provided"),
+    SELF_RENTAL_NOT_ALLOWED(316, HttpStatus.BAD_REQUEST, "Cannot rent own car"),
+    INVALID_RENTAL_PERIOD(317, HttpStatus.BAD_REQUEST, "Invalid rental period");
 
     private final int code;
     private final HttpStatus httpStatus;

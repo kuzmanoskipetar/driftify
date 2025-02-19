@@ -10,5 +10,7 @@ public interface RentalService {
 
     List<RentalResponseDTO> getUserRentals(Long userId);
 
+    List<RentalResponseDTO> getOwnerRentals(Long ownerId);
+
     RentalResponseDTO getRentalById(Long userId, Long rentalId);
 }

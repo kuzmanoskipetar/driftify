@@ -86,12 +86,25 @@ public class RentalServiceImpl implements RentalService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<RentalResponseDTO> getUserRentals(Long userId) {
-        if (!userRepository.existsById(userId)) {
+    public List<RentalResponseDTO> getUserRentals(Long ownerId) {
+        if (!userRepository.existsById(ownerId)) {
             throw new UserNotFoundException("User not found");
         }
 
-        return rentalRepository.findByRenterId(userId)
+        return rentalRepository.findByRenterId(ownerId)
+                .stream()
+                .map(rental -> modelMapper.map(rental, RentalResponseDTO.class))
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<RentalResponseDTO> getOwnerRentals(Long ownerId) {
+        if (!userRepository.existsById(ownerId)) {
+            throw new UserNotFoundException("User not found");
+        }
+
+        return rentalRepository.findByCarOwnerId(ownerId)
                 .stream()
                 .map(rental -> modelMapper.map(rental, RentalResponseDTO.class))
                 .toList();
@@ -108,7 +121,7 @@ public class RentalServiceImpl implements RentalService {
                 .orElseThrow(() -> new RentalNotFoundException("Rental not found"));
 
         if (!rental.getRenter().getId().equals(userId) && !rental.getCar().getOwner().getId().equals(userId)) {
-            throw new UnauthorizedRentalAccessException ("You are not authorized to view this rental");
+            throw new UnauthorizedRentalAccessException("You are not authorized to view this rental");
         }
 
         return modelMapper.map(rental, RentalResponseDTO.class);

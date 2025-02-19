@@ -31,12 +31,20 @@ public class RentalController {
                 .body(rentalService.createRental(userId, rentalRequestDTO));
     }
 
-    @GetMapping
+    @GetMapping("/user")
     public ResponseEntity<List<RentalResponseDTO>> getUserRentals(
             @AuthenticationPrincipal UserDetails userDetails
     ) {
         Long userId = ((User) userDetails).getId();
         return ResponseEntity.ok(rentalService.getUserRentals(userId));
+    }
+
+    @GetMapping("/owner")
+    public ResponseEntity<List<RentalResponseDTO>> getOwnerRentals(
+            @AuthenticationPrincipal UserDetails userDetails
+    ) {
+        Long userId = ((User) userDetails).getId();
+        return ResponseEntity.ok(rentalService.getOwnerRentals(userId));
     }
 
     @GetMapping("/{rentalId}")

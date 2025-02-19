@@ -9,4 +9,6 @@ public interface RentalService {
     RentalResponseDTO createRental(Long renterId, RentalRequestDTO rentalRequestDTO);
 
     List<RentalResponseDTO> getUserRentals(Long userId);
+
+    RentalResponseDTO getRentalById(Long userId, Long rentalId);
 }

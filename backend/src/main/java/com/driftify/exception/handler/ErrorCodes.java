@@ -24,7 +24,9 @@ public enum ErrorCodes {
     DATE_UNAVAILABLE(314, HttpStatus.CONFLICT, "Car is unavailable for selected dates"),
     INVALID_DATE_RANGE(315, HttpStatus.BAD_REQUEST, "Invalid date range provided"),
     SELF_RENTAL_NOT_ALLOWED(316, HttpStatus.BAD_REQUEST, "Cannot rent own car"),
-    INVALID_RENTAL_PERIOD(317, HttpStatus.BAD_REQUEST, "Invalid rental period");
+    INVALID_RENTAL_PERIOD(317, HttpStatus.BAD_REQUEST, "Invalid rental period"),
+    RENTAL_NOT_FOUND(318, HttpStatus.NOT_FOUND, "Rental not found"),
+    UNAUTHORIZED_RENTAL_ACCESS(319, HttpStatus.FORBIDDEN, "Unauthorized rental access");
 
     private final int code;
     private final HttpStatus httpStatus;

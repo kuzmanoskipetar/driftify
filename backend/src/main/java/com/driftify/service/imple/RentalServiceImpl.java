@@ -96,4 +96,21 @@ public class RentalServiceImpl implements RentalService {
                 .map(rental -> modelMapper.map(rental, RentalResponseDTO.class))
                 .toList();
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public RentalResponseDTO getRentalById(Long userId, Long rentalId) {
+        if (!userRepository.existsById(userId)) {
+            throw new UserNotFoundException("User not found");
+        }
+
+        Rental rental = rentalRepository.findById(rentalId)
+                .orElseThrow(() -> new RentalNotFoundException("Rental not found"));
+
+        if (!rental.getRenter().getId().equals(userId) && !rental.getCar().getOwner().getId().equals(userId)) {
+            throw new UnauthorizedRentalAccessException ("You are not authorized to view this rental");
+        }
+
+        return modelMapper.map(rental, RentalResponseDTO.class);
+    }
 }

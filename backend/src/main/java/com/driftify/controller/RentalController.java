@@ -38,4 +38,13 @@ public class RentalController {
         Long userId = ((User) userDetails).getId();
         return ResponseEntity.ok(rentalService.getUserRentals(userId));
     }
+
+    @GetMapping("/{rentalId}")
+    public ResponseEntity<RentalResponseDTO> getRental(
+            @PathVariable Long rentalId,
+            @AuthenticationPrincipal UserDetails userDetails
+    ) {
+        Long userId = ((User) userDetails).getId();
+        return ResponseEntity.ok(rentalService.getRentalById(userId, rentalId));
+    }
 }

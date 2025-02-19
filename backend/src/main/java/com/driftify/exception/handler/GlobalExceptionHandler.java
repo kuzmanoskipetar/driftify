@@ -16,6 +16,28 @@ import java.util.Set;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(UnauthorizedRentalAccessException.class)
+    public ResponseEntity<ExceptionResponse> handleUnauthorizedRentalAccess(UnauthorizedRentalAccessException ex) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(ExceptionResponse.builder()
+                        .businessErrorCode(ErrorCodes.UNAUTHORIZED_RENTAL_ACCESS.getCode())
+                        .businessErrorDescription(ErrorCodes.UNAUTHORIZED_RENTAL_ACCESS.getDescription())
+                        .error(ex.getMessage())
+                        .build()
+                );
+    }
+
+    @ExceptionHandler(RentalNotFoundException.class)
+    public ResponseEntity<ExceptionResponse> handleRentalNotFound(RentalNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(ExceptionResponse.builder()
+                        .businessErrorCode(ErrorCodes.RENTAL_NOT_FOUND.getCode())
+                        .businessErrorDescription(ErrorCodes.RENTAL_NOT_FOUND.getDescription())
+                        .error(ex.getMessage())
+                        .build()
+                );
+    }
+
     @ExceptionHandler(InvalidRentalPeriodException.class)
     public ResponseEntity<ExceptionResponse> handleInvalidRentalPeriod(InvalidRentalPeriodException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)

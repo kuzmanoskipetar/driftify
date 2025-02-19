@@ -3,6 +3,8 @@ package com.driftify.controller;
 import com.driftify.model.User;
 import com.driftify.model.dto.RentalRequestDTO;
 import com.driftify.model.dto.RentalResponseDTO;
+import com.driftify.model.dto.RentalStatusResponseDTO;
+import com.driftify.model.dto.RentalStatusUpdateDTO;
 import com.driftify.service.RentalService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -54,5 +56,15 @@ public class RentalController {
     ) {
         Long userId = ((User) userDetails).getId();
         return ResponseEntity.ok(rentalService.getRentalById(userId, rentalId));
+    }
+
+    @PatchMapping("/{rentalId}/status")
+    public ResponseEntity<RentalStatusResponseDTO> updateRentalStatus(
+            @PathVariable Long rentalId,
+            @RequestBody @Valid RentalStatusUpdateDTO updateDTO,
+            @AuthenticationPrincipal UserDetails userDetails
+    ) {
+        Long userId = ((User) userDetails).getId();
+        return ResponseEntity.ok(rentalService.updateRentalStatus(rentalId, userId, updateDTO));
     }
 }

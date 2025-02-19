@@ -16,6 +16,17 @@ import java.util.Set;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(InvalidStatusUpdateException.class)
+    public ResponseEntity<ExceptionResponse> handleInvalidStatusUpdate(InvalidStatusUpdateException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ExceptionResponse.builder()
+                        .businessErrorCode(ErrorCodes.INVALID_STATUS_UPDATE.getCode())
+                        .businessErrorDescription(ErrorCodes.INVALID_STATUS_UPDATE.getDescription())
+                        .error(ex.getMessage())
+                        .build()
+                );
+    }
+
     @ExceptionHandler(UnauthorizedRentalAccessException.class)
     public ResponseEntity<ExceptionResponse> handleUnauthorizedRentalAccess(UnauthorizedRentalAccessException ex) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN)

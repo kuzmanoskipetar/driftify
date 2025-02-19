@@ -58,6 +58,8 @@ public class Rental {
     @CreationTimestamp
     private LocalDateTime createdAt;
 
+    private LocalDateTime statusUpdatedAt;
+
     @OneToOne(mappedBy = "rental", cascade = CascadeType.ALL)
     private Review review;
 }

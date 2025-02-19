@@ -26,7 +26,8 @@ public enum ErrorCodes {
     SELF_RENTAL_NOT_ALLOWED(316, HttpStatus.BAD_REQUEST, "Cannot rent own car"),
     INVALID_RENTAL_PERIOD(317, HttpStatus.BAD_REQUEST, "Invalid rental period"),
     RENTAL_NOT_FOUND(318, HttpStatus.NOT_FOUND, "Rental not found"),
-    UNAUTHORIZED_RENTAL_ACCESS(319, HttpStatus.FORBIDDEN, "Unauthorized rental access");
+    UNAUTHORIZED_RENTAL_ACCESS(319, HttpStatus.FORBIDDEN, "Unauthorized rental access"),
+    INVALID_STATUS_UPDATE(320, HttpStatus.BAD_REQUEST, "Invalid rental status update");
 
     private final int code;
     private final HttpStatus httpStatus;

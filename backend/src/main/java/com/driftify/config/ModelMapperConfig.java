@@ -5,6 +5,7 @@ import com.driftify.model.CarAvailability;
 import com.driftify.model.Rental;
 import com.driftify.model.dto.CarResponseDTO;
 import com.driftify.model.dto.RentalResponseDTO;
+import com.driftify.model.dto.RentalStatusResponseDTO;
 import org.modelmapper.ModelMapper;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -34,6 +35,12 @@ public class ModelMapperConfig {
                 .addMappings(mapper -> {
                     mapper.map(src -> src.getCar().getId(), RentalResponseDTO::setCarId);
                     mapper.map(src -> src.getRenter().getId(), RentalResponseDTO::setRenterId);
+                });
+
+        modelMapper.createTypeMap(Rental.class, RentalStatusResponseDTO.class)
+                .addMappings(mapper -> {
+                    mapper.map(Rental::getStatus, RentalStatusResponseDTO::setNewStatus);
+                    mapper.map(Rental::getStatusUpdatedAt, RentalStatusResponseDTO::setUpdatedAt);
                 });
 
         return modelMapper;

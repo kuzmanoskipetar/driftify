@@ -4,9 +4,7 @@ import com.driftify.exception.*;
 import com.driftify.model.Car;
 import com.driftify.model.Rental;
 import com.driftify.model.User;
-import com.driftify.model.dto.CarAvailabilityRequestDTO;
-import com.driftify.model.dto.RentalRequestDTO;
-import com.driftify.model.dto.RentalResponseDTO;
+import com.driftify.model.dto.*;
 import com.driftify.model.enumeration.PaymentStatus;
 import com.driftify.model.enumeration.RentalStatus;
 import com.driftify.repository.CarRepository;
@@ -21,7 +19,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.Arrays;
 import java.util.List;
 
 @Service
@@ -126,4 +126,84 @@ public class RentalServiceImpl implements RentalService {
 
         return modelMapper.map(rental, RentalResponseDTO.class);
     }
+
+    @Override
+    public RentalStatusResponseDTO updateRentalStatus(Long rentalId, Long userId, RentalStatusUpdateDTO statusUpdateDTO) {
+        if (!userRepository.existsById(userId)) {
+            throw new UserNotFoundException("User not found");
+        }
+
+        Rental rental = rentalRepository.findById(rentalId)
+                .orElseThrow(() -> new RentalNotFoundException("Rental not found"));
+
+        if (!rental.getCar().getOwner().getId().equals(userId)) {
+            throw new UnauthorizedRentalAccessException("Only the car owner can update rental status");
+        }
+
+        validateEnums(statusUpdateDTO.getStatus());
+        String oldStatus = rental.getStatus().toString();
+        String newStatus = statusUpdateDTO.getStatus().toUpperCase();
+
+        validateStatusTransition(rental, RentalStatus.valueOf(newStatus));
+
+        rental.setStatus(RentalStatus.valueOf(newStatus));
+        rental.setStatusUpdatedAt(LocalDateTime.now());
+        Rental updatedRental = rentalRepository.save(rental);
+
+        RentalStatusResponseDTO responseDTO = modelMapper.map(updatedRental, RentalStatusResponseDTO.class);
+        responseDTO.setOldStatus(RentalStatus.valueOf(oldStatus));
+
+        return responseDTO;
+    }
+
+    private void validateEnums(String status) {
+        try {
+            if (status != null) {
+                RentalStatus.valueOf(status.toUpperCase());
+            }
+        } catch (IllegalArgumentException e) {
+            throw new InvalidEnumException(
+                    "Invalid rental status! Must be one of: " +
+                            "\n" +
+                            "Rental Status: " + Arrays.toString(RentalStatus.values())
+            );
+        }
+    }
+
+    private void validateStatusTransition(Rental rental, RentalStatus newStatus) {
+        RentalStatus currentStatus = rental.getStatus();
+
+        if (currentStatus == newStatus) {
+            throw new InvalidStatusUpdateException("New status must be different from current status");
+        }
+
+        if (currentStatus == RentalStatus.PENDING) {
+            if (newStatus != RentalStatus.APPROVED && newStatus != RentalStatus.REJECTED) {
+                throw new InvalidStatusUpdateException("Pending rentals can only be approved or rejected");
+            }
+        } else if (currentStatus == RentalStatus.APPROVED) {
+            if (newStatus != RentalStatus.PICKED_UP && newStatus != RentalStatus.CANCELLED) {
+                throw new InvalidStatusUpdateException("Approved rentals can only move to picked up or cancelled status");
+            }
+        } else if (currentStatus == RentalStatus.PICKED_UP) {
+            if (newStatus != RentalStatus.IN_PROGRESS) {
+                throw new InvalidStatusUpdateException("Picked up rentals can only move to in progress status");
+            }
+        } else if (currentStatus == RentalStatus.IN_PROGRESS) {
+            if (newStatus != RentalStatus.RETURNED) {
+                throw new InvalidStatusUpdateException("In progress rentals can only move to returned status");
+            }
+        } else if (currentStatus == RentalStatus.RETURNED) {
+            if (newStatus != RentalStatus.COMPLETED) {
+                throw new InvalidStatusUpdateException("Returned rentals can only move to completed status");
+            }
+        } else if (currentStatus == RentalStatus.REJECTED
+                || currentStatus == RentalStatus.COMPLETED
+                || currentStatus == RentalStatus.CANCELLED) {
+            throw new InvalidStatusUpdateException("Cannot update status of " + currentStatus.toString().toLowerCase() + " rentals");
+        } else {
+            throw new InvalidStatusUpdateException("Invalid status transition");
+        }
+    }
 }
+

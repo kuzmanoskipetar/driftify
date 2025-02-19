@@ -22,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -81,5 +82,18 @@ public class RentalServiceImpl implements RentalService {
         availabilityService.blockCarDates(car.getId(), car.getOwner().getId(), availabilityRequestDTO);
 
         return modelMapper.map(savedRental, RentalResponseDTO.class);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<RentalResponseDTO> getUserRentals(Long userId) {
+        if (!userRepository.existsById(userId)) {
+            throw new UserNotFoundException("User not found");
+        }
+
+        return rentalRepository.findByRenterId(userId)
+                .stream()
+                .map(rental -> modelMapper.map(rental, RentalResponseDTO.class))
+                .toList();
     }
 }

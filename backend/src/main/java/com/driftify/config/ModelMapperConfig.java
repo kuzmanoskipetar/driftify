@@ -2,7 +2,9 @@ package com.driftify.config;
 
 import com.driftify.model.Car;
 import com.driftify.model.CarAvailability;
+import com.driftify.model.Rental;
 import com.driftify.model.dto.CarResponseDTO;
+import com.driftify.model.dto.RentalResponseDTO;
 import org.modelmapper.ModelMapper;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -26,6 +28,12 @@ public class ModelMapperConfig {
                                             .collect(Collectors.toList()) :
                                     new ArrayList<>(),
                             CarResponseDTO::setUnavailableDates);
+                });
+
+        modelMapper.createTypeMap(Rental.class, RentalResponseDTO.class)
+                .addMappings(mapper -> {
+                    mapper.map(src -> src.getCar().getId(), RentalResponseDTO::setCarId);
+                    mapper.map(src -> src.getRenter().getId(), RentalResponseDTO::setRenterId);
                 });
 
         return modelMapper;

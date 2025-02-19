@@ -1,0 +1,85 @@
+package com.driftify.service.imple;
+
+import com.driftify.exception.*;
+import com.driftify.model.Car;
+import com.driftify.model.Rental;
+import com.driftify.model.User;
+import com.driftify.model.dto.CarAvailabilityRequestDTO;
+import com.driftify.model.dto.RentalRequestDTO;
+import com.driftify.model.dto.RentalResponseDTO;
+import com.driftify.model.enumeration.PaymentStatus;
+import com.driftify.model.enumeration.RentalStatus;
+import com.driftify.repository.CarRepository;
+import com.driftify.repository.RentalRepository;
+import com.driftify.repository.UserRepository;
+import com.driftify.service.CarAvailabilityService;
+import com.driftify.service.CarAvailabilityValidationService;
+import com.driftify.service.RentalService;
+import lombok.RequiredArgsConstructor;
+import org.modelmapper.ModelMapper;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.temporal.ChronoUnit;
+
+@Service
+@RequiredArgsConstructor
+@Transactional
+public class RentalServiceImpl implements RentalService {
+
+    private final RentalRepository rentalRepository;
+    private final CarRepository carRepository;
+    private final UserRepository userRepository;
+    private final CarAvailabilityValidationService validationService;
+    private final CarAvailabilityService availabilityService;
+    private final ModelMapper modelMapper;
+
+    @Override
+    public RentalResponseDTO createRental(Long renterId, RentalRequestDTO rentalRequestDTO) {
+        Car car = carRepository.findById(rentalRequestDTO.getCarId())
+                .orElseThrow(() -> new CarNotFoundException("Car with ID: " + rentalRequestDTO.getCarId() + " does not exist"));
+
+        User renter = userRepository.findById(renterId)
+                .orElseThrow(() -> new UserNotFoundException("User not found"));
+
+        if (!validationService.isCarAvailable(rentalRequestDTO.getCarId(), rentalRequestDTO.getStartDate(), rentalRequestDTO.getEndDate())) {
+            throw new DateUnavailableException("Car is not available for the requested period");
+        }
+
+        if (car.getOwner().getId().equals(renterId)) {
+            throw new SelfRentalNotAllowedException("You cannot rent your own car");
+        }
+
+        if (rentalRequestDTO.getStartDate().equals(rentalRequestDTO.getEndDate())) {
+            throw new InvalidRentalPeriodException("Rental period must be at least one day");
+        }
+        int totalDays = (int) ChronoUnit.DAYS.between(rentalRequestDTO.getStartDate(), rentalRequestDTO.getEndDate()) + 1;
+
+        BigDecimal totalPrice = car.getDailyRate().multiply(BigDecimal.valueOf(totalDays));
+
+        Rental rental = Rental.builder()
+                .car(car)
+                .renter(renter)
+                .startDate(rentalRequestDTO.getStartDate())
+                .endDate(rentalRequestDTO.getEndDate())
+                .status(RentalStatus.PENDING)
+                .dailyRate(car.getDailyRate())
+                .totalDays(totalDays)
+                .totalPrice(totalPrice)
+                .paymentStatus(PaymentStatus.PENDING)
+                .build();
+
+        Rental savedRental = rentalRepository.save(rental);
+
+        CarAvailabilityRequestDTO availabilityRequestDTO = CarAvailabilityRequestDTO.builder()
+                .startDate(rentalRequestDTO.getStartDate())
+                .endDate(rentalRequestDTO.getEndDate())
+                .reason("RENTED")
+                .build();
+
+        availabilityService.blockCarDates(car.getId(), car.getOwner().getId(), availabilityRequestDTO);
+
+        return modelMapper.map(savedRental, RentalResponseDTO.class);
+    }
+}

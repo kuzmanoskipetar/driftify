@@ -60,11 +60,4 @@ public class Rental {
 
     @OneToOne(mappedBy = "rental", cascade = CascadeType.ALL)
     private Review review;
-
-    @PrePersist
-    public void calculateTotalPrice() {
-        if (totalDays != null && dailyRate != null) {
-            this.totalPrice = dailyRate.multiply(BigDecimal.valueOf(totalDays));
-        }
-    }
 }

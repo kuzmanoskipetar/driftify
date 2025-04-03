@@ -63,4 +63,15 @@ public class CarImageController {
         carImageService.setPrimaryImage(carId, imageId, userId);
         return ResponseEntity.noContent().build();
     }
+
+    @DeleteMapping("/{imageId}")
+    public ResponseEntity<Void> deleteImage(
+            @PathVariable Long carId,
+            @PathVariable Long imageId,
+            @AuthenticationPrincipal UserDetails userDetails
+    ) {
+        Long userId = ((User) userDetails).getId();
+        carImageService.deleteImage(carId, imageId, userId);
+        return ResponseEntity.noContent().build();
+    }
 }

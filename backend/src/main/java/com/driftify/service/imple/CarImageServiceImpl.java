@@ -116,7 +116,7 @@ public class CarImageServiceImpl implements CarImageService {
     }
 
     @Override
-    public Void setPrimaryImage(Long carId, Long imageId, Long userId) {
+    public void setPrimaryImage(Long carId, Long imageId, Long userId) {
         if (!carRepository.existsById(carId)) {
             throw new CarNotFoundException("Car not found");
         }
@@ -133,7 +133,7 @@ public class CarImageServiceImpl implements CarImageService {
         }
 
         if (image.isPrimaryImage()) {
-            return null;
+            return;
         }
 
         carImageRepository.findByCarIdAndPrimaryImageTrue(carId)
@@ -144,8 +144,42 @@ public class CarImageServiceImpl implements CarImageService {
 
         image.setPrimaryImage(true);
         carImageRepository.save(image);
+    }
 
-        return null;
+    @Override
+    @Transactional
+    public void deleteImage(Long carId, Long imageId, Long userId) {
+        if (!carRepository.existsById(carId)) {
+            throw new CarNotFoundException("Car not found");
+        }
+
+        CarImage image = carImageRepository.findById(imageId)
+                .orElseThrow(() -> new ImageNotFoundException("Image not found"));
+
+        if (!image.getCar().getId().equals(carId)) {
+            throw new ImageNotFoundException("Image does not belong to the specified car");
+        }
+
+        if (!image.getCar().getOwner().getId().equals(userId)) {
+            throw new UnauthorizedOperationException("You don't have permission to delete this car's images");
+        }
+
+        int imageCount = carImageRepository.countByCarId(carId);
+        if (imageCount <= 1) {
+            throw new InvalidImageException("Cannot delete the only image. Cars must have at least one image");
+        }
+
+        if (image.isPrimaryImage()) {
+            carImageRepository.findByCarId(carId).stream()
+                    .filter(img -> !img.getId().equals(imageId))
+                    .findFirst()
+                    .ifPresent(newPrimary -> {
+                        newPrimary.setPrimaryImage(true);
+                        carImageRepository.save(newPrimary);
+                    });
+        }
+
+        carImageRepository.delete(image);
     }
 
     private void validateImage(MultipartFile file) {

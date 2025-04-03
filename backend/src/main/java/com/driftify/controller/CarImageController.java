@@ -2,6 +2,7 @@ package com.driftify.controller;
 
 import com.driftify.model.CarImage;
 import com.driftify.model.User;
+import com.driftify.model.dto.CarImageResponseDTO;
 import com.driftify.model.dto.CarImageUploadResponseDTO;
 import com.driftify.service.CarImageService;
 import lombok.RequiredArgsConstructor;
@@ -42,5 +43,13 @@ public class CarImageController {
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(image.getContentType()))
                 .body(image.getData());
+    }
+
+    @GetMapping
+    public ResponseEntity<List<CarImageResponseDTO>> getImages(
+            @PathVariable Long carId
+    ) {
+        List<CarImageResponseDTO> images = carImageService.getCarImages(carId);
+        return ResponseEntity.ok(images);
     }
 }

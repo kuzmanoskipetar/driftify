@@ -101,6 +101,20 @@ public class CarImageServiceImpl implements CarImageService {
         return image;
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<CarImageResponseDTO> getCarImages(Long carId) {
+
+        if (!carRepository.existsById(carId)) {
+            throw new CarNotFoundException("Car not found");
+        }
+
+        List<CarImage> images = carImageRepository.findByCarId(carId);
+        return images.stream()
+                .map(image -> modelMapper.map(image, CarImageResponseDTO.class))
+                .collect(Collectors.toList());
+    }
+
     private void validateImage(MultipartFile file) {
         if (file.isEmpty()) {
             throw new InvalidImageException("Image file is empty");

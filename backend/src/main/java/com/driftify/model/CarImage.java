@@ -22,9 +22,17 @@ public class CarImage {
     @JoinColumn(name = "car_id", nullable = false)
     private Car car;
 
+    @Lob
     @Column(nullable = false)
-    private String imageUrl;
+    private byte[] data;
 
+    @Column(nullable = false)
+    private String contentType;
+
+    @Column(nullable = false)
+    private Long size;
+
+    @Column(nullable = false)
     private boolean primaryImage;
 
     @CreationTimestamp

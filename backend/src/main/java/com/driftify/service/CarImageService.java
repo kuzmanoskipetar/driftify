@@ -1,0 +1,10 @@
+package com.driftify.service;
+
+import com.driftify.model.dto.CarImageUploadResponseDTO;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.List;
+
+public interface CarImageService {
+    CarImageUploadResponseDTO uploadImages(Long carId, Long userId, List<MultipartFile> files);
+}

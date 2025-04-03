@@ -2,7 +2,9 @@ package com.driftify.config;
 
 import com.driftify.model.Car;
 import com.driftify.model.CarAvailability;
+import com.driftify.model.CarImage;
 import com.driftify.model.Rental;
+import com.driftify.model.dto.CarImageResponseDTO;
 import com.driftify.model.dto.CarResponseDTO;
 import com.driftify.model.dto.RentalResponseDTO;
 import com.driftify.model.dto.RentalStatusResponseDTO;
@@ -42,6 +44,8 @@ public class ModelMapperConfig {
                     mapper.map(Rental::getStatus, RentalStatusResponseDTO::setNewStatus);
                     mapper.map(Rental::getStatusUpdatedAt, RentalStatusResponseDTO::setUpdatedAt);
                 });
+
+        modelMapper.createTypeMap(CarImage.class, CarImageResponseDTO.class);
 
         return modelMapper;
     }

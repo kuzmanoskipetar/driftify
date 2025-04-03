@@ -28,6 +28,9 @@ public enum ErrorCodes {
     RENTAL_NOT_FOUND(318, HttpStatus.NOT_FOUND, "Rental not found"),
     UNAUTHORIZED_RENTAL_ACCESS(319, HttpStatus.FORBIDDEN, "Unauthorized rental access"),
     INVALID_STATUS_UPDATE(320, HttpStatus.BAD_REQUEST, "Invalid rental status update");
+    INVALID_STATUS_UPDATE(320, HttpStatus.BAD_REQUEST, "Invalid rental status update"),
+    IMAGE_LIMIT_EXCEEDED(321, HttpStatus.BAD_REQUEST, "Image limit exceeded"),
+    INVALID_IMAGE(322, HttpStatus.BAD_REQUEST, "Invalid image"),
 
     private final int code;
     private final HttpStatus httpStatus;

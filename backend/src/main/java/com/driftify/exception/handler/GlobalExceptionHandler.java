@@ -16,6 +16,28 @@ import java.util.Set;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(InvalidImageException.class)
+    public ResponseEntity<ExceptionResponse> handleInvalidImage(InvalidImageException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ExceptionResponse.builder()
+                        .businessErrorCode(ErrorCodes.INVALID_IMAGE.getCode())
+                        .businessErrorDescription(ErrorCodes.INVALID_IMAGE.getDescription())
+                        .error(ex.getMessage())
+                        .build()
+                );
+    }
+
+    @ExceptionHandler(ImageLimitExceededException.class)
+    public ResponseEntity<ExceptionResponse> handleImageLimitExceeded(ImageLimitExceededException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ExceptionResponse.builder()
+                        .businessErrorCode(ErrorCodes.IMAGE_LIMIT_EXCEEDED.getCode())
+                        .businessErrorDescription(ErrorCodes.IMAGE_LIMIT_EXCEEDED.getDescription())
+                        .error(ex.getMessage())
+                        .build()
+                );
+    }
+
     @ExceptionHandler(InvalidStatusUpdateException.class)
     public ResponseEntity<ExceptionResponse> handleInvalidStatusUpdate(InvalidStatusUpdateException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)

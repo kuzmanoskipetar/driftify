@@ -69,6 +69,7 @@ public class RentalServiceImpl implements RentalService {
                 .totalDays(totalDays)
                 .totalPrice(totalPrice)
                 .paymentStatus(PaymentStatus.PENDING)
+                //.createdAt(LocalDateTime.now())
                 .build();
 
         Rental savedRental = rentalRepository.save(rental);

@@ -52,4 +52,15 @@ public class CarImageController {
         List<CarImageResponseDTO> images = carImageService.getCarImages(carId);
         return ResponseEntity.ok(images);
     }
+
+    @PatchMapping("/primary/{imageId}")
+    public ResponseEntity<Void> setPrimaryImage(
+            @PathVariable Long carId,
+            @PathVariable Long imageId,
+            @AuthenticationPrincipal UserDetails userDetails
+    ) {
+        Long userId = ((User) userDetails).getId();
+        carImageService.setPrimaryImage(carId, imageId, userId);
+        return ResponseEntity.noContent().build();
+    }
 }

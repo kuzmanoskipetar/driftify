@@ -13,4 +13,6 @@ public interface CarImageService {
     CarImage getImage(Long carId, Long imageId);
 
     List<CarImageResponseDTO> getCarImages(Long carId);
+
+    Void setPrimaryImage(Long carId, Long imageId, Long userId);
 }

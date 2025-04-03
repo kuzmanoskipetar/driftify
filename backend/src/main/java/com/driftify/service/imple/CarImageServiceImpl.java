@@ -115,6 +115,39 @@ public class CarImageServiceImpl implements CarImageService {
                 .collect(Collectors.toList());
     }
 
+    @Override
+    public Void setPrimaryImage(Long carId, Long imageId, Long userId) {
+        if (!carRepository.existsById(carId)) {
+            throw new CarNotFoundException("Car not found");
+        }
+
+        CarImage image = carImageRepository.findById(imageId)
+                .orElseThrow(() -> new ImageNotFoundException("Image not found"));
+
+        if (!image.getCar().getId().equals(carId)) {
+            throw new ImageNotFoundException("Image does not belong to the specified car");
+        }
+
+        if (!image.getCar().getOwner().getId().equals(userId)) {
+            throw new UnauthorizedOperationException("You don't have permission to modify this car's images");
+        }
+
+        if (image.isPrimaryImage()) {
+            return null;
+        }
+
+        carImageRepository.findByCarIdAndPrimaryImageTrue(carId)
+                .ifPresent(primaryImage -> {
+                    primaryImage.setPrimaryImage(false);
+                    carImageRepository.save(primaryImage);
+                });
+
+        image.setPrimaryImage(true);
+        carImageRepository.save(image);
+
+        return null;
+    }
+
     private void validateImage(MultipartFile file) {
         if (file.isEmpty()) {
             throw new InvalidImageException("Image file is empty");

@@ -1,9 +1,6 @@
 package com.driftify.service.imple;
 
-import com.driftify.exception.CarNotFoundException;
-import com.driftify.exception.ImageLimitExceededException;
-import com.driftify.exception.InvalidImageException;
-import com.driftify.exception.UnauthorizedOperationException;
+import com.driftify.exception.*;
 import com.driftify.model.Car;
 import com.driftify.model.CarImage;
 import com.driftify.model.dto.CarImageResponseDTO;
@@ -85,6 +82,23 @@ public class CarImageServiceImpl implements CarImageService {
                 .images(responseDTOs)
                 .message(message)
                 .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CarImage getImage(Long carId, Long imageId) {
+        if (!carRepository.existsById(carId)) {
+            throw new CarNotFoundException("Car not found");
+        }
+
+        CarImage image = carImageRepository.findById(imageId)
+                .orElseThrow(() -> new ImageNotFoundException("Image not found"));
+
+        if (!image.getCar().getId().equals(carId)) {
+            throw new ImageNotFoundException("Image does not belong to the specified car");
+        }
+
+        return image;
     }
 
     private void validateImage(MultipartFile file) {

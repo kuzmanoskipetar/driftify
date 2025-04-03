@@ -1,10 +1,12 @@
 package com.driftify.controller;
 
+import com.driftify.model.CarImage;
 import com.driftify.model.User;
 import com.driftify.model.dto.CarImageUploadResponseDTO;
 import com.driftify.service.CarImageService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -28,5 +30,17 @@ public class CarImageController {
         Long userId = ((User) userDetails).getId();
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(carImageService.uploadImages(carId, userId, files));
+    }
+
+    @GetMapping(value = "/{imageId}", produces = MediaType.APPLICATION_OCTET_STREAM_VALUE)
+    public ResponseEntity<byte[]> getImage(
+            @PathVariable Long carId,
+            @PathVariable Long imageId
+    ) {
+        CarImage image = carImageService.getImage(carId, imageId);
+
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(image.getContentType()))
+                .body(image.getData());
     }
 }

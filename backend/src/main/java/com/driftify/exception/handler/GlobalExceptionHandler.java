@@ -16,6 +16,17 @@ import java.util.Set;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(ImageNotFoundException.class)
+    public ResponseEntity<ExceptionResponse> handleImageNotFound(ImageNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(ExceptionResponse.builder()
+                        .businessErrorCode(ErrorCodes.IMAGE_NOT_FOUND.getCode())
+                        .businessErrorDescription(ErrorCodes.IMAGE_NOT_FOUND.getDescription())
+                        .error(ex.getMessage())
+                        .build()
+                );
+    }
+
     @ExceptionHandler(InvalidImageException.class)
     public ResponseEntity<ExceptionResponse> handleInvalidImage(InvalidImageException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)

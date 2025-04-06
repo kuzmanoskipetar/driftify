@@ -99,6 +99,20 @@ public class ReviewServiceImpl implements ReviewService {
         return reviewPage.map(review -> modelMapper.map(review, ReviewResponseDTO.class));
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<ReviewResponseDTO> getReviewsByReviewer(Long reviewerId) {
+        if (!userRepository.existsById(reviewerId)) {
+            throw new UserNotFoundException("User not found");
+        }
+
+        List<Review> reviews = reviewRepository.findByReviewerId(reviewerId);
+
+        return reviews.stream()
+                .map(review -> modelMapper.map(review, ReviewResponseDTO.class))
+                .toList();
+    }
+
     private void updateCarAverageRating(Long carId) {
         List<Review> carReviews = reviewRepository.findByRental_Car_Id(carId);
 

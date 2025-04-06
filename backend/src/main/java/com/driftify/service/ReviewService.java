@@ -12,4 +12,6 @@ public interface ReviewService {
     List<ReviewResponseDTO> getReviewsByCar(Long carId);
 
     Page<ReviewResponseDTO> getReviewsByCarPaginated(Long carId, int page, int size);
+
+    List<ReviewResponseDTO> getReviewsByReviewer(Long reviewerId);
 }

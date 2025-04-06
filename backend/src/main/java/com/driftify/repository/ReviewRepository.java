@@ -15,4 +15,6 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
     boolean existsByRentalIdAndReviewerId(Long id, Long userId);
 
     Page<Review> findByRental_Car_Id(Long carId, Pageable pageable);
+
+    List<Review> findByReviewerId(Long reviewerId);
 }

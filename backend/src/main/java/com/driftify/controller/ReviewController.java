@@ -51,4 +51,12 @@ public class ReviewController {
     public ResponseEntity<List<ReviewResponseDTO>> getReviewsByReviewer(@PathVariable Long reviewerId) {
         return ResponseEntity.ok(reviewService.getReviewsByReviewer(reviewerId));
     }
+
+    @GetMapping("/my-reviews")
+    public ResponseEntity<List<ReviewResponseDTO>> getMyReviews(
+            @AuthenticationPrincipal UserDetails userDetails
+    ) {
+        Long userId = ((User) userDetails).getId();
+        return ResponseEntity.ok(reviewService.getReviewsByReviewer(userId));
+    }
 }

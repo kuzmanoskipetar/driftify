@@ -50,7 +50,7 @@ public class ModelMapperConfig {
                     mapper.map(src -> src.getRental().getId(), ReviewResponseDTO::setRentalId);
                     mapper.map(src -> src.getRental().getCar().getId(), ReviewResponseDTO::setCarId);
                     mapper.map(src -> src.getReviewer().getId(), ReviewResponseDTO::setReviewerId);
-                    mapper.map(src -> src.getReviewerFullName(), ReviewResponseDTO::setReviewerName);
+                    mapper.map(Review::getReviewerFullName, ReviewResponseDTO::setReviewerName);
                 });
 
         return modelMapper;

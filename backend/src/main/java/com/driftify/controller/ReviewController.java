@@ -10,10 +10,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/reviews")
@@ -29,5 +28,10 @@ public class ReviewController {
         Long userId = ((User) userDetails).getId();
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(reviewService.createReview(userId, reviewRequestDTO));
+    }
+
+    @GetMapping("/car/{carId}")
+    public ResponseEntity<List<ReviewResponseDTO>> getReviewsByCar(@PathVariable Long carId) {
+        return ResponseEntity.ok(reviewService.getReviewsByCar(carId));
     }
 }

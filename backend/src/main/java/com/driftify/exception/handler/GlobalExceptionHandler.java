@@ -16,6 +16,28 @@ import java.util.Set;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(DuplicateResourceException.class)
+    public ResponseEntity<ExceptionResponse> handleDuplicateResource(DuplicateResourceException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ExceptionResponse.builder()
+                        .businessErrorCode(ErrorCodes.DUPLICATE_RESOURCE.getCode())
+                        .businessErrorDescription(ErrorCodes.DUPLICATE_RESOURCE.getDescription())
+                        .error(ex.getMessage())
+                        .build()
+                );
+    }
+
+    @ExceptionHandler(InvalidOperationException.class)
+    public ResponseEntity<ExceptionResponse> handleInvalidOperation(InvalidOperationException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ExceptionResponse.builder()
+                        .businessErrorCode(ErrorCodes.INVALID_OPERATION.getCode())
+                        .businessErrorDescription(ErrorCodes.INVALID_OPERATION.getDescription())
+                        .error(ex.getMessage())
+                        .build()
+                );
+    }
+
     @ExceptionHandler(ImageNotFoundException.class)
     public ResponseEntity<ExceptionResponse> handleImageNotFound(ImageNotFoundException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)

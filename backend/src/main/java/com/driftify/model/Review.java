@@ -43,4 +43,8 @@ public class Review {
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    public String getReviewerFullName() {
+        return reviewer.getFirstName() + " " + reviewer.getLastName();
+    }
 }

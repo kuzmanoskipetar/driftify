@@ -30,6 +30,9 @@ public class CarResponseDTO {
     private String description;
     private Map<String, Boolean> additionalFeatures;
     private List<CarAvailabilityDTO> unavailableDates;
+    private Double averageRating;
+    private Integer reviewCount;
+    private Long primaryImageId;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }

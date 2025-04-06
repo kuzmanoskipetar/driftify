@@ -1,14 +1,9 @@
 package com.driftify.config;
 
-import com.driftify.model.Car;
-import com.driftify.model.CarAvailability;
-import com.driftify.model.CarImage;
-import com.driftify.model.Rental;
-import com.driftify.model.dto.CarImageResponseDTO;
-import com.driftify.model.dto.CarResponseDTO;
-import com.driftify.model.dto.RentalResponseDTO;
-import com.driftify.model.dto.RentalStatusResponseDTO;
+import com.driftify.model.*;
+import com.driftify.model.dto.*;
 import org.modelmapper.ModelMapper;
+import org.modelmapper.convention.MatchingStrategies;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -21,6 +16,9 @@ public class ModelMapperConfig {
     @Bean
     public ModelMapper modelMapper() {
         ModelMapper modelMapper = new ModelMapper();
+
+        modelMapper.getConfiguration().setAmbiguityIgnored(true);
+        modelMapper.getConfiguration().setMatchingStrategy(MatchingStrategies.STRICT);
 
         modelMapper.createTypeMap(Car.class, CarResponseDTO.class)
                 .addMappings(mapper -> {
@@ -46,6 +44,14 @@ public class ModelMapperConfig {
                 });
 
         modelMapper.createTypeMap(CarImage.class, CarImageResponseDTO.class);
+
+        modelMapper.createTypeMap(Review.class, ReviewResponseDTO.class)
+                .addMappings(mapper -> {
+                    mapper.map(src -> src.getRental().getId(), ReviewResponseDTO::setRentalId);
+                    mapper.map(src -> src.getRental().getCar().getId(), ReviewResponseDTO::setCarId);
+                    mapper.map(src -> src.getReviewer().getId(), ReviewResponseDTO::setReviewerId);
+                    mapper.map(src -> src.getReviewerFullName(), ReviewResponseDTO::setReviewerName);
+                });
 
         return modelMapper;
     }

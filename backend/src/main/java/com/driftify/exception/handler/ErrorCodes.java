@@ -30,7 +30,9 @@ public enum ErrorCodes {
     INVALID_STATUS_UPDATE(320, HttpStatus.BAD_REQUEST, "Invalid rental status update"),
     IMAGE_LIMIT_EXCEEDED(321, HttpStatus.BAD_REQUEST, "Image limit exceeded"),
     INVALID_IMAGE(322, HttpStatus.BAD_REQUEST, "Invalid image"),
-    IMAGE_NOT_FOUND(323, HttpStatus.NOT_FOUND, "Image not found");
+    IMAGE_NOT_FOUND(323, HttpStatus.NOT_FOUND, "Image not found"),
+    INVALID_OPERATION(324, HttpStatus.BAD_REQUEST, "Invalid operation"),
+    DUPLICATE_RESOURCE(325, HttpStatus.CONFLICT, "Resource already exists");
 
     private final int code;
     private final HttpStatus httpStatus;

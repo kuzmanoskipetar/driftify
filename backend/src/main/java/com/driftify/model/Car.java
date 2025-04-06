@@ -83,6 +83,12 @@ public class Car {
     @JsonIgnore
     private List<CarImage> images = new ArrayList<>();
 
+    @Column(nullable = false)
+    private Double averageRating = 0.0;
+
+    @Column(nullable = false)
+    private Integer reviewCount = 0;
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;

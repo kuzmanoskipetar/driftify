@@ -32,7 +32,8 @@ public enum ErrorCodes {
     INVALID_IMAGE(322, HttpStatus.BAD_REQUEST, "Invalid image"),
     IMAGE_NOT_FOUND(323, HttpStatus.NOT_FOUND, "Image not found"),
     INVALID_OPERATION(324, HttpStatus.BAD_REQUEST, "Invalid operation"),
-    DUPLICATE_RESOURCE(325, HttpStatus.CONFLICT, "Resource already exists");
+    DUPLICATE_RESOURCE(325, HttpStatus.CONFLICT, "Resource already exists"),
+    UNAUTHORIZED(326, HttpStatus.FORBIDDEN, "Unauthorized access");
 
     private final int code;
     private final HttpStatus httpStatus;

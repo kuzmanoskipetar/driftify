@@ -3,6 +3,7 @@ package com.driftify.exception.handler;
 import com.driftify.exception.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.LockedException;
@@ -15,6 +16,17 @@ import java.util.Set;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ExceptionResponse> handleAccessDenied(AccessDeniedException ex) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(ExceptionResponse.builder()
+                        .businessErrorCode(ErrorCodes.UNAUTHORIZED.getCode())
+                        .businessErrorDescription(ErrorCodes.UNAUTHORIZED.getDescription())
+                        .error("You don't have permission to access this resource")
+                        .build()
+                );
+    }
 
     @ExceptionHandler(DuplicateResourceException.class)
     public ResponseEntity<ExceptionResponse> handleDuplicateResource(DuplicateResourceException ex) {

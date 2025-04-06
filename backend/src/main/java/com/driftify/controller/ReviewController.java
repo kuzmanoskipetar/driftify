@@ -59,4 +59,13 @@ public class ReviewController {
         Long userId = ((User) userDetails).getId();
         return ResponseEntity.ok(reviewService.getReviewsByReviewer(userId));
     }
+
+    @GetMapping("/my-reviews/{rentalId}")
+    public ResponseEntity<ReviewResponseDTO> getMyReviewForRental(
+            @PathVariable Long rentalId,
+            @AuthenticationPrincipal UserDetails userDetails
+    ) {
+        Long userId = ((User) userDetails).getId();
+        return ResponseEntity.ok(reviewService.getReviewByRentalAndUser(rentalId, userId));
+    }
 }

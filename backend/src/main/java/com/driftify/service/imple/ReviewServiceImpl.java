@@ -113,6 +113,15 @@ public class ReviewServiceImpl implements ReviewService {
                 .toList();
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public ReviewResponseDTO getReviewByRentalAndUser(Long rentalId, Long userId) {
+        Review review = reviewRepository.findByRentalIdAndReviewerId(rentalId, userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Review not found for this rental"));
+
+        return modelMapper.map(review, ReviewResponseDTO.class);
+    }
+
     private void updateCarAverageRating(Long carId) {
         List<Review> carReviews = reviewRepository.findByRental_Car_Id(carId);
 

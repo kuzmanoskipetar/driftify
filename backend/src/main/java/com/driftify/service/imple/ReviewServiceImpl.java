@@ -15,6 +15,10 @@ import com.driftify.repository.UserRepository;
 import com.driftify.service.ReviewService;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -80,6 +84,19 @@ public class ReviewServiceImpl implements ReviewService {
         return reviews.stream()
                 .map(review -> modelMapper.map(review, ReviewResponseDTO.class))
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<ReviewResponseDTO> getReviewsByCarPaginated(Long carId, int page, int size) {
+        if (!carRepository.existsById(carId)) {
+            throw new CarNotFoundException("Car not found");
+        }
+
+        Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
+        Page<Review> reviewPage = reviewRepository.findByRental_Car_Id(carId, pageable);
+
+        return reviewPage.map(review -> modelMapper.map(review, ReviewResponseDTO.class));
     }
 
     private void updateCarAverageRating(Long carId) {

@@ -2,6 +2,7 @@ package com.driftify.config;
 
 import com.driftify.model.*;
 import com.driftify.model.dto.*;
+import com.driftify.model.embedded.Address;
 import org.modelmapper.ModelMapper;
 import org.modelmapper.convention.MatchingStrategies;
 import org.springframework.context.annotation.Bean;
@@ -52,6 +53,9 @@ public class ModelMapperConfig {
                     mapper.map(src -> src.getReviewer().getId(), ReviewResponseDTO::setReviewerId);
                     mapper.map(Review::getReviewerFullName, ReviewResponseDTO::setReviewerName);
                 });
+
+        modelMapper.createTypeMap(Address.class, AddressDTO.class);
+        modelMapper.createTypeMap(AddressDTO.class, Address.class);
 
         return modelMapper;
     }

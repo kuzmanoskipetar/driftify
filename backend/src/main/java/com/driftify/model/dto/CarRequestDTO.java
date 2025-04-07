@@ -1,5 +1,6 @@
 package com.driftify.model.dto;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import lombok.Builder;
 import lombok.Getter;
@@ -59,4 +60,8 @@ public class CarRequestDTO {
 
     @NotNull(message = "Additional features are required")
     private Map<String, Boolean> additionalFeatures;
+
+    @NotNull(message = "Location is required")
+    @Valid
+    private AddressDTO location;
 }

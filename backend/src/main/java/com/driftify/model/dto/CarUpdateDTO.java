@@ -1,5 +1,6 @@
 package com.driftify.model.dto;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -46,5 +47,8 @@ public class CarUpdateDTO {
     private String description;
 
     private Map<String, Boolean> additionalFeatures;
+
+    @Valid
+    private AddressDTO location;
 }
 

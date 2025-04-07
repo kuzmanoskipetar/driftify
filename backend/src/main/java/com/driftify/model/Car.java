@@ -1,5 +1,6 @@
 package com.driftify.model;
 
+import com.driftify.model.embedded.Address;
 import com.driftify.model.enumeration.FuelType;
 import com.driftify.model.enumeration.Transmission;
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -88,6 +89,9 @@ public class Car {
 
     @Column(nullable = false)
     private Integer reviewCount = 0;
+
+    @Embedded
+    private Address location;
 
     @CreationTimestamp
     @Column(nullable = false, updatable = false)

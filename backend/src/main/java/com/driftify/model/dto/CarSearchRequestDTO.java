@@ -3,6 +3,7 @@ package com.driftify.model.dto;
 import lombok.*;
 import org.springframework.format.annotation.DateTimeFormat;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 @Getter
@@ -19,6 +20,18 @@ public class CarSearchRequestDTO {
     @DateTimeFormat(pattern = "dd-MM-yyyy")
     private LocalDate endDate;
 
-    private int page = 0;
-    private int size = 10;
+    private String brand;
+    private String model;
+    private String category;
+    private String fuelType;
+    private String transmission;
+    private Integer minSeatingCapacity;
+    private BigDecimal minPrice;
+    private BigDecimal maxPrice;
+
+    public boolean hasFilterParameters() {
+        return brand != null || model != null || category != null ||
+                fuelType != null || transmission != null || minSeatingCapacity != null ||
+                minPrice != null || maxPrice != null;
+    }
 }

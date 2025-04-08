@@ -5,20 +5,27 @@ import com.driftify.exception.InvalidSortFieldException;
 import java.util.Arrays;
 
 public enum SortField {
-    CREATED_AT("createdAt"),
-    FIRST_REGISTRATION("firstRegistration"),
-    FUEL_CONSUMPTION("fuelConsumption"),
-    DAILY_RATE("dailyRate"),
-    MILEAGE("mileage");
+    CREATED_AT("createdAt", "created_at"),
+    FIRST_REGISTRATION("firstRegistration", "first_registration"),
+    FUEL_CONSUMPTION("fuelConsumption", "fuel_consumption"),
+    DAILY_RATE("dailyRate", "daily_rate"),
+    MILEAGE("mileage", "mileage"),
+    AVERAGE_RATING("averageRating", "average_rating");
 
-    private final String fieldName;
+    private final String jpaName;
+    private final String sqlName;
 
-    SortField(String fieldName) {
-        this.fieldName = fieldName;
+    SortField(String jpaName, String sqlName) {
+        this.jpaName = jpaName;
+        this.sqlName = sqlName;
     }
 
-    public String getFieldName() {
-        return fieldName;
+    public String getJpaName() {
+        return jpaName;
+    }
+
+    public String getSqlName() {
+        return sqlName;
     }
 
     public static SortField fromString(String value) {

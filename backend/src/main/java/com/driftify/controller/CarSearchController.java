@@ -1,15 +1,20 @@
 package com.driftify.controller;
 
+import com.driftify.exception.InvalidDateRangeException;
+import com.driftify.exception.InvalidPriceRangeException;
+import com.driftify.exception.InvalidSortDirectionException;
 import com.driftify.model.dto.CarResponseDTO;
 import com.driftify.model.dto.CarSearchRequestDTO;
+import com.driftify.model.enumeration.SortField;
 import com.driftify.service.CarSearchService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/cars/search")
@@ -19,9 +24,29 @@ public class CarSearchController {
 
     @GetMapping
     public ResponseEntity<Page<CarResponseDTO>> searchCars(
-            @ModelAttribute CarSearchRequestDTO searchRequest
+            @Valid @ModelAttribute CarSearchRequestDTO searchRequest,
+            @RequestParam(name = "page", defaultValue = "0", required = false) int page,
+            @RequestParam(name = "size", defaultValue = "10", required = false) int size,
+            @RequestParam(name = "sortBy", defaultValue = "AVERAGE_RATING", required = false) String sortBy,
+            @RequestParam(name = "direction", defaultValue = "desc", required = false) String direction
     ) {
         Page<CarResponseDTO> results = carSearchService.searchCars(searchRequest);
+        Sort.Direction sortDirection;
+        try {
+            sortDirection = Sort.Direction.fromString(direction.toUpperCase());
+        } catch (IllegalArgumentException ex) {
+            throw new InvalidSortDirectionException("Direction must be either 'ASC' or 'DESC'");
+        }
+
+        SortField sortField = SortField.fromString(sortBy);
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by(sortDirection, sortField.getSqlName())
+        );
+
+        Page<CarResponseDTO> results = carSearchService.searchCars(searchRequest, pageable);
+
         return ResponseEntity.ok(results);
     }
 }

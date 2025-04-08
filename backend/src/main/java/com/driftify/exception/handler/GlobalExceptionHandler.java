@@ -1,6 +1,8 @@
 package com.driftify.exception.handler;
 
 import com.driftify.exception.*;
+import org.hibernate.TypeMismatchException;
+import org.springframework.core.convert.ConversionFailedException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -16,6 +18,28 @@ import java.util.Set;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    @ExceptionHandler(InvalidPriceRangeException.class)
+    public ResponseEntity<ExceptionResponse> handleInvalidPriceRange(InvalidPriceRangeException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ExceptionResponse.builder()
+                        .businessErrorCode(ErrorCodes.INVALID_PRICE_RANGE.getCode())
+                        .businessErrorDescription(ErrorCodes.INVALID_PRICE_RANGE.getDescription())
+                        .error(ex.getMessage())
+                        .build()
+                );
+    }
+
+    @ExceptionHandler(TypeMismatchException.class)
+    public ResponseEntity<ExceptionResponse> handleTypeMismatch(TypeMismatchException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ExceptionResponse.builder()
+                        .businessErrorCode(ErrorCodes.TYPE_MISMATCH.getCode())
+                        .businessErrorDescription(ErrorCodes.TYPE_MISMATCH.getDescription())
+                        .error("Invalid parameter format: " + ex.getMessage())
+                        .build()
+                );
+    }
 
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ExceptionResponse> handleResourceNotFound(ResourceNotFoundException ex) {

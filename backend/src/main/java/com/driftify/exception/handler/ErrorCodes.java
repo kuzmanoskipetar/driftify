@@ -34,7 +34,9 @@ public enum ErrorCodes {
     INVALID_OPERATION(324, HttpStatus.BAD_REQUEST, "Invalid operation"),
     DUPLICATE_RESOURCE(325, HttpStatus.CONFLICT, "Resource already exists"),
     UNAUTHORIZED(326, HttpStatus.FORBIDDEN, "Unauthorized access"),
-    RESOURCE_NOT_FOUND(327, HttpStatus.NOT_FOUND, "Resource not found");
+    RESOURCE_NOT_FOUND(327, HttpStatus.NOT_FOUND, "Resource not found"),
+    TYPE_MISMATCH(328, HttpStatus.BAD_REQUEST, "Invalid parameter type"),
+    INVALID_PRICE_RANGE(329, HttpStatus.BAD_REQUEST, "Invalid price range");
 
     private final int code;
     private final HttpStatus httpStatus;

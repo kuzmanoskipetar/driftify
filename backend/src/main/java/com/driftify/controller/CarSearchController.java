@@ -30,7 +30,16 @@ public class CarSearchController {
             @RequestParam(name = "sortBy", defaultValue = "AVERAGE_RATING", required = false) String sortBy,
             @RequestParam(name = "direction", defaultValue = "desc", required = false) String direction
     ) {
-        Page<CarResponseDTO> results = carSearchService.searchCars(searchRequest);
+        if (searchRequest.getStartDate() != null && searchRequest.getEndDate() != null
+                && searchRequest.getStartDate().isAfter(searchRequest.getEndDate())) {
+            throw new InvalidDateRangeException("Start date cannot be after end date");
+        }
+
+        if (searchRequest.getMinPrice() != null && searchRequest.getMaxPrice() != null
+                && searchRequest.getMinPrice().compareTo(searchRequest.getMaxPrice()) > 0) {
+            throw new InvalidPriceRangeException("Minimum price cannot be greater than maximum price");
+        }
+
         Sort.Direction sortDirection;
         try {
             sortDirection = Sort.Direction.fromString(direction.toUpperCase());

@@ -16,7 +16,6 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -30,21 +29,22 @@ public class CarController {
 
     @PostMapping
     public ResponseEntity<CarResponseDTO> createCar(
-            @RequestParam(name = "ownerId") Long ownerId,
-            @RequestBody @Valid CarRequestDTO carRequestDTO
+            @RequestBody @Valid CarRequestDTO carRequestDTO,
+            @AuthenticationPrincipal User user
     ) {
-        CarResponseDTO car = carService.createCar(ownerId, carRequestDTO);
-        return new ResponseEntity<>(car, HttpStatus.CREATED);
+        return new ResponseEntity<>(
+                carService.createCar(user.getId(), carRequestDTO),
+                HttpStatus.CREATED
+        );
     }
 
     @DeleteMapping("/{carId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteCar(
             @PathVariable Long carId,
-            @AuthenticationPrincipal UserDetails userDetails
+            @AuthenticationPrincipal User user
     ) {
-        Long userId = ((User) userDetails).getId();
-        carService.deleteCar(userId, carId);
+        carService.deleteCar(user.getId(), carId);
     }
 
     @GetMapping
@@ -78,9 +78,8 @@ public class CarController {
     public ResponseEntity<CarResponseDTO> updateCar(
             @PathVariable Long carId,
             @RequestBody @Valid CarUpdateDTO updateDTO,
-            @AuthenticationPrincipal UserDetails userDetails
+            @AuthenticationPrincipal User user
     ) {
-        Long userId = ((User) userDetails).getId();
-        return ResponseEntity.ok(carService.updateCar(carId, userId, updateDTO));
+        return ResponseEntity.ok(carService.updateCar(carId, user.getId(), updateDTO));
     }
 }

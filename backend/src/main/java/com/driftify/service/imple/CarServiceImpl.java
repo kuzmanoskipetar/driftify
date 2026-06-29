@@ -9,8 +9,10 @@ import com.driftify.model.User;
 import com.driftify.model.dto.CarRequestDTO;
 import com.driftify.model.dto.CarResponseDTO;
 import com.driftify.model.dto.CarUpdateDTO;
+import com.driftify.model.embedded.Address;
 import com.driftify.model.enumeration.FuelType;
 import com.driftify.model.enumeration.Transmission;
+import com.driftify.repository.CarImageRepository;
 import com.driftify.repository.CarRepository;
 import com.driftify.repository.UserRepository;
 import com.driftify.service.CarService;
@@ -20,7 +22,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 
 @Service
@@ -29,6 +30,7 @@ public class CarServiceImpl implements CarService {
 
     private final CarRepository carRepository;
     private final UserRepository userRepository;
+    private final CarImageRepository carImageRepository;
     private final ModelMapper modelMapper;
 
     public CarResponseDTO createCar(Long ownerId, CarRequestDTO carRequestDTO) {
@@ -37,25 +39,7 @@ public class CarServiceImpl implements CarService {
 
         validateEnums(carRequestDTO.getTransmission(), carRequestDTO.getFuelType());
 
-        Car car = Car.builder()
-                .owner(owner)
-                .brand(carRequestDTO.getBrand())
-                .model(carRequestDTO.getModel())
-                .category(carRequestDTO.getCategory())
-                .mileage(carRequestDTO.getMileage())
-                .seatingCapacity(carRequestDTO.getSeatingCapacity())
-                .firstRegistration(carRequestDTO.getFirstRegistration())
-                .numberOfDoors(carRequestDTO.getNumberOfDoors())
-                .fuelType(FuelType.valueOf(carRequestDTO.getFuelType().toUpperCase()))
-                .transmission(Transmission.valueOf(carRequestDTO.getTransmission().toUpperCase()))
-                .fuelConsumption(carRequestDTO.getFuelConsumption())
-                .dailyRate(carRequestDTO.getDailyRate())
-                .description(carRequestDTO.getDescription())
-                .availability(new ArrayList<>())
-                .additionalFeatures(carRequestDTO.getAdditionalFeatures())
-                .build();
-
-        return modelMapper.map(carRepository.save(car), CarResponseDTO.class);
+        return mapToResponseDTO(carRepository.save(buildCar(owner, carRequestDTO)));
     }
 
     @Override
@@ -82,7 +66,7 @@ public class CarServiceImpl implements CarService {
         Car car = carRepository.findById(carId)
                 .orElseThrow(() -> new CarNotFoundException("Car with ID: " + carId + " does not exist"));
 
-        return modelMapper.map(car, CarResponseDTO.class);
+        return mapToResponseDTO(car);
     }
 
     @Override
@@ -97,8 +81,7 @@ public class CarServiceImpl implements CarService {
         validateEnums(updateDTO.getTransmission(), updateDTO.getFuelType());
         updateCarFields(car, updateDTO);
 
-        Car updatedCar = carRepository.save(car);
-        return modelMapper.map(updatedCar, CarResponseDTO.class);
+        return mapToResponseDTO(carRepository.save(car));
     }
 
     private void validateEnums(String transmission, String fuelType) {
@@ -116,6 +99,35 @@ public class CarServiceImpl implements CarService {
                             "Fuel Type: " + Arrays.toString(FuelType.values())
             );
         }
+    }
+
+    private Car buildCar(User owner, CarRequestDTO carRequestDTO) {
+        return Car.builder()
+                .owner(owner)
+                .brand(carRequestDTO.getBrand())
+                .model(carRequestDTO.getModel())
+                .category(carRequestDTO.getCategory())
+                .mileage(carRequestDTO.getMileage())
+                .seatingCapacity(carRequestDTO.getSeatingCapacity())
+                .firstRegistration(carRequestDTO.getFirstRegistration())
+                .numberOfDoors(carRequestDTO.getNumberOfDoors())
+                .fuelType(FuelType.valueOf(carRequestDTO.getFuelType().toUpperCase()))
+                .transmission(Transmission.valueOf(carRequestDTO.getTransmission().toUpperCase()))
+                .fuelConsumption(carRequestDTO.getFuelConsumption())
+                .dailyRate(carRequestDTO.getDailyRate())
+                .description(carRequestDTO.getDescription())
+                .additionalFeatures(carRequestDTO.getAdditionalFeatures())
+                .location(modelMapper.map(carRequestDTO.getLocation(), Address.class))
+                .build();
+    }
+
+    private CarResponseDTO mapToResponseDTO(Car car) {
+        CarResponseDTO carResponseDTO = modelMapper.map(car, CarResponseDTO.class);
+
+        carImageRepository.findByCarIdAndPrimaryImageTrue(car.getId())
+                .ifPresent(image -> carResponseDTO.setPrimaryImageId(image.getId()));
+
+        return carResponseDTO;
     }
 
     private void updateCarFields(Car car, CarUpdateDTO updateDTO) {
@@ -154,6 +166,9 @@ public class CarServiceImpl implements CarService {
         }
         if (updateDTO.getAdditionalFeatures() != null) {
             car.setAdditionalFeatures(updateDTO.getAdditionalFeatures());
+        }
+        if (updateDTO.getLocation() != null) {
+            car.setLocation(modelMapper.map(updateDTO.getLocation(), Address.class));
         }
     }
 }

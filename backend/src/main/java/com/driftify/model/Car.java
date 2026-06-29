@@ -72,6 +72,7 @@ public class Car {
     @Column(columnDefinition = "text")
     private String description;
 
+    @Builder.Default
     @OneToMany(mappedBy = "car", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @JsonIgnore
     private List<CarAvailability> availability = new ArrayList<>();
@@ -80,13 +81,16 @@ public class Car {
     @Column(columnDefinition = "jsonb", nullable = false)
     private Map<String, Boolean> additionalFeatures;
 
+    @Builder.Default
     @OneToMany(mappedBy = "car", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @JsonIgnore
     private List<CarImage> images = new ArrayList<>();
 
+    @Builder.Default
     @Column(nullable = false)
     private Double averageRating = 0.0;
 
+    @Builder.Default
     @Column(nullable = false)
     private Integer reviewCount = 0;
 

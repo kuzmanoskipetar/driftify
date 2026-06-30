@@ -25,7 +25,7 @@ public class CarResponseDTO {
     private Integer numberOfDoors;
     private String fuelType;
     private String transmission;
-    private BigDecimal fuelConsumption;
+    private Double fuelConsumption;
     private BigDecimal dailyRate;
     private String description;
     private Map<String, Boolean> additionalFeatures;

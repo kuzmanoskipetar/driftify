@@ -49,7 +49,7 @@ public class CarRequestDTO {
 
     @NotNull(message = "Fuel consumption is required")
     @DecimalMin(value = "0.0", message = "Fuel consumption must be positive")
-    private double fuelConsumption;
+    private Double fuelConsumption;
 
     @NotNull(message = "Daily rate is required")
     @DecimalMin(value = "0.0", message = "Daily rate must be positive")

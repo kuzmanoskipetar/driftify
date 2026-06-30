@@ -1,7 +1,6 @@
 package com.driftify.model;
 
 import jakarta.persistence.*;
-import jakarta.validation.constraints.Size;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
@@ -35,8 +34,7 @@ public class User implements UserDetails {
     @Column(nullable = false)
     private String lastName;
 
-    @Column(unique = true, nullable = false)
-    @Size(min = 6)
+    @Column(nullable = false)
     private String password;
 
     @Column(unique = true, nullable = false)

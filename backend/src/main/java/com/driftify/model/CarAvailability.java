@@ -9,7 +9,13 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "car_availability")
+@Table(
+        name = "car_availability",
+        uniqueConstraints = @UniqueConstraint(
+                name = "uq_car_unavailable_date",
+                columnNames = {"car_id", "unavailable_date"}
+        )
+)
 @NoArgsConstructor
 @AllArgsConstructor
 @Getter

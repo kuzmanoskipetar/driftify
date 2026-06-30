@@ -2,7 +2,7 @@ package com.driftify.exception.handler;
 
 import com.driftify.exception.*;
 import org.hibernate.TypeMismatchException;
-import org.springframework.core.convert.ConversionFailedException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -18,6 +18,17 @@ import java.util.Set;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ExceptionResponse> handleDataIntegrityViolation(DataIntegrityViolationException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ExceptionResponse.builder()
+                        .businessErrorCode(ErrorCodes.DATE_UNAVAILABLE.getCode())
+                        .businessErrorDescription(ErrorCodes.DATE_UNAVAILABLE.getDescription())
+                        .error("One or more requested dates are already booked for this car")
+                        .build()
+                );
+    }
 
     @ExceptionHandler(InvalidPriceRangeException.class)
     public ResponseEntity<ExceptionResponse> handleInvalidPriceRange(InvalidPriceRangeException ex) {

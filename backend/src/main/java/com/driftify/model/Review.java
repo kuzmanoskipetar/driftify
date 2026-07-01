@@ -11,7 +11,10 @@ import java.time.LocalDateTime;
 @Entity
 @Table(
         name = "reviews",
-        uniqueConstraints = @UniqueConstraint(columnNames = {"rental_id", "reviewer_id"})
+        uniqueConstraints = @UniqueConstraint(
+                name = "uq_review_rental_reviewer",
+                columnNames = {"rental_id", "reviewer_id"}
+        )
 )
 @Getter
 @Setter

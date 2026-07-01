@@ -10,6 +10,6 @@ import java.time.LocalDate;
 @NoArgsConstructor
 @Builder
 public class CarAvailabilityDTO {
-    private LocalDate date;
+    private LocalDate unavailableDate;
     private String reason;
 }

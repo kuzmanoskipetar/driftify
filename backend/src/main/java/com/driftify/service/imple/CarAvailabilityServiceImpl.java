@@ -69,6 +69,11 @@ public class CarAvailabilityServiceImpl implements CarAvailabilityService {
         carAvailabilityRepository.deleteByCarIdAndUnavailableDateBetween(carId, startDate, endDate);
     }
 
+    @Override
+    public void unblockCarDatesInternal(Long carId, LocalDate startDate, LocalDate endDate) {
+        carAvailabilityRepository.deleteByCarIdAndUnavailableDateBetween(carId, startDate, endDate);
+    }
+
     private List<CarAvailability> createAvailabilityRecords(Car car, LocalDate startDate, LocalDate endDate, UnavailabilityReason unavailabilityReason) {
 
         List<CarAvailability> availabilities = new ArrayList<>();

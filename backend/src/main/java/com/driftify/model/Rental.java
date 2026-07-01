@@ -37,6 +37,7 @@ public class Rental {
     @Column(nullable = false)
     private LocalDate endDate;
 
+    @Builder.Default
     @Column(nullable = false)
     @Enumerated(EnumType.STRING)
     private RentalStatus status = RentalStatus.PENDING;
@@ -51,6 +52,7 @@ public class Rental {
     @Column(nullable = false)
     private BigDecimal totalPrice;
 
+    @Builder.Default
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private PaymentStatus paymentStatus = PaymentStatus.PENDING;

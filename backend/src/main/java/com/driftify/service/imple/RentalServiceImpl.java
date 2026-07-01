@@ -5,8 +5,8 @@ import com.driftify.model.Car;
 import com.driftify.model.Rental;
 import com.driftify.model.User;
 import com.driftify.model.dto.*;
-import com.driftify.model.enumeration.PaymentStatus;
 import com.driftify.model.enumeration.RentalStatus;
+import com.driftify.model.enumeration.UnavailabilityReason;
 import com.driftify.repository.CarRepository;
 import com.driftify.repository.RentalRepository;
 import com.driftify.repository.UserRepository;
@@ -38,51 +38,15 @@ public class RentalServiceImpl implements RentalService {
 
     @Override
     public RentalResponseDTO createRental(Long renterId, RentalRequestDTO rentalRequestDTO) {
-        Car car = carRepository.findById(rentalRequestDTO.getCarId())
-                .orElseThrow(() -> new CarNotFoundException("Car with ID: " + rentalRequestDTO.getCarId() + " does not exist"));
+        Car car = getCarOrThrow(rentalRequestDTO.getCarId());
+        User renter = getUserOrThrow(renterId);
 
-        User renter = userRepository.findById(renterId)
-                .orElseThrow(() -> new UserNotFoundException("User not found"));
+        validateRentalRequest(car, renter, rentalRequestDTO);
 
-        if (!validationService.isCarAvailable(rentalRequestDTO.getCarId(), rentalRequestDTO.getStartDate(), rentalRequestDTO.getEndDate())) {
-            throw new DateUnavailableException("Car is not available for the requested period");
-        }
+        Rental saved = rentalRepository.save(buildRental(car, renter, rentalRequestDTO));
+        blockDatesForRental(car, rentalRequestDTO);
 
-        if (car.getOwner().getId().equals(renterId)) {
-            throw new SelfRentalNotAllowedException("You cannot rent your own car");
-        }
-
-        if (rentalRequestDTO.getStartDate().equals(rentalRequestDTO.getEndDate())) {
-            throw new InvalidRentalPeriodException("Rental period must be at least one day");
-        }
-        int totalDays = (int) ChronoUnit.DAYS.between(rentalRequestDTO.getStartDate(), rentalRequestDTO.getEndDate()) + 1;
-
-        BigDecimal totalPrice = car.getDailyRate().multiply(BigDecimal.valueOf(totalDays));
-
-        Rental rental = Rental.builder()
-                .car(car)
-                .renter(renter)
-                .startDate(rentalRequestDTO.getStartDate())
-                .endDate(rentalRequestDTO.getEndDate())
-                .status(RentalStatus.PENDING)
-                .dailyRate(car.getDailyRate())
-                .totalDays(totalDays)
-                .totalPrice(totalPrice)
-                .paymentStatus(PaymentStatus.PENDING)
-                //.createdAt(LocalDateTime.now())
-                .build();
-
-        Rental savedRental = rentalRepository.save(rental);
-
-        CarAvailabilityRequestDTO availabilityRequestDTO = CarAvailabilityRequestDTO.builder()
-                .startDate(rentalRequestDTO.getStartDate())
-                .endDate(rentalRequestDTO.getEndDate())
-                .reason("RENTED")
-                .build();
-
-        availabilityService.blockCarDates(car.getId(), car.getOwner().getId(), availabilityRequestDTO);
-
-        return modelMapper.map(savedRental, RentalResponseDTO.class);
+        return modelMapper.map(saved, RentalResponseDTO.class);
     }
 
     @Override
@@ -134,6 +98,8 @@ public class RentalServiceImpl implements RentalService {
         validateStatusChange(currentStatus, newStatus);
 
         Rental updatedRental = updateRentalStatus(rental, newStatus);
+
+        releaseBlockedDatesIfTerminal(rental, newStatus);
 
         RentalStatusResponseDTO responseDTO = modelMapper.map(updatedRental, RentalStatusResponseDTO.class);
         responseDTO.setOldStatus(currentStatus);
@@ -240,5 +206,58 @@ public class RentalServiceImpl implements RentalService {
     private boolean isUserRenter(Rental rental, Long userId) {
         return rental.getRenter().getId().equals(userId);
     }
-}
 
+    private void releaseBlockedDatesIfTerminal(Rental rental, RentalStatus newStatus) {
+        if (newStatus == RentalStatus.CANCELLED || newStatus == RentalStatus.REJECTED) {
+            availabilityService.unblockCarDatesInternal(
+                    rental.getCar().getId(),
+                    rental.getStartDate(),
+                    rental.getEndDate()
+            );
+        }
+    }
+
+    private void validateRentalRequest(Car car, User renter, RentalRequestDTO rentalRequestDTO) {
+        if (!validationService.isCarAvailable(car.getId(), rentalRequestDTO.getStartDate(), rentalRequestDTO.getEndDate())) {
+            throw new DateUnavailableException("Car is not available for the requested period");
+        }
+        if (car.getOwner().getId().equals(renter.getId())) {
+            throw new SelfRentalNotAllowedException("You cannot rent your own car");
+        }
+        if (rentalRequestDTO.getStartDate().equals(rentalRequestDTO.getEndDate())) {
+            throw new InvalidRentalPeriodException("Rental period must be at least one day");
+        }
+    }
+
+    private Rental buildRental(Car car, User renter, RentalRequestDTO rentalRequestDTO) {
+        int totalDays = (int) ChronoUnit.DAYS.between(rentalRequestDTO.getStartDate(), rentalRequestDTO.getEndDate()) + 1;
+        return Rental.builder()
+                .car(car)
+                .renter(renter)
+                .startDate(rentalRequestDTO.getStartDate())
+                .endDate(rentalRequestDTO.getEndDate())
+                .dailyRate(car.getDailyRate())
+                .totalDays(totalDays)
+                .totalPrice(car.getDailyRate().multiply(BigDecimal.valueOf(totalDays)))
+                .build();
+    }
+
+    private void blockDatesForRental(Car car, RentalRequestDTO rentalRequestDTO) {
+        CarAvailabilityRequestDTO availabilityRequest = CarAvailabilityRequestDTO.builder()
+                .startDate(rentalRequestDTO.getStartDate())
+                .endDate(rentalRequestDTO.getEndDate())
+                .reason(UnavailabilityReason.RENTED.name())
+                .build();
+        availabilityService.blockCarDates(car.getId(), car.getOwner().getId(), availabilityRequest);
+    }
+
+    private Car getCarOrThrow(Long carId) {
+        return carRepository.findById(carId)
+                .orElseThrow(() -> new CarNotFoundException("Car with ID: " + carId + " does not exist"));
+    }
+
+    private User getUserOrThrow(Long userId) {
+        return userRepository.findById(userId)
+                .orElseThrow(() -> new UserNotFoundException("User not found"));
+    }
+}

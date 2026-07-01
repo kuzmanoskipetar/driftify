@@ -10,4 +10,6 @@ public interface CarAvailabilityService {
     List<CarAvailabilityResponseDTO> blockCarDates(Long carId, Long userId, CarAvailabilityRequestDTO requestDTO);
 
     void unblockCarDates(Long carId, Long userId, LocalDate startDate, LocalDate endDate);
+
+    void unblockCarDatesInternal(Long carId, LocalDate startDate, LocalDate endDate);
 }

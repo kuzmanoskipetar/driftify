@@ -11,7 +11,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -27,44 +26,39 @@ public class RentalController {
     @PostMapping
     public ResponseEntity<RentalResponseDTO> createRental(
             @RequestBody @Valid RentalRequestDTO rentalRequestDTO,
-            @AuthenticationPrincipal UserDetails userDetails) {
-        Long userId = ((User) userDetails).getId();
+            @AuthenticationPrincipal User user) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(rentalService.createRental(userId, rentalRequestDTO));
+                .body(rentalService.createRental(user.getId(), rentalRequestDTO));
     }
 
     @GetMapping("/user")
     public ResponseEntity<List<RentalResponseDTO>> getUserRentals(
-            @AuthenticationPrincipal UserDetails userDetails
+            @AuthenticationPrincipal User user
     ) {
-        Long userId = ((User) userDetails).getId();
-        return ResponseEntity.ok(rentalService.getUserRentals(userId));
+        return ResponseEntity.ok(rentalService.getUserRentals(user.getId()));
     }
 
     @GetMapping("/owner")
     public ResponseEntity<List<RentalResponseDTO>> getOwnerRentals(
-            @AuthenticationPrincipal UserDetails userDetails
+            @AuthenticationPrincipal User user
     ) {
-        Long userId = ((User) userDetails).getId();
-        return ResponseEntity.ok(rentalService.getOwnerRentals(userId));
+        return ResponseEntity.ok(rentalService.getOwnerRentals(user.getId()));
     }
 
     @GetMapping("/{rentalId}")
     public ResponseEntity<RentalResponseDTO> getRental(
             @PathVariable Long rentalId,
-            @AuthenticationPrincipal UserDetails userDetails
+            @AuthenticationPrincipal User user
     ) {
-        Long userId = ((User) userDetails).getId();
-        return ResponseEntity.ok(rentalService.getRentalById(userId, rentalId));
+        return ResponseEntity.ok(rentalService.getRentalById(user.getId(), rentalId));
     }
 
     @PatchMapping("/{rentalId}/status")
     public ResponseEntity<RentalStatusResponseDTO> updateRentalStatus(
             @PathVariable Long rentalId,
             @RequestBody @Valid RentalStatusUpdateDTO updateDTO,
-            @AuthenticationPrincipal UserDetails userDetails
+            @AuthenticationPrincipal User user
     ) {
-        Long userId = ((User) userDetails).getId();
-        return ResponseEntity.ok(rentalService.updateRentalStatus(rentalId, userId, updateDTO));
+        return ResponseEntity.ok(rentalService.updateRentalStatus(rentalId, user.getId(), updateDTO));
     }
 }

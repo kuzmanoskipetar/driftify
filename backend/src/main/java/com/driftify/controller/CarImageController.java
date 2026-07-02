@@ -10,7 +10,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -26,11 +25,10 @@ public class CarImageController {
     public ResponseEntity<CarImageUploadResponseDTO> uploadImages(
             @PathVariable Long carId,
             @RequestParam("files") List<MultipartFile> files,
-            @AuthenticationPrincipal UserDetails userDetails
+            @AuthenticationPrincipal User user
     ) {
-        Long userId = ((User) userDetails).getId();
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(carImageService.uploadImages(carId, userId, files));
+                .body(carImageService.uploadImages(carId, user.getId(), files));
     }
 
     @GetMapping(value = "/{imageId}", produces = MediaType.APPLICATION_OCTET_STREAM_VALUE)
@@ -57,10 +55,9 @@ public class CarImageController {
     public ResponseEntity<Void> setPrimaryImage(
             @PathVariable Long carId,
             @PathVariable Long imageId,
-            @AuthenticationPrincipal UserDetails userDetails
+            @AuthenticationPrincipal User user
     ) {
-        Long userId = ((User) userDetails).getId();
-        carImageService.setPrimaryImage(carId, imageId, userId);
+        carImageService.setPrimaryImage(carId, imageId, user.getId());
         return ResponseEntity.noContent().build();
     }
 
@@ -68,10 +65,9 @@ public class CarImageController {
     public ResponseEntity<Void> deleteImage(
             @PathVariable Long carId,
             @PathVariable Long imageId,
-            @AuthenticationPrincipal UserDetails userDetails
+            @AuthenticationPrincipal User user
     ) {
-        Long userId = ((User) userDetails).getId();
-        carImageService.deleteImage(carId, imageId, userId);
+        carImageService.deleteImage(carId, imageId, user.getId());
         return ResponseEntity.noContent().build();
     }
 }

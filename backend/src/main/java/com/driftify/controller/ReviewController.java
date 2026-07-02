@@ -11,7 +11,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -25,11 +24,10 @@ public class ReviewController {
     @PostMapping
     public ResponseEntity<ReviewResponseDTO> createReview(
             @Valid @RequestBody ReviewRequestDTO reviewRequestDTO,
-            @AuthenticationPrincipal UserDetails userDetails
+            @AuthenticationPrincipal User user
     ) {
-        Long userId = ((User) userDetails).getId();
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(reviewService.createReview(userId, reviewRequestDTO));
+                .body(reviewService.createReview(user.getId(), reviewRequestDTO));
     }
 
     @GetMapping("/car/{carId}")
@@ -54,18 +52,16 @@ public class ReviewController {
 
     @GetMapping("/my-reviews")
     public ResponseEntity<List<ReviewResponseDTO>> getMyReviews(
-            @AuthenticationPrincipal UserDetails userDetails
+            @AuthenticationPrincipal User user
     ) {
-        Long userId = ((User) userDetails).getId();
-        return ResponseEntity.ok(reviewService.getReviewsByReviewer(userId));
+        return ResponseEntity.ok(reviewService.getReviewsByReviewer(user.getId()));
     }
 
     @GetMapping("/my-reviews/{rentalId}")
     public ResponseEntity<ReviewResponseDTO> getMyReviewForRental(
             @PathVariable Long rentalId,
-            @AuthenticationPrincipal UserDetails userDetails
+            @AuthenticationPrincipal User user
     ) {
-        Long userId = ((User) userDetails).getId();
-        return ResponseEntity.ok(reviewService.getReviewByRentalAndUser(rentalId, userId));
+        return ResponseEntity.ok(reviewService.getReviewByRentalAndUser(rentalId, user.getId()));
     }
 }

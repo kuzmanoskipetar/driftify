@@ -1,13 +1,15 @@
 package com.driftify.service.imple;
 
-import com.driftify.exception.*;
+import com.driftify.exception.ImageLimitExceededException;
+import com.driftify.exception.ImageNotFoundException;
+import com.driftify.exception.InvalidImageException;
 import com.driftify.model.Car;
 import com.driftify.model.CarImage;
 import com.driftify.model.dto.CarImageResponseDTO;
 import com.driftify.model.dto.CarImageUploadResponseDTO;
 import com.driftify.repository.CarImageRepository;
-import com.driftify.repository.CarRepository;
 import com.driftify.service.CarImageService;
+import com.driftify.service.CarValidationService;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Service;
@@ -24,7 +26,7 @@ import java.util.stream.Collectors;
 @Transactional
 public class CarImageServiceImpl implements CarImageService {
     private final CarImageRepository carImageRepository;
-    private final CarRepository carRepository;
+    private final CarValidationService carValidationService;
     private final ModelMapper modelMapper;
 
     private static final long MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -33,63 +35,24 @@ public class CarImageServiceImpl implements CarImageService {
 
     @Override
     public CarImageUploadResponseDTO uploadImages(Long carId, Long userId, List<MultipartFile> files) {
-        Car car = carRepository.findById(carId)
-                .orElseThrow(() -> new CarNotFoundException("Car with ID: " + carId + " does not exist"));
+        Car car = carValidationService.getCarAndVerifyOwner(carId, userId);
 
-        if (!car.getOwner().getId().equals(userId)) {
-            throw new UnauthorizedOperationException("You do not own this car");
-        }
-
-        int currentImageCount = carImageRepository.countByCarId(carId);
-        if (currentImageCount + files.size() > MAX_IMAGES_PER_CAR) {
-            throw new ImageLimitExceededException("Maximum number of images per car is " + MAX_IMAGES_PER_CAR);
-        }
+        validateImageCountLimit(carId, files.size());
 
         List<CarImage> savedImages = new ArrayList<>();
         List<String> errors = new ArrayList<>();
 
         for (MultipartFile file : files) {
-            try {
-                validateImage(file);
-
-                boolean setPrimary = currentImageCount == 0 && savedImages.isEmpty();
-
-                CarImage image = CarImage.builder()
-                        .car(car)
-                        .data(file.getBytes())
-                        .contentType(file.getContentType())
-                        .size(file.getSize())
-                        .primaryImage(setPrimary)
-                        .build();
-
-                savedImages.add(carImageRepository.save(image));
-            } catch (IOException e) {
-                errors.add("Failed to process image: " + file.getOriginalFilename());
-            } catch (InvalidImageException e) {
-                errors.add(e.getMessage() + ": " + file.getOriginalFilename());
-            }
+            processImageFile(file, car, savedImages, errors);
         }
 
-        List<CarImageResponseDTO> responseDTOs = savedImages.stream()
-                .map(image -> modelMapper.map(image, CarImageResponseDTO.class))
-                .collect(Collectors.toList());
-
-        String message = errors.isEmpty()
-                ? "All images uploaded successfully"
-                : "Some images failed to upload: " + String.join(", ", errors);
-
-        return CarImageUploadResponseDTO.builder()
-                .images(responseDTOs)
-                .message(message)
-                .build();
+        return buildUploadResponse(savedImages, errors);
     }
 
     @Override
     @Transactional(readOnly = true)
     public CarImage getImage(Long carId, Long imageId) {
-        if (!carRepository.existsById(carId)) {
-            throw new CarNotFoundException("Car not found");
-        }
+        carValidationService.getCarOrThrow(carId);
 
         CarImage image = carImageRepository.findById(imageId)
                 .orElseThrow(() -> new ImageNotFoundException("Image not found"));
@@ -104,32 +67,23 @@ public class CarImageServiceImpl implements CarImageService {
     @Override
     @Transactional(readOnly = true)
     public List<CarImageResponseDTO> getCarImages(Long carId) {
+        carValidationService.getCarOrThrow(carId);
 
-        if (!carRepository.existsById(carId)) {
-            throw new CarNotFoundException("Car not found");
-        }
-
-        List<CarImage> images = carImageRepository.findByCarId(carId);
-        return images.stream()
+        return carImageRepository.findByCarId(carId)
+                .stream()
                 .map(image -> modelMapper.map(image, CarImageResponseDTO.class))
                 .collect(Collectors.toList());
     }
 
     @Override
     public void setPrimaryImage(Long carId, Long imageId, Long userId) {
-        if (!carRepository.existsById(carId)) {
-            throw new CarNotFoundException("Car not found");
-        }
+        carValidationService.getCarAndVerifyOwner(carId, userId);
 
         CarImage image = carImageRepository.findById(imageId)
                 .orElseThrow(() -> new ImageNotFoundException("Image not found"));
 
         if (!image.getCar().getId().equals(carId)) {
             throw new ImageNotFoundException("Image does not belong to the specified car");
-        }
-
-        if (!image.getCar().getOwner().getId().equals(userId)) {
-            throw new UnauthorizedOperationException("You don't have permission to modify this car's images");
         }
 
         if (image.isPrimaryImage()) {
@@ -147,11 +101,8 @@ public class CarImageServiceImpl implements CarImageService {
     }
 
     @Override
-    @Transactional
     public void deleteImage(Long carId, Long imageId, Long userId) {
-        if (!carRepository.existsById(carId)) {
-            throw new CarNotFoundException("Car not found");
-        }
+        carValidationService.getCarAndVerifyOwner(carId, userId);
 
         CarImage image = carImageRepository.findById(imageId)
                 .orElseThrow(() -> new ImageNotFoundException("Image not found"));
@@ -160,12 +111,7 @@ public class CarImageServiceImpl implements CarImageService {
             throw new ImageNotFoundException("Image does not belong to the specified car");
         }
 
-        if (!image.getCar().getOwner().getId().equals(userId)) {
-            throw new UnauthorizedOperationException("You don't have permission to delete this car's images");
-        }
-
-        int imageCount = carImageRepository.countByCarId(carId);
-        if (imageCount <= 1) {
+        if (carImageRepository.countByCarId(carId) <= 1) {
             throw new InvalidImageException("Cannot delete the only image. Cars must have at least one image");
         }
 
@@ -199,5 +145,51 @@ public class CarImageServiceImpl implements CarImageService {
         if (!ALLOWED_CONTENT_TYPES.contains(contentType)) {
             throw new InvalidImageException("Image type is not allowed");
         }
+    }
+
+    private void validateImageCountLimit(Long carId, int newFileCount) {
+        int current = carImageRepository.countByCarId(carId);
+        if (current + newFileCount > MAX_IMAGES_PER_CAR) {
+            throw new ImageLimitExceededException(
+                    "Maximum number of images per car is " + MAX_IMAGES_PER_CAR);
+        }
+    }
+
+    private void processImageFile(MultipartFile file, Car car, List<CarImage> savedImages, List<String> errors) {
+        try {
+            validateImage(file);
+
+            boolean setPrimary = carImageRepository.countByCarId(car.getId()) == 0 && savedImages.isEmpty();
+            CarImage image = CarImage.builder()
+                    .car(car)
+                    .data(file.getBytes())
+                    .contentType(file.getContentType())
+                    .size(file.getSize())
+                    .primaryImage(setPrimary)
+                    .build();
+
+            savedImages.add(carImageRepository.save(image));
+
+        } catch (IOException e) {
+            errors.add("Failed to process image: " + file.getOriginalFilename());
+        } catch (InvalidImageException e) {
+            errors.add(e.getMessage() + ": " + file.getOriginalFilename());
+        }
+    }
+
+    private CarImageUploadResponseDTO buildUploadResponse(List<CarImage> savedImages, List<String> errors) {
+        List<CarImageResponseDTO> responseDTOs = savedImages
+                .stream()
+                .map(image -> modelMapper.map(image, CarImageResponseDTO.class))
+                .collect(Collectors.toList());
+
+        String message = errors.isEmpty()
+                ? "All images uploaded successfully"
+                : "Some images failed to upload: " + String.join(", ", errors);
+
+        return CarImageUploadResponseDTO.builder()
+                .images(responseDTOs)
+                .message(message)
+                .build();
     }
 }

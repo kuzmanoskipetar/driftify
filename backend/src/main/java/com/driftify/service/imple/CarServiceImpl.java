@@ -1,7 +1,5 @@
 package com.driftify.service.imple;
 
-import com.driftify.exception.CarNotFoundException;
-import com.driftify.exception.UnauthorizedOperationException;
 import com.driftify.exception.UserNotFoundException;
 import com.driftify.model.Car;
 import com.driftify.model.User;
@@ -13,6 +11,7 @@ import com.driftify.repository.CarImageRepository;
 import com.driftify.repository.CarRepository;
 import com.driftify.repository.UserRepository;
 import com.driftify.service.CarService;
+import com.driftify.service.CarValidationService;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.springframework.data.domain.Page;
@@ -26,8 +25,10 @@ public class CarServiceImpl implements CarService {
     private final CarRepository carRepository;
     private final UserRepository userRepository;
     private final CarImageRepository carImageRepository;
+    private final CarValidationService carValidationService;
     private final ModelMapper modelMapper;
 
+    @Override
     public CarResponseDTO createCar(Long ownerId, CarRequestDTO carRequestDTO) {
         User owner = userRepository.findById(ownerId)
                 .orElseThrow(() -> new UserNotFoundException("Owner not found"));
@@ -37,12 +38,7 @@ public class CarServiceImpl implements CarService {
 
     @Override
     public void deleteCar(Long userId, Long carId) {
-        Car car = carRepository.findById(carId)
-                .orElseThrow(() -> new CarNotFoundException("Car with ID: " + carId + " does not exist"));
-
-        if (!car.getOwner().getId().equals(userId)) {
-            throw new UnauthorizedOperationException("You do not own this car, so you cannot delete it");
-        }
+        Car car = carValidationService.getCarAndVerifyOwner(carId, userId);
 
         carRepository.delete(car);
     }
@@ -55,22 +51,14 @@ public class CarServiceImpl implements CarService {
 
     @Override
     public CarResponseDTO getCarById(Long carId) {
-
-        Car car = carRepository.findById(carId)
-                .orElseThrow(() -> new CarNotFoundException("Car with ID: " + carId + " does not exist"));
+        Car car = carValidationService.getCarOrThrow(carId);
 
         return mapToResponseDTO(car);
     }
 
     @Override
     public CarResponseDTO updateCar(Long carId, Long userId, CarUpdateDTO updateDTO) {
-        Car car = carRepository.findById(carId)
-                .orElseThrow(() -> new CarNotFoundException("Car with ID: " + carId + " does not exist"));
-
-        if (!car.getOwner().getId().equals(userId)) {
-            throw new UnauthorizedOperationException("You do not own this car, so you cannot update it");
-        }
-
+        Car car = carValidationService.getCarAndVerifyOwner(carId, userId);
         updateCarFields(car, updateDTO);
 
         return mapToResponseDTO(carRepository.save(car));

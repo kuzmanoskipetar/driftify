@@ -21,8 +21,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
-import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -35,6 +36,17 @@ public class RentalServiceImpl implements RentalService {
     private final CarAvailabilityValidationService validationService;
     private final CarAvailabilityService availabilityService;
     private final ModelMapper modelMapper;
+
+    private static final Map<RentalStatus, Set<RentalStatus>> VALID_TRANSITIONS = Map.of(
+            RentalStatus.PENDING, Set.of(RentalStatus.APPROVED, RentalStatus.REJECTED),
+            RentalStatus.APPROVED, Set.of(RentalStatus.PICKED_UP, RentalStatus.CANCELLED),
+            RentalStatus.PICKED_UP, Set.of(RentalStatus.IN_PROGRESS),
+            RentalStatus.IN_PROGRESS, Set.of(RentalStatus.RETURNED),
+            RentalStatus.RETURNED, Set.of(RentalStatus.COMPLETED),
+            RentalStatus.REJECTED, Set.of(),
+            RentalStatus.COMPLETED, Set.of(),
+            RentalStatus.CANCELLED, Set.of()
+    );
 
     @Override
     public RentalResponseDTO createRental(Long renterId, RentalRequestDTO rentalRequestDTO) {
@@ -76,7 +88,7 @@ public class RentalServiceImpl implements RentalService {
     public RentalResponseDTO getRentalById(Long userId, Long rentalId) {
         verifyUserExists(userId);
 
-        Rental rental = getRentalById(rentalId);
+        Rental rental = findRentalOrThrow(rentalId);
 
         if ((!isUserRenter(rental, userId) && !isUserOwner(rental, userId))) {
             throw new UnauthorizedRentalAccessException("You are not authorized to view this rental");
@@ -89,17 +101,17 @@ public class RentalServiceImpl implements RentalService {
     public RentalStatusResponseDTO updateRentalStatus(Long rentalId, Long userId, RentalStatusUpdateDTO statusUpdateDTO) {
         verifyUserExists(userId);
 
-        Rental rental = getRentalById(rentalId);
+        Rental rental = findRentalOrThrow(rentalId);
 
         RentalStatus newStatus = statusUpdateDTO.getStatus();
         RentalStatus currentStatus = rental.getStatus();
 
         validateUserAuthorization(rental, userId, newStatus);
-        validateStatusChange(currentStatus, newStatus);
+        validateStatusTransition(currentStatus, newStatus);
 
-        Rental updatedRental = updateRentalStatus(rental, newStatus);
+        Rental updatedRental = applyStatusUpdate(rental, newStatus);
 
-        releaseBlockedDatesIfTerminal(rental, newStatus);
+        releaseBlockedDatesIfCancelledOrRejected(rental, newStatus);
 
         RentalStatusResponseDTO responseDTO = modelMapper.map(updatedRental, RentalStatusResponseDTO.class);
         responseDTO.setOldStatus(currentStatus);
@@ -117,57 +129,22 @@ public class RentalServiceImpl implements RentalService {
         }
     }
 
-    private void validateStatusChange(RentalStatus currentStatus, RentalStatus newStatus) {
-        if (newStatus == RentalStatus.CANCELLED) {
-            validateCancellation(currentStatus);
-        } else {
-            validateStatusTransition(currentStatus, newStatus);
-        }
-    }
-
-    private void validateCancellation(RentalStatus currentStatus) {
-        if (currentStatus != RentalStatus.PENDING && currentStatus != RentalStatus.APPROVED) {
-            throw new InvalidStatusUpdateException(
-                    "Rental can only be cancelled when in PENDING or APPROVED currentStatus"
-            );
-        }
-    }
-
     private void validateStatusTransition(RentalStatus currentStatus, RentalStatus newStatus) {
         if (currentStatus == newStatus) {
             throw new InvalidStatusUpdateException("New status must be different from current status");
         }
 
-        if (currentStatus == RentalStatus.PENDING) {
-            if (newStatus != RentalStatus.APPROVED && newStatus != RentalStatus.REJECTED) {
-                throw new InvalidStatusUpdateException("Pending rentals can only be approved or rejected");
-            }
-        } else if (currentStatus == RentalStatus.APPROVED) {
-            if (newStatus != RentalStatus.PICKED_UP && newStatus != RentalStatus.CANCELLED) {
-                throw new InvalidStatusUpdateException("Approved rentals can only move to picked up or cancelled status");
-            }
-        } else if (currentStatus == RentalStatus.PICKED_UP) {
-            if (newStatus != RentalStatus.IN_PROGRESS) {
-                throw new InvalidStatusUpdateException("Picked up rentals can only move to in progress status");
-            }
-        } else if (currentStatus == RentalStatus.IN_PROGRESS) {
-            if (newStatus != RentalStatus.RETURNED) {
-                throw new InvalidStatusUpdateException("In progress rentals can only move to returned status");
-            }
-        } else if (currentStatus == RentalStatus.RETURNED) {
-            if (newStatus != RentalStatus.COMPLETED) {
-                throw new InvalidStatusUpdateException("Returned rentals can only move to completed status");
-            }
-        } else if (currentStatus == RentalStatus.REJECTED
-                || currentStatus == RentalStatus.COMPLETED
-                || currentStatus == RentalStatus.CANCELLED) {
-            throw new InvalidStatusUpdateException("Cannot update status of " + currentStatus.toString().toLowerCase() + " rentals");
-        } else {
-            throw new InvalidStatusUpdateException("Invalid status transition");
+        Set<RentalStatus> allowed = VALID_TRANSITIONS.getOrDefault(currentStatus, Set.of());
+
+        if (!allowed.contains(newStatus)) {
+            throw new InvalidStatusUpdateException(
+                    "Cannot transition from " + currentStatus + " to " + newStatus +
+                            ". Allowed transitions: " + allowed
+            );
         }
     }
 
-    private Rental updateRentalStatus(Rental rental, RentalStatus newStatus) {
+    private Rental applyStatusUpdate(Rental rental, RentalStatus newStatus) {
         rental.setStatus(newStatus);
         rental.setStatusUpdatedAt(LocalDateTime.now());
         return rentalRepository.save(rental);
@@ -179,7 +156,7 @@ public class RentalServiceImpl implements RentalService {
         }
     }
 
-    private Rental getRentalById(Long rentalId) {
+    private Rental findRentalOrThrow(Long rentalId) {
         return rentalRepository.findById(rentalId)
                 .orElseThrow(() -> new RentalNotFoundException("Rental not found"));
     }
@@ -192,7 +169,7 @@ public class RentalServiceImpl implements RentalService {
         return rental.getRenter().getId().equals(userId);
     }
 
-    private void releaseBlockedDatesIfTerminal(Rental rental, RentalStatus newStatus) {
+    private void releaseBlockedDatesIfCancelledOrRejected(Rental rental, RentalStatus newStatus) {
         if (newStatus == RentalStatus.CANCELLED || newStatus == RentalStatus.REJECTED) {
             availabilityService.unblockCarDatesInternal(
                     rental.getCar().getId(),
@@ -203,19 +180,19 @@ public class RentalServiceImpl implements RentalService {
     }
 
     private void validateRentalRequest(Car car, User renter, RentalRequestDTO rentalRequestDTO) {
-        if (!validationService.isCarAvailable(car.getId(), rentalRequestDTO.getStartDate(), rentalRequestDTO.getEndDate())) {
-            throw new DateUnavailableException("Car is not available for the requested period");
-        }
         if (car.getOwner().getId().equals(renter.getId())) {
             throw new SelfRentalNotAllowedException("You cannot rent your own car");
         }
         if (rentalRequestDTO.getStartDate().equals(rentalRequestDTO.getEndDate())) {
             throw new InvalidRentalPeriodException("Rental period must be at least one day");
         }
+        if (!validationService.isCarAvailable(car.getId(), rentalRequestDTO.getStartDate(), rentalRequestDTO.getEndDate())) {
+            throw new DateUnavailableException("Car is not available for the requested period");
+        }
     }
 
     private Rental buildRental(Car car, User renter, RentalRequestDTO rentalRequestDTO) {
-        int totalDays = (int) ChronoUnit.DAYS.between(rentalRequestDTO.getStartDate(), rentalRequestDTO.getEndDate()) + 1;
+        long totalDays = ChronoUnit.DAYS.between(rentalRequestDTO.getStartDate(), rentalRequestDTO.getEndDate()) + 1;
         return Rental.builder()
                 .car(car)
                 .renter(renter)

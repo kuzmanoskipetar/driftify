@@ -21,7 +21,7 @@ public class RentalResponseDTO {
     private LocalDate endDate;
     private RentalStatus status;
     private BigDecimal dailyRate;
-    private Integer totalDays;
+    private Long totalDays;
     private BigDecimal totalPrice;
     private PaymentStatus paymentStatus;
     private LocalDateTime createdAt;

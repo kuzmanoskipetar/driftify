@@ -47,7 +47,7 @@ public class Rental {
 
     @Min(1)
     @Column(nullable = false)
-    private Integer totalDays;
+    private Long totalDays;
 
     @Column(nullable = false)
     private BigDecimal totalPrice;

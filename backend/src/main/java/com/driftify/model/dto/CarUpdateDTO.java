@@ -1,5 +1,7 @@
 package com.driftify.model.dto;
 
+import com.driftify.model.enumeration.FuelType;
+import com.driftify.model.enumeration.Transmission;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
@@ -33,9 +35,9 @@ public class CarUpdateDTO {
     @Max(value = 5, message = "Number of doors cannot exceed 5")
     private Integer numberOfDoors;
 
-    private String fuelType;
+    private FuelType fuelType;
 
-    private String transmission;
+    private Transmission transmission;
 
     @DecimalMin(value = "0.0", message = "Fuel consumption must be positive")
     private Double fuelConsumption;

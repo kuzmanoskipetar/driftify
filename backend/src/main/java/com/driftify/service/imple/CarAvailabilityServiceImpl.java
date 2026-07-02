@@ -43,7 +43,12 @@ public class CarAvailabilityServiceImpl implements CarAvailabilityService {
             throw new DateUnavailableException("Car is already unavailable in this date range");
         }
 
-        List<CarAvailability> availabilities = createAvailabilityRecords(car, requestDTO.getStartDate(), requestDTO.getEndDate(), UnavailabilityReason.valueOf(requestDTO.getReason().toUpperCase()));
+        List<CarAvailability> availabilities = createAvailabilityRecords(
+                car,
+                requestDTO.getStartDate(),
+                requestDTO.getEndDate(),
+                requestDTO.getReason()
+        );
 
         List<CarAvailability> savedAvailabilities = carAvailabilityRepository.saveAll(availabilities);
 
@@ -74,7 +79,12 @@ public class CarAvailabilityServiceImpl implements CarAvailabilityService {
         carAvailabilityRepository.deleteByCarIdAndUnavailableDateBetween(carId, startDate, endDate);
     }
 
-    private List<CarAvailability> createAvailabilityRecords(Car car, LocalDate startDate, LocalDate endDate, UnavailabilityReason unavailabilityReason) {
+    private List<CarAvailability> createAvailabilityRecords(
+            Car car,
+            LocalDate startDate,
+            LocalDate endDate,
+            UnavailabilityReason unavailabilityReason
+    ) {
 
         List<CarAvailability> availabilities = new ArrayList<>();
         LocalDate currentDate = startDate;

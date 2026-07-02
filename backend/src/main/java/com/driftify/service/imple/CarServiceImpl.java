@@ -1,7 +1,6 @@
 package com.driftify.service.imple;
 
 import com.driftify.exception.CarNotFoundException;
-import com.driftify.exception.InvalidEnumException;
 import com.driftify.exception.UnauthorizedOperationException;
 import com.driftify.exception.UserNotFoundException;
 import com.driftify.model.Car;
@@ -10,8 +9,6 @@ import com.driftify.model.dto.CarRequestDTO;
 import com.driftify.model.dto.CarResponseDTO;
 import com.driftify.model.dto.CarUpdateDTO;
 import com.driftify.model.embedded.Address;
-import com.driftify.model.enumeration.FuelType;
-import com.driftify.model.enumeration.Transmission;
 import com.driftify.repository.CarImageRepository;
 import com.driftify.repository.CarRepository;
 import com.driftify.repository.UserRepository;
@@ -21,8 +18,6 @@ import org.modelmapper.ModelMapper;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
-
-import java.util.Arrays;
 
 @Service
 @RequiredArgsConstructor
@@ -36,8 +31,6 @@ public class CarServiceImpl implements CarService {
     public CarResponseDTO createCar(Long ownerId, CarRequestDTO carRequestDTO) {
         User owner = userRepository.findById(ownerId)
                 .orElseThrow(() -> new UserNotFoundException("Owner not found"));
-
-        validateEnums(carRequestDTO.getTransmission(), carRequestDTO.getFuelType());
 
         return mapToResponseDTO(carRepository.save(buildCar(owner, carRequestDTO)));
     }
@@ -78,27 +71,9 @@ public class CarServiceImpl implements CarService {
             throw new UnauthorizedOperationException("You do not own this car, so you cannot update it");
         }
 
-        validateEnums(updateDTO.getTransmission(), updateDTO.getFuelType());
         updateCarFields(car, updateDTO);
 
         return mapToResponseDTO(carRepository.save(car));
-    }
-
-    private void validateEnums(String transmission, String fuelType) {
-        try {
-            if (transmission != null) {
-                Transmission.valueOf(transmission.toUpperCase());
-            }
-            if (fuelType != null) {
-                FuelType.valueOf(fuelType.toUpperCase());
-            }
-        } catch (IllegalArgumentException e) {
-            throw new InvalidEnumException(
-                    "Invalid enum value! Must be one of: \n" +
-                            "Transmission: " + Arrays.toString(Transmission.values()) + "\n" +
-                            "Fuel Type: " + Arrays.toString(FuelType.values())
-            );
-        }
     }
 
     private Car buildCar(User owner, CarRequestDTO carRequestDTO) {
@@ -111,8 +86,8 @@ public class CarServiceImpl implements CarService {
                 .seatingCapacity(carRequestDTO.getSeatingCapacity())
                 .firstRegistration(carRequestDTO.getFirstRegistration())
                 .numberOfDoors(carRequestDTO.getNumberOfDoors())
-                .fuelType(FuelType.valueOf(carRequestDTO.getFuelType().toUpperCase()))
-                .transmission(Transmission.valueOf(carRequestDTO.getTransmission().toUpperCase()))
+                .fuelType(carRequestDTO.getFuelType())
+                .transmission(carRequestDTO.getTransmission())
                 .fuelConsumption(carRequestDTO.getFuelConsumption())
                 .dailyRate(carRequestDTO.getDailyRate())
                 .description(carRequestDTO.getDescription())
@@ -150,10 +125,10 @@ public class CarServiceImpl implements CarService {
             car.setNumberOfDoors(updateDTO.getNumberOfDoors());
         }
         if (updateDTO.getFuelType() != null) {
-            car.setFuelType(FuelType.valueOf(updateDTO.getFuelType().toUpperCase()));
+            car.setFuelType(updateDTO.getFuelType());
         }
         if (updateDTO.getTransmission() != null) {
-            car.setTransmission(Transmission.valueOf(updateDTO.getTransmission().toUpperCase()));
+            car.setTransmission(updateDTO.getTransmission());
         }
         if (updateDTO.getFuelConsumption() != null) {
             car.setFuelConsumption(updateDTO.getFuelConsumption());

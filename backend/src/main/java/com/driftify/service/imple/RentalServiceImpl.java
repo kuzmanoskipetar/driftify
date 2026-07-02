@@ -91,7 +91,7 @@ public class RentalServiceImpl implements RentalService {
 
         Rental rental = getRentalById(rentalId);
 
-        RentalStatus newStatus = validateAndParseStatus(statusUpdateDTO.getStatus());
+        RentalStatus newStatus = statusUpdateDTO.getStatus();
         RentalStatus currentStatus = rental.getStatus();
 
         validateUserAuthorization(rental, userId, newStatus);
@@ -105,21 +105,6 @@ public class RentalServiceImpl implements RentalService {
         responseDTO.setOldStatus(currentStatus);
 
         return responseDTO;
-    }
-
-    private RentalStatus validateAndParseStatus(String status) {
-        try {
-            if (status != null) {
-                return RentalStatus.valueOf(status.toUpperCase());
-            }
-            throw new InvalidEnumException("Status cannot be null");
-        } catch (IllegalArgumentException e) {
-            throw new InvalidEnumException(
-                    "Invalid rental status! Must be one of: " +
-                            "\n" +
-                            "Rental Status: " + Arrays.toString(RentalStatus.values())
-            );
-        }
     }
 
     private void validateUserAuthorization(Rental rental, Long userId, RentalStatus newStatus) {
@@ -246,7 +231,7 @@ public class RentalServiceImpl implements RentalService {
         CarAvailabilityRequestDTO availabilityRequest = CarAvailabilityRequestDTO.builder()
                 .startDate(rentalRequestDTO.getStartDate())
                 .endDate(rentalRequestDTO.getEndDate())
-                .reason(UnavailabilityReason.RENTED.name())
+                .reason(UnavailabilityReason.RENTED)
                 .build();
         availabilityService.blockCarDates(car.getId(), car.getOwner().getId(), availabilityRequest);
     }

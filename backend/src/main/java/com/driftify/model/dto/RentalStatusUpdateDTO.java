@@ -1,5 +1,6 @@
 package com.driftify.model.dto;
 
+import com.driftify.model.enumeration.RentalStatus;
 import jakarta.validation.constraints.NotNull;
 import lombok.Builder;
 import lombok.Getter;
@@ -10,5 +11,5 @@ import lombok.Setter;
 @Builder
 public class RentalStatusUpdateDTO {
     @NotNull(message = "Status is required")
-    private String status;
+    private RentalStatus status;
 }

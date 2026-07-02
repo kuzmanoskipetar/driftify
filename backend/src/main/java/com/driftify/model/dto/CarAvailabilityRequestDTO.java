@@ -1,5 +1,6 @@
 package com.driftify.model.dto;
 
+import com.driftify.model.enumeration.UnavailabilityReason;
 import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.FutureOrPresent;
 import jakarta.validation.constraints.NotNull;
@@ -22,5 +23,5 @@ public class CarAvailabilityRequestDTO {
     private LocalDate endDate;
 
     @NotNull(message = "Reason is required")
-    private String reason;
+    private UnavailabilityReason reason;
 }

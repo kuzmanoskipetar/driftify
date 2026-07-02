@@ -54,6 +54,12 @@ public class ModelMapperConfig {
                     mapper.map(Review::getReviewerFullName, ReviewResponseDTO::setReviewerName);
                 });
 
+        modelMapper.createTypeMap(CarAvailability.class, CarAvailabilityResponseDTO.class)
+                .addMappings(mapper -> {
+                    mapper.map(src -> src.getCar().getId(),
+                            CarAvailabilityResponseDTO::setCarId);
+                });
+
         modelMapper.createTypeMap(Address.class, AddressDTO.class);
         modelMapper.createTypeMap(AddressDTO.class, Address.class);
 

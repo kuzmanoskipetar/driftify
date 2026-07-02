@@ -1,5 +1,6 @@
 package com.driftify.model.dto;
 
+import com.driftify.model.enumeration.UnavailabilityReason;
 import lombok.*;
 
 import java.time.LocalDate;
@@ -14,6 +15,6 @@ public class CarAvailabilityResponseDTO {
     private Long id;
     private Long carId;
     private LocalDate unavailableDate;
-    private String reason;
+    private UnavailabilityReason reason;
     private LocalDateTime createdAt;
 }

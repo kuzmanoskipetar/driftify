@@ -1,10 +1,10 @@
 package com.driftify.model.dto;
 
+import com.driftify.model.enumeration.FuelType;
+import com.driftify.model.enumeration.Transmission;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -12,6 +12,8 @@ import java.util.Map;
 
 @Getter
 @Setter
+@NoArgsConstructor
+@AllArgsConstructor
 @Builder
 public class CarRequestDTO {
     @NotBlank(message = "Brand is required")
@@ -41,11 +43,11 @@ public class CarRequestDTO {
     @Max(value = 5, message = "Number of doors cannot exceed 5")
     private Integer numberOfDoors;
 
-    @NotBlank(message = "Fuel type is required")
-    private String fuelType;
+    @NotNull(message = "Fuel type is required")
+    private FuelType fuelType;
 
-    @NotBlank(message = "Transmission is required")
-    private String transmission;
+    @NotNull(message = "Transmission is required")
+    private Transmission transmission;
 
     @NotNull(message = "Fuel consumption is required")
     @DecimalMin(value = "0.0", message = "Fuel consumption must be positive")

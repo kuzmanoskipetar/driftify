@@ -5,6 +5,7 @@ import org.hibernate.TypeMismatchException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
@@ -18,6 +19,18 @@ import java.util.Set;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ExceptionResponse> handleHttpMessageNotReadable(
+            HttpMessageNotReadableException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ExceptionResponse.builder()
+                        .businessErrorCode(ErrorCodes.INVALID_ENUM.getCode())
+                        .businessErrorDescription(ErrorCodes.INVALID_ENUM.getDescription())
+                        .error("Invalid value provided. Check enum fields such as fuelType, transmission, or reason.")
+                        .build()
+                );
+    }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ExceptionResponse> handleDataIntegrityViolation(DataIntegrityViolationException ex) {
@@ -245,17 +258,6 @@ public class GlobalExceptionHandler {
                 .body(ExceptionResponse.builder()
                         .businessErrorCode(ErrorCodes.CAR_NOT_FOUND.getCode())
                         .businessErrorDescription(ErrorCodes.CAR_NOT_FOUND.getDescription())
-                        .error(exp.getMessage())
-                        .build()
-                );
-    }
-
-    @ExceptionHandler(InvalidEnumException.class)
-    public ResponseEntity<ExceptionResponse> handleInvalidEnumException(InvalidEnumException exp) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(ExceptionResponse.builder()
-                        .businessErrorCode(ErrorCodes.INVALID_ENUM.getCode())
-                        .businessErrorDescription(ErrorCodes.INVALID_ENUM.getDescription())
                         .error(exp.getMessage())
                         .build()
                 );

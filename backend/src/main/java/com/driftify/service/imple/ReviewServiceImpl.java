@@ -1,7 +1,6 @@
 package com.driftify.service.imple;
 
 import com.driftify.exception.*;
-import com.driftify.model.Car;
 import com.driftify.model.Rental;
 import com.driftify.model.Review;
 import com.driftify.model.User;
@@ -12,6 +11,7 @@ import com.driftify.repository.CarRepository;
 import com.driftify.repository.RentalRepository;
 import com.driftify.repository.ReviewRepository;
 import com.driftify.repository.UserRepository;
+import com.driftify.repository.projection.RatingStats;
 import com.driftify.service.ReviewService;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
@@ -23,6 +23,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -123,25 +124,21 @@ public class ReviewServiceImpl implements ReviewService {
     }
 
     private void updateCarAverageRating(Long carId) {
-        List<Review> carReviews = reviewRepository.findByRental_Car_Id(carId);
+        RatingStats stats = calculateRatingStats(carId);
 
-        if (carReviews.isEmpty()) {
-            return;
-        }
+        double averageRating = roundToSingleDecimal(
+                Optional.ofNullable(stats.getAverageRating()).orElse(0.0)
+        );
+        long reviewCount = stats.getReviewCount();
 
-        double averageRating = carReviews.stream()
-                .mapToInt(Review::getRating)
-                .average()
-                .orElse(0.0);
+        carRepository.updateRatingStats(carId, averageRating, reviewCount);
+    }
 
-        double roundedRating = Math.round(averageRating * 10.0) / 10.0;
+    private RatingStats calculateRatingStats(Long carId) {
+        return reviewRepository.findRatingStatsByCarId(carId);
+    }
 
-        Car car = carRepository.findById(carId)
-                .orElseThrow(() -> new CarNotFoundException("Car not found"));
-
-        car.setAverageRating(roundedRating);
-        car.setReviewCount(carReviews.size());
-
-        carRepository.save(car);
+    private double roundToSingleDecimal(double value) {
+        return Math.round(value * 10.0) / 10.0;
     }
 }

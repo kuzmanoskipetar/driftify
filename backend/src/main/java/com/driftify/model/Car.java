@@ -92,7 +92,7 @@ public class Car {
 
     @Builder.Default
     @Column(nullable = false)
-    private Integer reviewCount = 0;
+    private Long reviewCount = 0L;
 
     @Embedded
     private Address location;

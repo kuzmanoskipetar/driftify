@@ -7,12 +7,8 @@ import com.driftify.model.User;
 import com.driftify.model.dto.*;
 import com.driftify.model.enumeration.RentalStatus;
 import com.driftify.model.enumeration.UnavailabilityReason;
-import com.driftify.repository.CarRepository;
 import com.driftify.repository.RentalRepository;
-import com.driftify.repository.UserRepository;
-import com.driftify.service.CarAvailabilityService;
-import com.driftify.service.CarAvailabilityValidationService;
-import com.driftify.service.RentalService;
+import com.driftify.service.*;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Service;
@@ -31,8 +27,8 @@ import java.util.Set;
 public class RentalServiceImpl implements RentalService {
 
     private final RentalRepository rentalRepository;
-    private final CarRepository carRepository;
-    private final UserRepository userRepository;
+    private final CarValidationService carValidationService;
+    private final UserValidationService userValidationService;
     private final CarAvailabilityValidationService validationService;
     private final CarAvailabilityService availabilityService;
     private final ModelMapper modelMapper;
@@ -50,8 +46,8 @@ public class RentalServiceImpl implements RentalService {
 
     @Override
     public RentalResponseDTO createRental(Long renterId, RentalRequestDTO rentalRequestDTO) {
-        Car car = getCarOrThrow(rentalRequestDTO.getCarId());
-        User renter = getUserOrThrow(renterId);
+        Car car = carValidationService.getCarOrThrow(rentalRequestDTO.getCarId());
+        User renter = userValidationService.getUserOrThrow(renterId);
 
         validateRentalRequest(car, renter, rentalRequestDTO);
 
@@ -64,7 +60,7 @@ public class RentalServiceImpl implements RentalService {
     @Override
     @Transactional(readOnly = true)
     public List<RentalResponseDTO> getUserRentals(Long ownerId) {
-        verifyUserExists(ownerId);
+        userValidationService.verifyUserExists(ownerId);
 
         return rentalRepository.findByRenterId(ownerId)
                 .stream()
@@ -75,7 +71,7 @@ public class RentalServiceImpl implements RentalService {
     @Override
     @Transactional(readOnly = true)
     public List<RentalResponseDTO> getOwnerRentals(Long ownerId) {
-        verifyUserExists(ownerId);
+        userValidationService.verifyUserExists(ownerId);
 
         return rentalRepository.findByCarOwnerId(ownerId)
                 .stream()
@@ -86,7 +82,7 @@ public class RentalServiceImpl implements RentalService {
     @Override
     @Transactional(readOnly = true)
     public RentalResponseDTO getRentalById(Long userId, Long rentalId) {
-        verifyUserExists(userId);
+        userValidationService.verifyUserExists(userId);
 
         Rental rental = findRentalOrThrow(rentalId);
 
@@ -99,7 +95,7 @@ public class RentalServiceImpl implements RentalService {
 
     @Override
     public RentalStatusResponseDTO updateRentalStatus(Long rentalId, Long userId, RentalStatusUpdateDTO statusUpdateDTO) {
-        verifyUserExists(userId);
+        userValidationService.verifyUserExists(userId);
 
         Rental rental = findRentalOrThrow(rentalId);
 
@@ -120,11 +116,14 @@ public class RentalServiceImpl implements RentalService {
     }
 
     private void validateUserAuthorization(Rental rental, Long userId, RentalStatus newStatus) {
+        boolean isOwner = isUserOwner(rental, userId);
+        boolean isRenter = isUserRenter(rental, userId);
+
         if (newStatus == RentalStatus.CANCELLED) {
-            if (!isUserOwner(rental, userId) && !isUserRenter(rental, userId)) {
+            if (!isOwner && !isRenter) {
                 throw new UnauthorizedRentalAccessException("You are not authorized to cancel this rental");
             }
-        } else if (!isUserOwner(rental, userId)) {
+        } else if (!isOwner) {
             throw new UnauthorizedRentalAccessException("Only the car owner can update rental status");
         }
     }
@@ -148,12 +147,6 @@ public class RentalServiceImpl implements RentalService {
         rental.setStatus(newStatus);
         rental.setStatusUpdatedAt(LocalDateTime.now());
         return rentalRepository.save(rental);
-    }
-
-    private void verifyUserExists(Long userId) {
-        if (!userRepository.existsById(userId)) {
-            throw new UserNotFoundException("User not found");
-        }
     }
 
     private Rental findRentalOrThrow(Long rentalId) {
@@ -211,15 +204,5 @@ public class RentalServiceImpl implements RentalService {
                 .reason(UnavailabilityReason.RENTED)
                 .build();
         availabilityService.blockCarDates(car.getId(), car.getOwner().getId(), availabilityRequest);
-    }
-
-    private Car getCarOrThrow(Long carId) {
-        return carRepository.findById(carId)
-                .orElseThrow(() -> new CarNotFoundException("Car with ID: " + carId + " does not exist"));
-    }
-
-    private User getUserOrThrow(Long userId) {
-        return userRepository.findById(userId)
-                .orElseThrow(() -> new UserNotFoundException("User not found"));
     }
 }

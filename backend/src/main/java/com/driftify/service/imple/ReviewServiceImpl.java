@@ -10,9 +10,10 @@ import com.driftify.model.enumeration.RentalStatus;
 import com.driftify.repository.CarRepository;
 import com.driftify.repository.RentalRepository;
 import com.driftify.repository.ReviewRepository;
-import com.driftify.repository.UserRepository;
 import com.driftify.repository.projection.RatingStats;
+import com.driftify.service.CarValidationService;
 import com.driftify.service.ReviewService;
+import com.driftify.service.UserValidationService;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.springframework.data.domain.Page;
@@ -30,43 +31,20 @@ import java.util.Optional;
 @Transactional
 public class ReviewServiceImpl implements ReviewService {
     private final ReviewRepository reviewRepository;
-    private final UserRepository userRepository;
+    private final UserValidationService userValidationService;
+    private final CarValidationService carValidationService;
     private final RentalRepository rentalRepository;
     private final CarRepository carRepository;
     private final ModelMapper modelMapper;
 
     @Override
     public ReviewResponseDTO createReview(Long userId, ReviewRequestDTO reviewRequestDTO) {
-        User reviewer = userRepository.findById(userId)
-                .orElseThrow(() -> new UserNotFoundException("User not found"));
+        User reviewer = userValidationService.getUserOrThrow(userId);
+        Rental rental = findRentalOrThrow(reviewRequestDTO.getRentalId());
 
-        Rental rental = rentalRepository.findById(reviewRequestDTO.getRentalId())
-                .orElseThrow(() -> new RentalNotFoundException("Rental not found"));
+        validateReviewEligibility(rental, userId);
 
-        if (!rental.getRenter().getId().equals(userId)) {
-            throw new UnauthorizedOperationException("Only the renter can review this rental");
-        }
-
-        if (rental.getStatus() != RentalStatus.COMPLETED) {
-            throw new InvalidOperationException("Reviews can only be created for completed rentals");
-        }
-
-        if (rental.getCar().getOwner().getId().equals(userId)) {
-            throw new UnauthorizedOperationException("The car owner cannot review their own rental");
-        }
-
-        if (reviewRepository.existsByRentalIdAndReviewerId(rental.getId(), userId)) {
-            throw new DuplicateResourceException("You have already reviewed this rental");
-        }
-
-        Review review = Review.builder()
-                .rental(rental)
-                .reviewer(reviewer)
-                .rating(reviewRequestDTO.getRating())
-                .comment(reviewRequestDTO.getComment())
-                .build();
-
-        Review savedReview = reviewRepository.save(review);
+        Review savedReview = reviewRepository.save(buildReview(reviewer, rental, reviewRequestDTO));
 
         updateCarAverageRating(rental.getCar().getId());
 
@@ -76,13 +54,10 @@ public class ReviewServiceImpl implements ReviewService {
     @Override
     @Transactional(readOnly = true)
     public List<ReviewResponseDTO> getReviewsByCar(Long carId) {
-        if (!carRepository.existsById(carId)) {
-            throw new CarNotFoundException("Car not found");
-        }
+        carValidationService.getCarOrThrow(carId);
 
-        List<Review> reviews = reviewRepository.findByRental_Car_Id(carId);
-
-        return reviews.stream()
+        return reviewRepository.findByRental_Car_Id(carId)
+                .stream()
                 .map(review -> modelMapper.map(review, ReviewResponseDTO.class))
                 .toList();
     }
@@ -90,26 +65,21 @@ public class ReviewServiceImpl implements ReviewService {
     @Override
     @Transactional(readOnly = true)
     public Page<ReviewResponseDTO> getReviewsByCarPaginated(Long carId, int page, int size) {
-        if (!carRepository.existsById(carId)) {
-            throw new CarNotFoundException("Car not found");
-        }
+        carValidationService.getCarOrThrow(carId);
 
         Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
-        Page<Review> reviewPage = reviewRepository.findByRental_Car_Id(carId, pageable);
 
-        return reviewPage.map(review -> modelMapper.map(review, ReviewResponseDTO.class));
+        return reviewRepository.findByRental_Car_Id(carId, pageable)
+                .map(review -> modelMapper.map(review, ReviewResponseDTO.class));
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<ReviewResponseDTO> getReviewsByReviewer(Long reviewerId) {
-        if (!userRepository.existsById(reviewerId)) {
-            throw new UserNotFoundException("User not found");
-        }
+        userValidationService.verifyUserExists(reviewerId);
 
-        List<Review> reviews = reviewRepository.findByReviewerId(reviewerId);
-
-        return reviews.stream()
+        return reviewRepository.findByReviewerId(reviewerId)
+                .stream()
                 .map(review -> modelMapper.map(review, ReviewResponseDTO.class))
                 .toList();
     }
@@ -117,10 +87,10 @@ public class ReviewServiceImpl implements ReviewService {
     @Override
     @Transactional(readOnly = true)
     public ReviewResponseDTO getReviewByRentalAndUser(Long rentalId, Long userId) {
-        Review review = reviewRepository.findByRentalIdAndReviewerId(rentalId, userId)
-                .orElseThrow(() -> new ResourceNotFoundException("Review not found for this rental"));
 
-        return modelMapper.map(review, ReviewResponseDTO.class);
+        return reviewRepository.findByRentalIdAndReviewerId(rentalId, userId)
+                .map(r -> modelMapper.map(r, ReviewResponseDTO.class))
+                .orElseThrow(() -> new ResourceNotFoundException("Review not found for this rental"));
     }
 
     private void updateCarAverageRating(Long carId) {
@@ -140,5 +110,34 @@ public class ReviewServiceImpl implements ReviewService {
 
     private double roundToSingleDecimal(double value) {
         return Math.round(value * 10.0) / 10.0;
+    }
+
+    private void validateReviewEligibility(Rental rental, Long userId) {
+        if (!rental.getRenter().getId().equals(userId)) {
+            throw new UnauthorizedOperationException("Only the renter can review this rental");
+        }
+        if (rental.getStatus() != RentalStatus.COMPLETED) {
+            throw new InvalidOperationException("Reviews can only be created for completed rentals");
+        }
+        if (rental.getCar().getOwner().getId().equals(userId)) {
+            throw new UnauthorizedOperationException("The car owner cannot review their own rental");
+        }
+        if (reviewRepository.existsByRentalIdAndReviewerId(rental.getId(), userId)) {
+            throw new DuplicateResourceException("You have already reviewed this rental");
+        }
+    }
+
+    private Review buildReview(User reviewer, Rental rental, ReviewRequestDTO reviewRequestDTO) {
+        return Review.builder()
+                .rental(rental)
+                .reviewer(reviewer)
+                .rating(reviewRequestDTO.getRating())
+                .comment(reviewRequestDTO.getComment())
+                .build();
+    }
+
+    private Rental findRentalOrThrow(Long rentalId) {
+        return rentalRepository.findById(rentalId)
+                .orElseThrow(() -> new RentalNotFoundException("Rental not found"));
     }
 }

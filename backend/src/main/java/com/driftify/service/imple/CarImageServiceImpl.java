@@ -79,22 +79,13 @@ public class CarImageServiceImpl implements CarImageService {
     public void setPrimaryImage(Long carId, Long imageId, Long userId) {
         carValidationService.getCarAndVerifyOwner(carId, userId);
 
-        CarImage image = carImageRepository.findById(imageId)
-                .orElseThrow(() -> new ImageNotFoundException("Image not found"));
-
-        if (!image.getCar().getId().equals(carId)) {
-            throw new ImageNotFoundException("Image does not belong to the specified car");
-        }
+        CarImage image = getImageAndVerifyBelongsToCar(carId, imageId);
 
         if (image.isPrimaryImage()) {
             return;
         }
 
-        carImageRepository.findByCarIdAndPrimaryImageTrue(carId)
-                .ifPresent(primaryImage -> {
-                    primaryImage.setPrimaryImage(false);
-                    carImageRepository.save(primaryImage);
-                });
+        demoteCurrentPrimaryImage(carId);
 
         image.setPrimaryImage(true);
         carImageRepository.save(image);
@@ -104,25 +95,14 @@ public class CarImageServiceImpl implements CarImageService {
     public void deleteImage(Long carId, Long imageId, Long userId) {
         carValidationService.getCarAndVerifyOwner(carId, userId);
 
-        CarImage image = carImageRepository.findById(imageId)
-                .orElseThrow(() -> new ImageNotFoundException("Image not found"));
-
-        if (!image.getCar().getId().equals(carId)) {
-            throw new ImageNotFoundException("Image does not belong to the specified car");
-        }
+        CarImage image = getImageAndVerifyBelongsToCar(carId, imageId);
 
         if (carImageRepository.countByCarId(carId) <= 1) {
             throw new InvalidImageException("Cannot delete the only image. Cars must have at least one image");
         }
 
         if (image.isPrimaryImage()) {
-            carImageRepository.findByCarId(carId).stream()
-                    .filter(img -> !img.getId().equals(imageId))
-                    .findFirst()
-                    .ifPresent(newPrimary -> {
-                        newPrimary.setPrimaryImage(true);
-                        carImageRepository.save(newPrimary);
-                    });
+            promotePrimaryImage(carId, imageId);
         }
 
         carImageRepository.delete(image);
@@ -191,5 +171,35 @@ public class CarImageServiceImpl implements CarImageService {
                 .images(responseDTOs)
                 .message(message)
                 .build();
+    }
+
+    private CarImage getImageAndVerifyBelongsToCar(Long carId, Long imageId) {
+        CarImage image = carImageRepository.findById(imageId)
+                .orElseThrow(() -> new ImageNotFoundException("Image not found"));
+
+        if (!image.getCar().getId().equals(carId)) {
+            throw new ImageNotFoundException("Image does not belong to the specified car");
+        }
+
+        return image;
+    }
+
+    private void promotePrimaryImage(Long carId, Long imageId) {
+        carImageRepository.findByCarId(carId)
+                .stream()
+                .filter(img -> !img.getId().equals(imageId))
+                .findFirst()
+                .ifPresent(newPrimary -> {
+                    newPrimary.setPrimaryImage(true);
+                    carImageRepository.save(newPrimary);
+                });
+    }
+
+    private void demoteCurrentPrimaryImage(Long carId) {
+        carImageRepository.findByCarIdAndPrimaryImageTrue(carId)
+                .ifPresent(currentPrimary -> {
+                    currentPrimary.setPrimaryImage(false);
+                    carImageRepository.save(currentPrimary);
+                });
     }
 }

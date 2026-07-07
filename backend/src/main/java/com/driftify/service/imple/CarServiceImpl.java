@@ -1,6 +1,5 @@
 package com.driftify.service.imple;
 
-import com.driftify.exception.UserNotFoundException;
 import com.driftify.model.Car;
 import com.driftify.model.User;
 import com.driftify.model.dto.CarRequestDTO;
@@ -9,29 +8,30 @@ import com.driftify.model.dto.CarUpdateDTO;
 import com.driftify.model.embedded.Address;
 import com.driftify.repository.CarImageRepository;
 import com.driftify.repository.CarRepository;
-import com.driftify.repository.UserRepository;
 import com.driftify.service.CarService;
 import com.driftify.service.CarValidationService;
+import com.driftify.service.UserValidationService;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class CarServiceImpl implements CarService {
 
     private final CarRepository carRepository;
-    private final UserRepository userRepository;
+    private final UserValidationService userValidationService;
     private final CarImageRepository carImageRepository;
     private final CarValidationService carValidationService;
     private final ModelMapper modelMapper;
 
     @Override
     public CarResponseDTO createCar(Long ownerId, CarRequestDTO carRequestDTO) {
-        User owner = userRepository.findById(ownerId)
-                .orElseThrow(() -> new UserNotFoundException("Owner not found"));
+        User owner = userValidationService.getUserOrThrow(ownerId);
 
         return mapToResponseDTO(carRepository.save(buildCar(owner, carRequestDTO)));
     }
@@ -44,12 +44,14 @@ public class CarServiceImpl implements CarService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Page<CarResponseDTO> getAllCars(Pageable pageable) {
         return carRepository.findAll(pageable)
                 .map(car -> modelMapper.map(car, CarResponseDTO.class));
     }
 
     @Override
+    @Transactional(readOnly = true)
     public CarResponseDTO getCarById(Long carId) {
         Car car = carValidationService.getCarOrThrow(carId);
 

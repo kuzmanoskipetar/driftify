@@ -13,6 +13,7 @@ import com.driftify.service.CarValidationService;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -21,6 +22,7 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class CarAvailabilityServiceImpl implements CarAvailabilityService {
 
     private final CarAvailabilityRepository carAvailabilityRepository;

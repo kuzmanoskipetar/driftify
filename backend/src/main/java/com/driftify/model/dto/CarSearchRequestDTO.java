@@ -1,5 +1,11 @@
 package com.driftify.model.dto;
 
+import com.driftify.model.enumeration.FuelType;
+import com.driftify.model.enumeration.Transmission;
+import com.driftify.validation.annotation.ValidDateRange;
+import com.driftify.validation.annotation.ValidPriceRange;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.PositiveOrZero;
 import lombok.*;
 import org.springframework.format.annotation.DateTimeFormat;
 
@@ -11,27 +17,29 @@ import java.time.LocalDate;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@ValidDateRange
+@ValidPriceRange
 public class CarSearchRequestDTO {
     private String location;
 
-    @DateTimeFormat(pattern = "dd-MM-yyyy")
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate startDate;
 
-    @DateTimeFormat(pattern = "dd-MM-yyyy")
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate endDate;
 
     private String brand;
     private String model;
     private String category;
-    private String fuelType;
-    private String transmission;
-    private Integer minSeatingCapacity;
-    private BigDecimal minPrice;
-    private BigDecimal maxPrice;
+    private FuelType fuelType;
+    private Transmission transmission;
 
-    public boolean hasFilterParameters() {
-        return brand != null || model != null || category != null ||
-                fuelType != null || transmission != null || minSeatingCapacity != null ||
-                minPrice != null || maxPrice != null;
-    }
+    @Min(value = 1, message = "Minimum seating capacity must be at least 1")
+    private Integer minSeatingCapacity;
+
+    @PositiveOrZero(message = "Minimum price cannot be negative")
+    private BigDecimal minPrice;
+
+    @PositiveOrZero(message = "Maximum price cannot be negative")
+    private BigDecimal maxPrice;
 }

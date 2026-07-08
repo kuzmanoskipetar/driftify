@@ -33,8 +33,8 @@ public class CarAvailabilityController {
     @DeleteMapping("/unblock")
     public ResponseEntity<Void> unblockDates(
             @PathVariable Long carId,
-            @RequestParam(name = "startDate") @DateTimeFormat LocalDate startDate,
-            @RequestParam(name = "endDate") @DateTimeFormat LocalDate endDate,
+            @RequestParam(name = "startDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam(name = "endDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
             @AuthenticationPrincipal User user
     ) {
         availabilityService.unblockCarDates(carId, user.getId(), startDate, endDate);

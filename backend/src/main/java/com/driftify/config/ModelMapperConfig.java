@@ -25,8 +25,12 @@ public class ModelMapperConfig {
                 .addMappings(mapper -> {
                     mapper.map(src -> src.getOwner().getId(), CarResponseDTO::setOwnerId);
                     mapper.map(src -> src.getAvailability() != null ?
-                                    src.getAvailability().stream()
-                                            .map(CarAvailability::getUnavailableDate)
+                                    src.getAvailability()
+                                            .stream()
+                                            .map(a -> CarAvailabilityDTO.builder()
+                                                    .unavailableDate(a.getUnavailableDate())
+                                                    .reason(a.getReason() != null ? a.getReason().name() : null)
+                                                    .build())
                                             .collect(Collectors.toList()) :
                                     new ArrayList<>(),
                             CarResponseDTO::setUnavailableDates);

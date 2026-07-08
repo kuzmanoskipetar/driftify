@@ -148,7 +148,7 @@ public class CarImageServiceImpl implements CarImageService {
                     .primaryImage(setPrimary)
                     .build();
 
-            savedImages.add(carImageRepository.save(image));
+            savedImages.add(carImageRepository.saveAndFlush(image));
 
         } catch (IOException e) {
             errors.add("Failed to process image: " + file.getOriginalFilename());

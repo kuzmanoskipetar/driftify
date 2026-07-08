@@ -33,7 +33,7 @@ public class CarServiceImpl implements CarService {
     public CarResponseDTO createCar(Long ownerId, CarRequestDTO carRequestDTO) {
         User owner = userValidationService.getUserOrThrow(ownerId);
 
-        return mapToResponseDTO(carRepository.save(buildCar(owner, carRequestDTO)));
+        return mapToResponseDTO(carRepository.saveAndFlush(buildCar(owner, carRequestDTO)));
     }
 
     @Override

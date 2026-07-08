@@ -1,7 +1,7 @@
 package com.driftify.task;
 
 import com.driftify.repository.CarAvailabilityRepository;
-import jakarta.transaction.Transactional;
+import org.springframework.transaction.annotation.Transactional;
 import lombok.AllArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;

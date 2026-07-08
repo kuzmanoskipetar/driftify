@@ -14,104 +14,81 @@ import java.time.LocalDate;
 @Repository
 public interface CarSearchRepository extends JpaRepository<Car, Long> {
     @Query(value = """
-        SELECT DISTINCT c.* FROM cars c
-        LEFT JOIN car_availability ca ON c.id = ca.car_id
-        WHERE
-            (COALESCE(:location, '') = '' OR
-             similarity(LOWER(c.city), LOWER(COALESCE(:location, ''))) > 0.3 OR
-             similarity(LOWER(c.country), LOWER(COALESCE(:location, ''))) > 0.3)
-        AND
-            (CAST(:startDate AS DATE) IS NULL AND CAST(:endDate AS DATE) IS NULL OR
-             NOT EXISTS (
-                 SELECT 1 FROM car_availability ca2
-                 WHERE ca2.car_id = c.id
-                 AND ca2.unavailable_date BETWEEN CAST(:startDate AS DATE) AND CAST(:endDate AS DATE)
-             ))""",
-            countQuery = """
-            SELECT COUNT(DISTINCT c.id) FROM cars c
-            LEFT JOIN car_availability ca ON c.id = ca.car_id
+            SELECT c.*
+            FROM cars c
             WHERE
-                (COALESCE(:location, '') = '' OR
-                 similarity(LOWER(c.city), LOWER(COALESCE(:location, ''))) > 0.3 OR
-                 similarity(LOWER(c.country), LOWER(COALESCE(:location, ''))) > 0.3)
+            (
+                :location IS NULL
+                OR similarity(LOWER(c.city), LOWER(:location)) > 0.22
+                OR similarity(LOWER(c.country), LOWER(:location)) > 0.22
+            )
             AND
-                (CAST(:startDate AS DATE) IS NULL AND CAST(:endDate AS DATE) IS NULL OR
-                 NOT EXISTS (
-                     SELECT 1 FROM car_availability ca2
-                     WHERE ca2.car_id = c.id
-                     AND ca2.unavailable_date BETWEEN CAST(:startDate AS DATE) AND CAST(:endDate AS DATE)
-                 ))""",
-            nativeQuery = true)
-    Page<Car> basicSearch(
-            @Param("location") String location,
-            @Param("startDate") LocalDate startDate,
-            @Param("endDate") LocalDate endDate,
-            Pageable pageable);
-
-    @Query(value = """
-        SELECT DISTINCT c.* FROM cars c
-        LEFT JOIN car_availability ca ON c.id = ca.car_id
-        WHERE
-            (COALESCE(:location, '') = '' OR
-             similarity(LOWER(c.city), LOWER(COALESCE(:location, ''))) > 0.3 OR
-             similarity(LOWER(c.country), LOWER(COALESCE(:location, ''))) > 0.3)
-        AND
-            (CAST(:startDate AS DATE) IS NULL AND CAST(:endDate AS DATE) IS NULL OR
-             NOT EXISTS (
-                 SELECT 1 FROM car_availability ca2
-                 WHERE ca2.car_id = c.id
-                 AND ca2.unavailable_date BETWEEN CAST(:startDate AS DATE) AND CAST(:endDate AS DATE)
-             ))
-        AND
-            (COALESCE(:brand, '') = '' OR LOWER(c.brand) = LOWER(:brand))
-        AND
-            (COALESCE(:model, '') = '' OR LOWER(c.model) LIKE LOWER(CONCAT('%', :model, '%')))
-        AND
-            (COALESCE(:category, '') = '' OR LOWER(c.category) = LOWER(:category))
-        AND
-            (COALESCE(:fuelType, '') = '' OR LOWER(c.fuel_type) = LOWER(:fuelType))
-        AND
-            (COALESCE(:transmission, '') = '' OR LOWER(c.transmission) = LOWER(:transmission))
-        AND
-            (:minSeatingCapacity IS NULL OR c.seating_capacity >= :minSeatingCapacity)
-        AND
-            (:minPrice IS NULL OR c.daily_rate >= :minPrice)
-        AND
-            (:maxPrice IS NULL OR c.daily_rate <= :maxPrice)
-        """,
+            (
+                CAST(:startDate AS date) IS NULL
+                OR CAST(:endDate AS date) IS NULL
+                OR NOT EXISTS
+                (
+                    SELECT 1
+                    FROM car_availability ca
+                    WHERE ca.car_id = c.id
+                    AND ca.unavailable_date BETWEEN :startDate AND :endDate
+                )
+            )
+            AND (:brand IS NULL OR LOWER(c.brand) = LOWER(:brand))
+            AND (:model IS NULL
+                 OR LOWER(c.model) LIKE LOWER(CONCAT('%', :model, '%')))
+            AND (:category IS NULL
+                 OR LOWER(c.category) = LOWER(:category))
+            AND (:fuelType IS NULL
+                 OR c.fuel_type = :fuelType)
+            AND (:transmission IS NULL
+                 OR c.transmission = :transmission)
+            AND (:minSeatingCapacity IS NULL
+                 OR c.seating_capacity >= :minSeatingCapacity)
+            AND (:minPrice IS NULL
+                 OR c.daily_rate >= :minPrice)
+            AND (:maxPrice IS NULL
+                 OR c.daily_rate <= :maxPrice)
+            """,
             countQuery = """
-        SELECT COUNT(DISTINCT c.id) FROM cars c
-        LEFT JOIN car_availability ca ON c.id = ca.car_id
-        WHERE
-                (COALESCE(:location, '') = '' OR
-             similarity(LOWER(c.city), LOWER(COALESCE(:location, ''))) > 0.3 OR
-             similarity(LOWER(c.country), LOWER(COALESCE(:location, ''))) > 0.3)
-        AND
-            (CAST(:startDate AS DATE) IS NULL AND CAST(:endDate AS DATE) IS NULL OR
-             NOT EXISTS (
-                 SELECT 1 FROM car_availability ca2
-                 WHERE ca2.car_id = c.id
-                 AND ca2.unavailable_date BETWEEN CAST(:startDate AS DATE) AND CAST(:endDate AS DATE)
-             ))
-        AND
-            (COALESCE(:brand, '') = '' OR LOWER(c.brand) = LOWER(:brand))
-        AND
-            (COALESCE(:model, '') = '' OR LOWER(c.model) LIKE LOWER(CONCAT('%', :model, '%')))
-        AND
-            (COALESCE(:category, '') = '' OR LOWER(c.category) = LOWER(:category))
-        AND
-            (COALESCE(:fuelType, '') = '' OR LOWER(c.fuel_type) = LOWER(:fuelType))
-        AND
-            (COALESCE(:transmission, '') = '' OR LOWER(c.transmission) = LOWER(:transmission))
-        AND
-            (:minSeatingCapacity IS NULL OR c.seating_capacity >= :minSeatingCapacity)
-        AND
-            (:minPrice IS NULL OR c.daily_rate >= :minPrice)
-        AND
-            (:maxPrice IS NULL OR c.daily_rate <= :maxPrice)
-        """,
+            SELECT COUNT(*)
+            FROM cars c
+            WHERE
+            (
+                :location IS NULL
+                OR similarity(LOWER(c.city), LOWER(:location)) > 0.22
+                OR similarity(LOWER(c.country), LOWER(:location)) > 0.22
+            )
+            AND
+            (
+                CAST(:startDate AS date) IS NULL
+                OR CAST(:endDate AS date) IS NULL
+                OR NOT EXISTS
+                (
+                    SELECT 1
+                    FROM car_availability ca
+                    WHERE ca.car_id = c.id
+                    AND ca.unavailable_date BETWEEN :startDate AND :endDate
+                )
+            )
+            AND (:brand IS NULL OR LOWER(c.brand) = LOWER(:brand))
+            AND (:model IS NULL
+                    OR LOWER(c.model) LIKE LOWER(CONCAT('%', :model, '%')))
+            AND (:category IS NULL
+                    OR LOWER(c.category) = LOWER(:category))
+            AND (:fuelType IS NULL
+                    OR c.fuel_type = :fuelType)
+            AND (:transmission IS NULL
+                    OR c.transmission = :transmission)
+            AND (:minSeatingCapacity IS NULL
+                    OR c.seating_capacity >= :minSeatingCapacity)
+            AND (:minPrice IS NULL
+                    OR c.daily_rate >= :minPrice)
+            AND (:maxPrice IS NULL
+                    OR c.daily_rate <= :maxPrice)
+            """,
             nativeQuery = true)
-    Page<Car> advancedFilteredSearch(
+    Page<Car> searchCars(
             @Param("location") String location,
             @Param("startDate") LocalDate startDate,
             @Param("endDate") LocalDate endDate,

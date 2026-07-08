@@ -1,7 +1,7 @@
 package com.driftify.exception.handler;
 
 import com.driftify.exception.*;
-import org.hibernate.TypeMismatchException;
+import jakarta.validation.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -13,6 +13,7 @@ import org.springframework.security.authentication.LockedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -54,13 +55,41 @@ public class GlobalExceptionHandler {
                 );
     }
 
-    @ExceptionHandler(TypeMismatchException.class)
-    public ResponseEntity<ExceptionResponse> handleTypeMismatch(TypeMismatchException ex) {
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<ExceptionResponse> handleConstraintViolation(ConstraintViolationException ex) {
+        Set<String> errors = new HashSet<>();
+        ex.getConstraintViolations()
+                .forEach(constraintViolation -> {
+                    String path = constraintViolation.getPropertyPath().toString();
+                    String paramName = path.contains(".")
+                            ? path.substring(path.lastIndexOf('.') + 1)
+                            : path;
+
+                    errors.add(paramName + ": " + constraintViolation.getMessage());
+                });
+
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ExceptionResponse.builder()
+                        .businessErrorCode(ErrorCodes.VALIDATION_ERROR.getCode())
+                        .businessErrorDescription(ErrorCodes.VALIDATION_ERROR.getDescription())
+                        .validationErrors(errors)
+                        .build()
+                );
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ExceptionResponse> handleMethodArgumentTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        String expectedType = ex.getRequiredType() != null
+                ? ex.getRequiredType().getSimpleName()
+                : "unknown";
+
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(ExceptionResponse.builder()
                         .businessErrorCode(ErrorCodes.TYPE_MISMATCH.getCode())
                         .businessErrorDescription(ErrorCodes.TYPE_MISMATCH.getDescription())
-                        .error("Invalid parameter format: " + ex.getMessage())
+                        .error("Invalid value '" + ex.getValue()
+                                + "' for parameter '" + ex.getName()
+                                + "' — expected type: " + expectedType)
                         .build()
                 );
     }
@@ -243,7 +272,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(UnauthorizedOperationException.class)
     public ResponseEntity<ExceptionResponse> handleUnauthorizedOperationException(UnauthorizedOperationException exp) {
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .body(ExceptionResponse.builder()
                         .businessErrorCode(ErrorCodes.UNAUTHORIZED_OPERATION.getCode())
                         .businessErrorDescription(ErrorCodes.UNAUTHORIZED_OPERATION.getDescription())
@@ -348,15 +377,14 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ExceptionResponse> handleMethodArgumentNotValidException(MethodArgumentNotValidException exp) {
         Set<String> errors = new HashSet<>();
         exp.getBindingResult().getAllErrors()
-                .forEach(error -> {
-                    String errorMessage = error.getDefaultMessage();
-                    errors.add(errorMessage);
-                });
+                .forEach(error -> errors.add(error.getDefaultMessage()));
 
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
                 .body(
                         ExceptionResponse.builder()
+                                .businessErrorCode(ErrorCodes.VALIDATION_ERROR.getCode())
+                                .businessErrorDescription(ErrorCodes.VALIDATION_ERROR.getDescription())
                                 .validationErrors(errors)
                                 .build()
                 );

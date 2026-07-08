@@ -51,7 +51,7 @@ public class CarController {
     public ResponseEntity<Page<CarResponseDTO>> getAllCars(
             @RequestParam(name = "page", defaultValue = "0") int page,
             @RequestParam(name = "size", defaultValue = "10") int size,
-            @RequestParam(name = "sortBy", defaultValue = "createdAt") String sortBy,
+            @RequestParam(name = "sortBy", defaultValue = "created_at") String sortBy,
             @RequestParam(name = "direction", defaultValue = "desc") String direction
     ) {
 

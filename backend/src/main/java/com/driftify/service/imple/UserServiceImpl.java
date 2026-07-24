@@ -1,10 +1,12 @@
 package com.driftify.service.imple;
 
 import com.driftify.model.User;
+import com.driftify.model.dto.DashboardResponseDTO;
 import com.driftify.model.dto.UserPublicResponseDTO;
 import com.driftify.model.dto.UserResponseDTO;
 import com.driftify.model.dto.UserUpdateDTO;
 import com.driftify.model.enumeration.RentalStatus;
+import com.driftify.repository.CarRepository;
 import com.driftify.repository.RentalRepository;
 import com.driftify.repository.ReviewRepository;
 import com.driftify.repository.UserRepository;
@@ -25,6 +27,7 @@ public class UserServiceImpl implements UserService {
     private final UserRepository userRepository;
     private final RentalRepository rentalRepository;
     private final ReviewRepository reviewRepository;
+    private final CarRepository carRepository;
     private final UserValidationService userValidationService;
     private final ModelMapper modelMapper;
 
@@ -54,10 +57,43 @@ public class UserServiceImpl implements UserService {
         return publicResponseDTO;
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public DashboardResponseDTO getDashboard(Long userId) {
+        User user = userValidationService.getUserOrThrow(userId);
+
+        return DashboardResponseDTO.builder()
+                .profile(modelMapper.map(user, UserResponseDTO.class))
+                .asOwner(buildOwnerStats(userId))
+                .asRenter(buildRenterStats(userId))
+                .build();
+    }
+
     private void updateUserFields(User user, UserUpdateDTO updateDTO) {
         Optional.ofNullable(updateDTO.getFirstName()).ifPresent(user::setFirstName);
         Optional.ofNullable(updateDTO.getLastName()).ifPresent(user::setLastName);
         Optional.ofNullable(updateDTO.getPhoneNumber()).ifPresent(user::setPhoneNumber);
         Optional.ofNullable(updateDTO.getProfilePictureURL()).ifPresent(user::setProfilePictureURL);
+    }
+
+    private DashboardResponseDTO.OwnerStats buildOwnerStats(Long userId) {
+
+        return DashboardResponseDTO.OwnerStats.builder()
+                .activeListings(carRepository.countByOwnerId(userId))
+                .pendingRequests(rentalRepository.countByCarOwnerIdAndStatus(userId, RentalStatus.PENDING))
+                .activeRentals(rentalRepository.countByCarOwnerIdAndStatus(userId, RentalStatus.IN_PROGRESS))
+                .completedRentals(rentalRepository.countByCarOwnerIdAndStatus(userId, RentalStatus.COMPLETED))
+                .totalRevenue(rentalRepository.calculateTotalRevenueForOwner(userId, RentalStatus.COMPLETED))
+                .averageRating(reviewRepository.findAverageRatingAsOwner(userId))
+                .build();
+    }
+
+    private DashboardResponseDTO.RenterStats buildRenterStats(Long userId) {
+
+        return DashboardResponseDTO.RenterStats.builder()
+                .activeRentals(rentalRepository.countByRenterIdAndStatus(userId, RentalStatus.IN_PROGRESS))
+                .totalRentals(rentalRepository.countByRenterId(userId))
+                .totalSpent(rentalRepository.calculateTotalSpentByRenter(userId))
+                .build();
     }
 }

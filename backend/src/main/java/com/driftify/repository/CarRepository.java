@@ -18,4 +18,6 @@ public interface CarRepository extends JpaRepository<Car, Long> {
             WHERE c.id = :carId
             """)
     void updateRatingStats(@Param("carId") Long carId, @Param("averageRating") Double averageRating, @Param("reviewCount") Long reviewCount);
+
+    long countByOwnerId(Long ownerId);
 }

@@ -1,6 +1,7 @@
 package com.driftify.controller;
 
 import com.driftify.model.User;
+import com.driftify.model.dto.DashboardResponseDTO;
 import com.driftify.model.dto.UserPublicResponseDTO;
 import com.driftify.model.dto.UserResponseDTO;
 import com.driftify.model.dto.UserUpdateDTO;
@@ -34,5 +35,10 @@ public class UserController {
     @GetMapping("/{userId}")
     public ResponseEntity<UserPublicResponseDTO> getPublicProfile(@PathVariable Long userId) {
         return ResponseEntity.ok(userService.getPublicProfile(userId));
+    }
+
+    @GetMapping("/me/dashboard")
+    public ResponseEntity<DashboardResponseDTO> getDashboard(@AuthenticationPrincipal User user) {
+        return ResponseEntity.ok(userService.getDashboard(user.getId()));
     }
 }

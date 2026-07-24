@@ -18,4 +18,21 @@ public interface RentalRepository extends JpaRepository<Rental, Long> {
 
     long countByCarOwnerIdAndStatus(Long ownerId, RentalStatus status);
 
+    long countByRenterIdAndStatus(Long renterId, RentalStatus status);
+
+    long countByRenterId(Long renterId);
+
+    @Query("""
+            SELECT COALESCE(SUM(r.totalPrice), 0)
+            FROM Rental r
+            WHERE r.car.owner.id = :ownerId AND r.status = :status
+            """)
+    BigDecimal calculateTotalRevenueForOwner(@Param("ownerId") Long ownerId, @Param("status") RentalStatus status);
+
+    @Query("""
+            SELECT COALESCE(SUM(r.totalPrice), 0)
+            FROM Rental r
+            WHERE r.renter.id = :renterId
+            """)
+    BigDecimal calculateTotalSpentByRenter(@Param("renterId") Long renterId);
 }

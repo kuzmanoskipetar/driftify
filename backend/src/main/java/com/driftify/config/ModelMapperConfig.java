@@ -58,11 +58,21 @@ public class ModelMapperConfig {
                     mapper.map(Review::getReviewerFullName, ReviewResponseDTO::setReviewerName);
                 });
 
-        modelMapper.createTypeMap(CarAvailability.class, CarAvailabilityResponseDTO.class)
+        modelMapper.createTypeMap(User.class, UserResponseDTO.class)
                 .addMappings(mapper -> {
-                    mapper.map(src -> src.getCar().getId(),
-                            CarAvailabilityResponseDTO::setCarId);
+                    mapper.map(User::isEmailVerified, UserResponseDTO::setEmailVerified);
+                    mapper.map(User::isPhoneNumberVerified, UserResponseDTO::setPhoneNumberVerified);
                 });
+
+        modelMapper.createTypeMap(User.class, UserPublicResponseDTO.class)
+                .addMappings(mapper ->
+                        mapper.map(User::getCreatedAt, UserPublicResponseDTO::setMemberSince)
+                );
+
+        modelMapper.createTypeMap(CarAvailability.class, CarAvailabilityResponseDTO.class)
+                .addMappings(mapper ->
+                        mapper.map(src -> src.getCar().getId(), CarAvailabilityResponseDTO::setCarId)
+                );
 
         modelMapper.createTypeMap(Address.class, AddressDTO.class);
         modelMapper.createTypeMap(AddressDTO.class, Address.class);

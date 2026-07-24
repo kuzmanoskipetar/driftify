@@ -15,4 +15,7 @@ public interface RentalRepository extends JpaRepository<Rental, Long> {
 
     @EntityGraph(attributePaths = {"car", "renter"})
     List<Rental> findByCarOwnerId(Long ownerId);
+
+    long countByCarOwnerIdAndStatus(Long ownerId, RentalStatus status);
+
 }

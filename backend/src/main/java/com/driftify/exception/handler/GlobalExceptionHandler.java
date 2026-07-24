@@ -2,6 +2,7 @@ package com.driftify.exception.handler;
 
 import com.driftify.exception.*;
 import jakarta.validation.ConstraintViolationException;
+import org.springframework.beans.PropertyAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -10,25 +11,62 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.LockedException;
+import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.util.HashSet;
+import java.util.Optional;
 import java.util.Set;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(InvalidTransmissionException.class)
+    public ResponseEntity<ExceptionResponse> handleInvalidTransmission(InvalidTransmissionException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ExceptionResponse.builder()
+                        .businessErrorCode(ErrorCodes.INVALID_TRANSMISSION.getCode())
+                        .businessErrorDescription(ErrorCodes.INVALID_TRANSMISSION.getDescription())
+                        .error(ex.getMessage())
+                        .build()
+                );
+    }
+
+    @ExceptionHandler(InvalidFuelTypeException.class)
+    public ResponseEntity<ExceptionResponse> handleInvalidFuelType(InvalidFuelTypeException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ExceptionResponse.builder()
+                        .businessErrorCode(ErrorCodes.INVALID_FUEL_TYPE.getCode())
+                        .businessErrorDescription(ErrorCodes.INVALID_FUEL_TYPE.getDescription())
+                        .error(ex.getMessage())
+                        .build()
+                );
+    }
+
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<ExceptionResponse> handleHttpMessageNotReadable(
-            HttpMessageNotReadableException ex) {
+    public ResponseEntity<ExceptionResponse> handleHttpMessageNotReadable(HttpMessageNotReadableException ex) {
+        Optional<InvalidFuelTypeException> fuelTypeException =
+                findCause(ex, InvalidFuelTypeException.class);
+
+        if (fuelTypeException.isPresent()) {
+            return handleInvalidFuelType(fuelTypeException.get());
+        }
+
+        Optional<InvalidTransmissionException> transmissionException =
+                findCause(ex, InvalidTransmissionException.class);
+
+        if (transmissionException.isPresent()) {
+            return handleInvalidTransmission(transmissionException.get());
+        }
+
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(ExceptionResponse.builder()
                         .businessErrorCode(ErrorCodes.INVALID_ENUM.getCode())
                         .businessErrorDescription(ErrorCodes.INVALID_ENUM.getDescription())
-                        .error("Invalid value provided. Check enum fields such as fuelType, transmission, or reason.")
+                        .error("Invalid value provided. Check enum fields such as fuelType, transmission, status, or reason.")
                         .build()
                 );
     }
@@ -79,6 +117,20 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ExceptionResponse> handleMethodArgumentTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        Optional<InvalidSortFieldException> sortFieldException =
+                findCause(ex, InvalidSortFieldException.class);
+
+        if (sortFieldException.isPresent()) {
+            return handleInvalidSortField(sortFieldException.get());
+        }
+
+        Optional<InvalidSortDirectionException> sortDirectionException =
+                findCause(ex, InvalidSortDirectionException.class);
+
+        if (sortDirectionException.isPresent()) {
+            return handleInvalidSortDirection(sortDirectionException.get());
+        }
+
         String expectedType = ex.getRequiredType() != null
                 ? ex.getRequiredType().getSimpleName()
                 : "unknown";
@@ -374,19 +426,33 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ExceptionResponse> handleMethodArgumentNotValidException(MethodArgumentNotValidException exp) {
+    public ResponseEntity<ExceptionResponse> handleMethodArgumentNotValidException(MethodArgumentNotValidException ex) {
+        Optional<RuntimeException> enumConversionException = findEnumConversionException(ex);
+
+        if (enumConversionException.isPresent()) {
+            RuntimeException conversionException = enumConversionException.get();
+
+            if (conversionException instanceof InvalidFuelTypeException invalidFuelType) {
+                return handleInvalidFuelType(invalidFuelType);
+            }
+
+            if (conversionException instanceof InvalidTransmissionException invalidTransmission) {
+                return handleInvalidTransmission(invalidTransmission);
+            }
+        }
+
         Set<String> errors = new HashSet<>();
-        exp.getBindingResult().getAllErrors()
+
+        ex.getBindingResult()
+                .getAllErrors()
                 .forEach(error -> errors.add(error.getDefaultMessage()));
 
-        return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body(
-                        ExceptionResponse.builder()
-                                .businessErrorCode(ErrorCodes.VALIDATION_ERROR.getCode())
-                                .businessErrorDescription(ErrorCodes.VALIDATION_ERROR.getDescription())
-                                .validationErrors(errors)
-                                .build()
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ExceptionResponse.builder()
+                        .businessErrorCode(ErrorCodes.VALIDATION_ERROR.getCode())
+                        .businessErrorDescription(ErrorCodes.VALIDATION_ERROR.getDescription())
+                        .validationErrors(errors)
+                        .build()
                 );
     }
 
@@ -402,6 +468,48 @@ public class GlobalExceptionHandler {
                                 .error(exp.getMessage())
                                 .build()
                 );
+    }
+
+    private Optional<RuntimeException> findEnumConversionException(MethodArgumentNotValidException ex) {
+        for (FieldError fieldError : ex.getBindingResult().getFieldErrors()) {
+            if (!fieldError.isBindingFailure()
+                    || !fieldError.contains(PropertyAccessException.class)) {
+                continue;
+            }
+
+            PropertyAccessException propertyAccessException =
+                    fieldError.unwrap(PropertyAccessException.class);
+
+            Optional<InvalidFuelTypeException> fuelTypeException =
+                    findCause(propertyAccessException, InvalidFuelTypeException.class);
+
+            if (fuelTypeException.isPresent()) {
+                return Optional.of(fuelTypeException.get());
+            }
+
+            Optional<InvalidTransmissionException> transmissionException =
+                    findCause(propertyAccessException, InvalidTransmissionException.class);
+
+            if (transmissionException.isPresent()) {
+                return Optional.of(transmissionException.get());
+            }
+        }
+
+        return Optional.empty();
+    }
+
+    private <T extends Throwable> Optional<T> findCause(Throwable throwable, Class<T> expectedType) {
+        Throwable current = throwable;
+
+        while (current != null) {
+            if (expectedType.isInstance(current)) {
+                return Optional.of(expectedType.cast(current));
+            }
+
+            current = current.getCause();
+        }
+
+        return Optional.empty();
     }
 }
 

@@ -1,16 +1,15 @@
 package com.driftify.controller;
 
-import com.driftify.exception.InvalidSortDirectionException;
 import com.driftify.model.dto.CarResponseDTO;
 import com.driftify.model.dto.CarSearchRequestDTO;
 import com.driftify.model.enumeration.SortField;
 import com.driftify.service.CarSearchService;
+import com.driftify.util.PageableFactory;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
@@ -29,25 +28,11 @@ public class CarSearchController {
             @Valid @ModelAttribute CarSearchRequestDTO searchRequest,
             @Min(0) @RequestParam(name = "page", defaultValue = "0") int page,
             @Min(1) @Max(100) @RequestParam(name = "size", defaultValue = "10") int size,
-            @RequestParam(name = "sortBy", defaultValue = "AVERAGE_RATING") String sortBy,
-            @RequestParam(name = "direction", defaultValue = "desc") String direction
+            @RequestParam(name = "sortBy", defaultValue = "average_rating") SortField sortBy,
+            @RequestParam(name = "direction", defaultValue = "desc") Sort.Direction direction
     ) {
-
-        Pageable pageable = PageRequest.of(page, size, buildSort(sortBy, direction));
+        Pageable pageable = PageableFactory.sql(page, size, sortBy, direction);
 
         return ResponseEntity.ok(carSearchService.searchCars(searchRequest, pageable));
-    }
-
-    private Sort buildSort(String sortBy, String direction) {
-
-        Sort.Direction directionEnum;
-
-        try {
-            directionEnum = Sort.Direction.fromString(direction);
-        } catch (IllegalArgumentException ex) {
-            throw new InvalidSortDirectionException("Direction must be ASC or DESC");
-        }
-
-        return Sort.by(directionEnum, SortField.fromString(sortBy).getSqlName());
     }
 }

@@ -37,7 +37,9 @@ public enum ErrorCodes {
     RESOURCE_NOT_FOUND(327, HttpStatus.NOT_FOUND, "Resource not found"),
     TYPE_MISMATCH(328, HttpStatus.BAD_REQUEST, "Invalid parameter type"),
     INVALID_PRICE_RANGE(329, HttpStatus.BAD_REQUEST, "Invalid price range"),
-    VALIDATION_ERROR(330, HttpStatus.BAD_REQUEST, "Validation failed");
+    VALIDATION_ERROR(330, HttpStatus.BAD_REQUEST, "Validation failed"),
+    INVALID_TRANSMISSION(331, HttpStatus.BAD_REQUEST , "Invalid transmission provided"),
+    INVALID_FUEL_TYPE(332, HttpStatus.BAD_REQUEST, "Invalid fuel type provided");
 
     private final int code;
     private final HttpStatus httpStatus;

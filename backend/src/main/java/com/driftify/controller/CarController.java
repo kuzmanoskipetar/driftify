@@ -1,16 +1,15 @@
 package com.driftify.controller;
 
-import com.driftify.exception.InvalidSortDirectionException;
 import com.driftify.model.User;
 import com.driftify.model.dto.CarRequestDTO;
 import com.driftify.model.dto.CarResponseDTO;
 import com.driftify.model.dto.CarUpdateDTO;
 import com.driftify.model.enumeration.SortField;
 import com.driftify.service.CarService;
+import com.driftify.util.PageableFactory;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
@@ -51,20 +50,10 @@ public class CarController {
     public ResponseEntity<Page<CarResponseDTO>> getAllCars(
             @RequestParam(name = "page", defaultValue = "0") int page,
             @RequestParam(name = "size", defaultValue = "10") int size,
-            @RequestParam(name = "sortBy", defaultValue = "created_at") String sortBy,
-            @RequestParam(name = "direction", defaultValue = "desc") String direction
+            @RequestParam(name = "sortBy", defaultValue = "created_at") SortField sortBy,
+            @RequestParam(name = "direction", defaultValue = "desc") Sort.Direction direction
     ) {
-
-        Sort.Direction sortDirection;
-        try {
-            sortDirection = Sort.Direction.fromString(direction.toUpperCase());
-        } catch (IllegalArgumentException e) {
-            throw new InvalidSortDirectionException("Direction must be either 'ASC' or 'DESC'");
-        }
-
-        SortField sortField = SortField.fromString(sortBy);
-        Pageable pageable = PageRequest.of(page, size,
-                Sort.by(sortDirection, sortField.getJpaName()));
+        Pageable pageable = PageableFactory.jpa(page, size, sortBy, direction);
 
         return ResponseEntity.ok(carService.getAllCars(pageable));
     }

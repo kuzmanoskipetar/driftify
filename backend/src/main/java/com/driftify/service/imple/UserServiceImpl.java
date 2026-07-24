@@ -1,10 +1,7 @@
 package com.driftify.service.imple;
 
 import com.driftify.model.User;
-import com.driftify.model.dto.DashboardResponseDTO;
-import com.driftify.model.dto.UserPublicResponseDTO;
-import com.driftify.model.dto.UserResponseDTO;
-import com.driftify.model.dto.UserUpdateDTO;
+import com.driftify.model.dto.*;
 import com.driftify.model.enumeration.RentalStatus;
 import com.driftify.repository.CarRepository;
 import com.driftify.repository.RentalRepository;
@@ -14,6 +11,8 @@ import com.driftify.service.UserService;
 import com.driftify.service.UserValidationService;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -67,6 +66,15 @@ public class UserServiceImpl implements UserService {
                 .asOwner(buildOwnerStats(userId))
                 .asRenter(buildRenterStats(userId))
                 .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<CarResponseDTO> getMyCars(Long userId, Pageable pageable) {
+        userValidationService.verifyUserExists(userId);
+
+        return carRepository.findByOwnerId(userId, pageable)
+                .map(car -> modelMapper.map(car, CarResponseDTO.class));
     }
 
     private void updateUserFields(User user, UserUpdateDTO updateDTO) {

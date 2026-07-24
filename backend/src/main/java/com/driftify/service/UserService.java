@@ -1,9 +1,8 @@
 package com.driftify.service;
 
-import com.driftify.model.dto.DashboardResponseDTO;
-import com.driftify.model.dto.UserPublicResponseDTO;
-import com.driftify.model.dto.UserResponseDTO;
-import com.driftify.model.dto.UserUpdateDTO;
+import com.driftify.model.dto.*;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 public interface UserService {
     UserResponseDTO getMyProfile(Long userId);
@@ -13,4 +12,6 @@ public interface UserService {
     UserPublicResponseDTO getPublicProfile(Long userId);
 
     DashboardResponseDTO getDashboard(Long userId);
+
+    Page<CarResponseDTO> getMyCars(Long userId, Pageable pageable);
 }

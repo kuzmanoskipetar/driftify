@@ -5,23 +5,47 @@ import com.driftify.validation.annotation.ValidDateRange;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 
+import java.time.LocalDate;
+
 public class DateRangeValidator implements ConstraintValidator<ValidDateRange, CarSearchRequestDTO> {
 
     @Override
-    public boolean isValid(CarSearchRequestDTO searchRequestDTO, ConstraintValidatorContext context) {
-        if (searchRequestDTO.getStartDate() == null || searchRequestDTO.getEndDate() == null) {
+    public boolean isValid(CarSearchRequestDTO searchRequest, ConstraintValidatorContext context) {
+        if (searchRequest == null) {
             return true;
         }
 
-        if (!searchRequestDTO.getStartDate().isAfter(searchRequestDTO.getEndDate())) {
+        LocalDate startDate = searchRequest.getStartDate();
+        LocalDate endDate = searchRequest.getEndDate();
+
+        if (startDate == null && endDate == null) {
             return true;
         }
 
+        if (startDate == null || endDate == null) {
+            String missingField = startDate == null
+                    ? "startDate"
+                    : "endDate";
+
+            return addViolation(context, missingField, "Start date and end date must be provided together.");
+        }
+
+        if (startDate.isBefore(LocalDate.now())) {
+            return addViolation(context, "startDate", "Start date cannot be in the past.");
+        }
+
+        if (startDate.isAfter(endDate)) {
+            return addViolation(context, "endDate", "Start date cannot be after end date.");
+        }
+
+        return true;
+    }
+
+    private boolean addViolation(ConstraintValidatorContext context, String propertyName, String message) {
         context.disableDefaultConstraintViolation();
 
-        context
-                .buildConstraintViolationWithTemplate(context.getDefaultConstraintMessageTemplate())
-                .addPropertyNode("endDate")
+        context.buildConstraintViolationWithTemplate(message)
+                .addPropertyNode(propertyName)
                 .addConstraintViolation();
 
         return false;

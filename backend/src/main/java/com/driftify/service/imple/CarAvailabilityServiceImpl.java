@@ -1,6 +1,7 @@
 package com.driftify.service.imple;
 
 import com.driftify.exception.DateUnavailableException;
+import com.driftify.exception.InvalidOperationException;
 import com.driftify.model.Car;
 import com.driftify.model.CarAvailability;
 import com.driftify.model.dto.CarAvailabilityRequestDTO;
@@ -27,44 +28,103 @@ public class CarAvailabilityServiceImpl implements CarAvailabilityService {
 
     private final CarAvailabilityRepository carAvailabilityRepository;
     private final CarValidationService carValidationService;
-    private final ModelMapper modelMapper;
     private final CarAvailabilityValidationService validationService;
+    private final ModelMapper modelMapper;
 
     @Override
     public List<CarAvailabilityResponseDTO> blockCarDates(Long carId, Long userId, CarAvailabilityRequestDTO requestDTO) {
         Car car = carValidationService.getCarAndVerifyOwner(carId, userId);
 
-        if (!validationService.isCarAvailable(carId, requestDTO.getStartDate(), requestDTO.getEndDate())) {
-            throw new DateUnavailableException("Car is already unavailable in this date range");
-        }
+        validateOwnerManagedReason(requestDTO.getReason());
 
-        List<CarAvailability> availabilities = createAvailabilityRecords(
+        List<CarAvailability> availabilities = blockDates(
                 car,
                 requestDTO.getStartDate(),
                 requestDTO.getEndDate(),
                 requestDTO.getReason()
         );
 
-        return carAvailabilityRepository.saveAll(availabilities)
-                .stream()
+        return availabilities.stream()
                 .map(availability -> modelMapper.map(availability, CarAvailabilityResponseDTO.class))
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    public void blockCarDatesForRental(Long carId, LocalDate startDate, LocalDate endDate) {
+        Car car = carValidationService.getCarOrThrow(carId);
+
+        blockDates(car, startDate, endDate, UnavailabilityReason.RENTED);
     }
 
     @Override
     public void unblockCarDates(Long carId, Long userId, LocalDate startDate, LocalDate endDate) {
         carValidationService.getCarAndVerifyOwner(carId, userId);
 
-        if (validationService.isCarAvailable(carId, startDate, endDate)) {
-            throw new DateUnavailableException("Car is not unavailable in this date range");
-        }
+        validateDatesCanBeManuallyUnblocked(carId, startDate, endDate);
 
-        carAvailabilityRepository.deleteByCarIdAndUnavailableDateBetween(carId, startDate, endDate);
+        carAvailabilityRepository.deleteByCarIdAndUnavailableDateBetweenAndReasonNot(
+                carId,
+                startDate,
+                endDate,
+                UnavailabilityReason.RENTED
+        );
     }
 
     @Override
     public void unblockCarDatesInternal(Long carId, LocalDate startDate, LocalDate endDate) {
-        carAvailabilityRepository.deleteByCarIdAndUnavailableDateBetween(carId, startDate, endDate);
+        carAvailabilityRepository.deleteByCarIdAndUnavailableDateBetweenAndReason(
+                carId,
+                startDate,
+                endDate,
+                UnavailabilityReason.RENTED
+        );
+    }
+
+    private List<CarAvailability> blockDates(Car car, LocalDate startDate, LocalDate endDate, UnavailabilityReason reason) {
+        if (!validationService.isCarAvailable(car.getId(), startDate, endDate)) {
+            throw new DateUnavailableException("Car is already unavailable in this date range");
+        }
+
+        List<CarAvailability> availabilities = createAvailabilityRecords(
+                car,
+                startDate,
+                endDate,
+                reason
+        );
+
+        return carAvailabilityRepository.saveAll(availabilities);
+    }
+
+    private void validateOwnerManagedReason(UnavailabilityReason reason) {
+        if (reason == UnavailabilityReason.RENTED) {
+            throw new InvalidOperationException("RENTED availability can only be managed by the rental system");
+        }
+    }
+
+    private void validateDatesCanBeManuallyUnblocked(Long carId, LocalDate startDate, LocalDate endDate) {
+        validationService.isCarAvailable(carId, startDate, endDate);
+
+        boolean containsRentedDates = carAvailabilityRepository.existsByCarIdAndUnavailableDateBetweenAndReason(
+                carId,
+                startDate,
+                endDate,
+                UnavailabilityReason.RENTED
+        );
+
+        if (containsRentedDates) {
+            throw new InvalidOperationException("Dates reserved by a rental cannot be manually unblocked");
+        }
+
+        boolean containsUnavailableDates =
+                carAvailabilityRepository.existsByCarIdAndUnavailableDateBetween(
+                        carId,
+                        startDate,
+                        endDate
+                );
+
+        if (!containsUnavailableDates) {
+            throw new DateUnavailableException("Car is not unavailable in this date range");
+        }
     }
 
     private List<CarAvailability> createAvailabilityRecords(

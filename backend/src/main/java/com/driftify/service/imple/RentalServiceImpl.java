@@ -4,9 +4,11 @@ import com.driftify.exception.*;
 import com.driftify.model.Car;
 import com.driftify.model.Rental;
 import com.driftify.model.User;
-import com.driftify.model.dto.*;
+import com.driftify.model.dto.RentalRequestDTO;
+import com.driftify.model.dto.RentalResponseDTO;
+import com.driftify.model.dto.RentalStatusResponseDTO;
+import com.driftify.model.dto.RentalStatusUpdateDTO;
 import com.driftify.model.enumeration.RentalStatus;
-import com.driftify.model.enumeration.UnavailabilityReason;
 import com.driftify.repository.RentalRepository;
 import com.driftify.service.*;
 import lombok.RequiredArgsConstructor;
@@ -198,11 +200,6 @@ public class RentalServiceImpl implements RentalService {
     }
 
     private void blockDatesForRental(Car car, RentalRequestDTO rentalRequestDTO) {
-        CarAvailabilityRequestDTO availabilityRequest = CarAvailabilityRequestDTO.builder()
-                .startDate(rentalRequestDTO.getStartDate())
-                .endDate(rentalRequestDTO.getEndDate())
-                .reason(UnavailabilityReason.RENTED)
-                .build();
-        availabilityService.blockCarDates(car.getId(), car.getOwner().getId(), availabilityRequest);
+        availabilityService.blockCarDatesForRental(car.getId(), rentalRequestDTO.getStartDate(), rentalRequestDTO.getEndDate());
     }
 }

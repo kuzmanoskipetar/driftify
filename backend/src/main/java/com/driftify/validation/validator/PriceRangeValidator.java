@@ -5,21 +5,29 @@ import com.driftify.validation.annotation.ValidPriceRange;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 
+import java.math.BigDecimal;
+
 public class PriceRangeValidator implements ConstraintValidator<ValidPriceRange, CarSearchRequestDTO> {
 
     @Override
-    public boolean isValid(CarSearchRequestDTO searchRequestDTO, ConstraintValidatorContext context) {
-        if (searchRequestDTO.getMinPrice() == null || searchRequestDTO.getMaxPrice() == null) {
+    public boolean isValid(CarSearchRequestDTO searchRequest, ConstraintValidatorContext context) {
+        if (searchRequest == null) {
             return true;
         }
-        if (searchRequestDTO.getMinPrice().compareTo(searchRequestDTO.getMaxPrice()) <= 0) {
+
+        BigDecimal minPrice = searchRequest.getMinPrice();
+        BigDecimal maxPrice = searchRequest.getMaxPrice();
+
+        if (minPrice == null || maxPrice == null) {
+            return true;
+        }
+        if (minPrice.compareTo(maxPrice) <= 0) {
             return true;
         }
 
         context.disableDefaultConstraintViolation();
 
-        context
-                .buildConstraintViolationWithTemplate((context.getDefaultConstraintMessageTemplate()))
+        context.buildConstraintViolationWithTemplate((context.getDefaultConstraintMessageTemplate()))
                 .addPropertyNode("maxPrice")
                 .addConstraintViolation();
 

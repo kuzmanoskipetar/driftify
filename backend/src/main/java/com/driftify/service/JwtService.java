@@ -10,6 +10,8 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
@@ -23,7 +25,7 @@ public class JwtService {
     private String secretKey;
 
     @Value("${application.security.jwt.expiration}")
-    private Long expirationTime;
+    private Duration tokenExpiration;
 
     public String generateToken(UserDetails userDetails) {
         return createToken(new HashMap<>(), userDetails);
@@ -39,11 +41,13 @@ public class JwtService {
                 .map(GrantedAuthority::getAuthority)
                 .toList();
 
+        Instant issuedAt = Instant.now();
+
         return Jwts.builder()
                 .claims(extraClaims)
                 .subject(userDetails.getUsername())
-                .issuedAt(new Date(System.currentTimeMillis()))
-                .expiration(new Date(System.currentTimeMillis() + expirationTime))
+                .issuedAt(Date.from(issuedAt))
+                .expiration(Date.from(issuedAt.plus(tokenExpiration)))
                 .claim("authorities", authorities)
                 .signWith(getSignKey(), Jwts.SIG.HS256)
                 .compact();

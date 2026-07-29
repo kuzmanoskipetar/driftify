@@ -25,7 +25,7 @@ application:
   security:
     jwt:
       secret-key: ${JWT_SECRET}
-      expiration: ${JWT_EXPIRATION:86400}
+      expiration: ${JWT_EXPIRATION_DURATION:24h}
   admin:
     username: ${ADMIN_USERNAME}
     email: ${ADMIN_EMAIL}

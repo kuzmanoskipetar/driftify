@@ -29,7 +29,8 @@ public interface RentalRepository extends JpaRepository<Rental, Long> {
     @Query("""
             SELECT COALESCE(SUM(r.totalPrice), 0)
             FROM Rental r
-            WHERE r.car.owner.id = :ownerId AND r.status = :status
+            WHERE r.car.owner.id = :ownerId
+              AND r.status = :status
             """)
     BigDecimal calculateTotalRevenueForOwner(@Param("ownerId") Long ownerId, @Param("status") RentalStatus status);
 
@@ -37,6 +38,7 @@ public interface RentalRepository extends JpaRepository<Rental, Long> {
             SELECT COALESCE(SUM(r.totalPrice), 0)
             FROM Rental r
             WHERE r.renter.id = :renterId
+              AND r.status = :status
             """)
-    BigDecimal calculateTotalSpentByRenter(@Param("renterId") Long renterId);
+    BigDecimal calculateTotalSpentByRenterAndStatus(@Param("renterId") Long renterId, @Param("status") RentalStatus status);
 }

@@ -77,13 +77,6 @@ public class UserServiceImpl implements UserService {
                 .map(car -> modelMapper.map(car, CarResponseDTO.class));
     }
 
-    private void updateUserFields(User user, UserUpdateDTO updateDTO) {
-        Optional.ofNullable(updateDTO.getFirstName()).ifPresent(user::setFirstName);
-        Optional.ofNullable(updateDTO.getLastName()).ifPresent(user::setLastName);
-        Optional.ofNullable(updateDTO.getPhoneNumber()).ifPresent(user::setPhoneNumber);
-        Optional.ofNullable(updateDTO.getProfilePictureURL()).ifPresent(user::setProfilePictureURL);
-    }
-
     private DashboardResponseDTO.OwnerStats buildOwnerStats(Long userId) {
 
         return DashboardResponseDTO.OwnerStats.builder()
@@ -101,7 +94,14 @@ public class UserServiceImpl implements UserService {
         return DashboardResponseDTO.RenterStats.builder()
                 .activeRentals(rentalRepository.countByRenterIdAndStatus(userId, RentalStatus.IN_PROGRESS))
                 .totalRentals(rentalRepository.countByRenterId(userId))
-                .totalSpent(rentalRepository.calculateTotalSpentByRenter(userId))
+                .totalSpent(rentalRepository.calculateTotalSpentByRenterAndStatus(userId, RentalStatus.COMPLETED))
                 .build();
+    }
+
+    private void updateUserFields(User user, UserUpdateDTO updateDTO) {
+        Optional.ofNullable(updateDTO.getFirstName()).ifPresent(user::setFirstName);
+        Optional.ofNullable(updateDTO.getLastName()).ifPresent(user::setLastName);
+        Optional.ofNullable(updateDTO.getPhoneNumber()).ifPresent(user::setPhoneNumber);
+        Optional.ofNullable(updateDTO.getProfilePictureURL()).ifPresent(user::setProfilePictureURL);
     }
 }

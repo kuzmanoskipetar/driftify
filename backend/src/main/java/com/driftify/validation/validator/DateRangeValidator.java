@@ -34,8 +34,8 @@ public class DateRangeValidator implements ConstraintValidator<ValidDateRange, C
             return addViolation(context, "startDate", "Start date cannot be in the past.");
         }
 
-        if (startDate.isAfter(endDate)) {
-            return addViolation(context, "endDate", "Start date cannot be after end date.");
+        if (!startDate.isBefore(endDate)) {
+            return addViolation(context, "endDate", "End date must be after start date.");
         }
 
         return true;

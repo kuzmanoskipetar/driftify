@@ -19,16 +19,20 @@ public class CarAvailabilityValidationServiceImpl implements CarAvailabilityVali
     @Transactional(readOnly = true)
     public boolean isCarAvailable(Long carId, LocalDate startDate, LocalDate endDate) {
         validateDateRange(startDate, endDate);
-        return !carAvailabilityRepository.existsByCarIdAndUnavailableDateBetween(carId, startDate, endDate);
+        return !carAvailabilityRepository.existsUnavailableDateForCarInPeriod(carId, startDate, endDate);
     }
 
     private void validateDateRange(LocalDate startDate, LocalDate endDate) {
-        if (startDate.isAfter(endDate)) {
-            throw new InvalidDateRangeException("Start date must be before end date");
+        if (startDate == null || endDate == null) {
+            throw new InvalidDateRangeException("Start date and end date are required.");
         }
 
-        if (endDate.isBefore(LocalDate.now())) {
-            throw new InvalidDateRangeException("Cannot mark past dates as unavailable");
+        if (!startDate.isBefore(endDate)) {
+            throw new InvalidDateRangeException("End date must be after start date.");
+        }
+
+        if (startDate.isBefore(LocalDate.now())) {
+            throw new InvalidDateRangeException("Start date cannot be in the past.");
         }
     }
 }

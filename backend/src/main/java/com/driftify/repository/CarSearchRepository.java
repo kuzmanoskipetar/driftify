@@ -31,7 +31,8 @@ public interface CarSearchRepository extends JpaRepository<Car, Long> {
                     SELECT 1
                     FROM car_availability ca
                     WHERE ca.car_id = c.id
-                    AND ca.unavailable_date BETWEEN :startDate AND :endDate
+                    AND ca.unavailable_date >= :startDate
+                    AND ca.unavailable_date < :endDate
                 )
             )
             AND (:brand IS NULL OR LOWER(c.brand) = LOWER(:brand))
@@ -68,7 +69,8 @@ public interface CarSearchRepository extends JpaRepository<Car, Long> {
                     SELECT 1
                     FROM car_availability ca
                     WHERE ca.car_id = c.id
-                    AND ca.unavailable_date BETWEEN :startDate AND :endDate
+                    AND ca.unavailable_date >= :startDate
+                    AND ca.unavailable_date < :endDate
                 )
             )
             AND (:brand IS NULL OR LOWER(c.brand) = LOWER(:brand))

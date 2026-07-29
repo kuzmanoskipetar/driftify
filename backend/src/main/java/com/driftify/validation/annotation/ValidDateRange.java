@@ -11,7 +11,7 @@ import java.lang.annotation.*;
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
 public @interface ValidDateRange {
-    String message() default "Start date cannot be after end date";
+    String message() default "End date must be after start date.";
 
     Class<?>[] groups() default {};
 

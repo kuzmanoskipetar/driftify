@@ -178,16 +178,22 @@ public class RentalServiceImpl implements RentalService {
         if (car.getOwner().getId().equals(renter.getId())) {
             throw new SelfRentalNotAllowedException("You cannot rent your own car");
         }
-        if (rentalRequestDTO.getStartDate().equals(rentalRequestDTO.getEndDate())) {
-            throw new InvalidRentalPeriodException("Rental period must be at least one day");
-        }
+
+        validateRentalPeriod(rentalRequestDTO);
+
         if (!validationService.isCarAvailable(car.getId(), rentalRequestDTO.getStartDate(), rentalRequestDTO.getEndDate())) {
             throw new DateUnavailableException("Car is not available for the requested period");
         }
     }
 
+    private void validateRentalPeriod(RentalRequestDTO rentalRequest) {
+        if (!rentalRequest.getStartDate().isBefore(rentalRequest.getEndDate())) {
+            throw new InvalidRentalPeriodException("End date must be after start date");
+        }
+    }
+
     private Rental buildRental(Car car, User renter, RentalRequestDTO rentalRequestDTO) {
-        long totalDays = ChronoUnit.DAYS.between(rentalRequestDTO.getStartDate(), rentalRequestDTO.getEndDate()) + 1;
+        long totalDays = ChronoUnit.DAYS.between(rentalRequestDTO.getStartDate(), rentalRequestDTO.getEndDate());
         return Rental.builder()
                 .car(car)
                 .renter(renter)

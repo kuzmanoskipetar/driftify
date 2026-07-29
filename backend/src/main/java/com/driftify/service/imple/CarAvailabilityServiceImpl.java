@@ -62,7 +62,7 @@ public class CarAvailabilityServiceImpl implements CarAvailabilityService {
 
         validateDatesCanBeManuallyUnblocked(carId, startDate, endDate);
 
-        carAvailabilityRepository.deleteByCarIdAndUnavailableDateBetweenAndReasonNot(
+        carAvailabilityRepository.deleteUnavailableDatesForCarInPeriodExcludingReason(
                 carId,
                 startDate,
                 endDate,
@@ -72,7 +72,7 @@ public class CarAvailabilityServiceImpl implements CarAvailabilityService {
 
     @Override
     public void unblockCarDatesInternal(Long carId, LocalDate startDate, LocalDate endDate) {
-        carAvailabilityRepository.deleteByCarIdAndUnavailableDateBetweenAndReason(
+        carAvailabilityRepository.deleteUnavailableDatesForCarInPeriodWithReason(
                 carId,
                 startDate,
                 endDate,
@@ -102,9 +102,9 @@ public class CarAvailabilityServiceImpl implements CarAvailabilityService {
     }
 
     private void validateDatesCanBeManuallyUnblocked(Long carId, LocalDate startDate, LocalDate endDate) {
-        validationService.isCarAvailable(carId, startDate, endDate);
+        boolean carAvailable = validationService.isCarAvailable(carId, startDate, endDate);
 
-        boolean containsRentedDates = carAvailabilityRepository.existsByCarIdAndUnavailableDateBetweenAndReason(
+        boolean containsRentedDates = carAvailabilityRepository.existsUnavailableDateForCarInPeriodWithReason(
                 carId,
                 startDate,
                 endDate,
@@ -115,14 +115,7 @@ public class CarAvailabilityServiceImpl implements CarAvailabilityService {
             throw new InvalidOperationException("Dates reserved by a rental cannot be manually unblocked");
         }
 
-        boolean containsUnavailableDates =
-                carAvailabilityRepository.existsByCarIdAndUnavailableDateBetween(
-                        carId,
-                        startDate,
-                        endDate
-                );
-
-        if (!containsUnavailableDates) {
+        if (carAvailable) {
             throw new DateUnavailableException("Car is not unavailable in this date range");
         }
     }
@@ -137,7 +130,7 @@ public class CarAvailabilityServiceImpl implements CarAvailabilityService {
         List<CarAvailability> availabilities = new ArrayList<>();
         LocalDate currentDate = startDate;
 
-        while (!currentDate.isAfter(endDate)) {
+        while (currentDate.isBefore(endDate)) {
             availabilities.add(CarAvailability.builder()
                     .car(car)
                     .unavailableDate(currentDate)

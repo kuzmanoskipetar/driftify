@@ -39,7 +39,9 @@ public enum ErrorCodes {
     INVALID_PRICE_RANGE(329, HttpStatus.BAD_REQUEST, "Invalid price range"),
     VALIDATION_ERROR(330, HttpStatus.BAD_REQUEST, "Validation failed"),
     INVALID_TRANSMISSION(331, HttpStatus.BAD_REQUEST , "Invalid transmission provided"),
-    INVALID_FUEL_TYPE(332, HttpStatus.BAD_REQUEST, "Invalid fuel type provided");
+    INVALID_FUEL_TYPE(332, HttpStatus.BAD_REQUEST, "Invalid fuel type provided"),
+    AUTHENTICATION_REQUIRED(333, HttpStatus.UNAUTHORIZED, "Authentication is required"),
+    INVALID_TOKEN(334, HttpStatus.UNAUTHORIZED, "Invalid or expired access token");
 
     private final int code;
     private final HttpStatus httpStatus;

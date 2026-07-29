@@ -159,11 +159,12 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ExceptionResponse> handleAccessDenied(AccessDeniedException ex) {
-        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+        return ResponseEntity
+                .status(ErrorCodes.ACCESS_DENIED.getHttpStatus())
                 .body(ExceptionResponse.builder()
-                        .businessErrorCode(ErrorCodes.UNAUTHORIZED.getCode())
-                        .businessErrorDescription(ErrorCodes.UNAUTHORIZED.getDescription())
-                        .error("You don't have permission to access this resource")
+                        .businessErrorCode(ErrorCodes.ACCESS_DENIED.getCode())
+                        .businessErrorDescription(ErrorCodes.ACCESS_DENIED.getDescription())
+                        .error("You do not have permission to access this resource")
                         .build()
                 );
     }

@@ -16,6 +16,7 @@ public class UserPublicResponseDTO {
     private String lastName;
     private String profilePictureURL;
     private Double averageRatingAsOwner;
+    private long reviewCountAsOwner;
     private long completedRentalsAsOwner;
     private LocalDateTime memberSince;
 }

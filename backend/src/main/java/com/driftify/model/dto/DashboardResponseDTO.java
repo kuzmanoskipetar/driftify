@@ -21,12 +21,15 @@ public class DashboardResponseDTO {
     @AllArgsConstructor
     @Builder
     public static class OwnerStats {
-        private long activeListings;
+        private long totalListings;
         private long pendingRequests;
-        private long activeRentals;
+        private long upcomingRentals;
+        private long ongoingRentals;
+        private long awaitingCompletion;
         private long completedRentals;
         private BigDecimal totalRevenue;
         private Double averageRating;
+        private long reviewCount;
     }
 
     @Getter
@@ -35,8 +38,12 @@ public class DashboardResponseDTO {
     @AllArgsConstructor
     @Builder
     public static class RenterStats {
-        private long activeRentals;
-        private long totalRentals;
+        private long totalRentalRequests;
+        private long pendingRequests;
+        private long upcomingRentals;
+        private long ongoingRentals;
+        private long awaitingCompletion;
+        private long completedRentals;
         private BigDecimal totalSpent;
     }
 }

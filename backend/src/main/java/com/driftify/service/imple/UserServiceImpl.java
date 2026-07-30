@@ -7,6 +7,7 @@ import com.driftify.repository.CarRepository;
 import com.driftify.repository.RentalRepository;
 import com.driftify.repository.ReviewRepository;
 import com.driftify.repository.UserRepository;
+import com.driftify.repository.projection.RatingStats;
 import com.driftify.service.UserService;
 import com.driftify.service.UserValidationService;
 import lombok.RequiredArgsConstructor;
@@ -17,11 +18,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
 @Transactional
 public class UserServiceImpl implements UserService {
+
+    private static final Set<RentalStatus> ONGOING_RENTAL_STATUSES = Set.of(RentalStatus.PICKED_UP, RentalStatus.IN_PROGRESS);
 
     private final UserRepository userRepository;
     private final RentalRepository rentalRepository;
@@ -48,9 +52,12 @@ public class UserServiceImpl implements UserService {
     @Transactional(readOnly = true)
     public UserPublicResponseDTO getPublicProfile(Long userId) {
         User user = userValidationService.getUserOrThrow(userId);
+        RatingStats ratingStats = reviewRepository.findRatingStatsByOwnerId(userId);
+
         UserPublicResponseDTO publicResponseDTO = modelMapper.map(user, UserPublicResponseDTO.class);
 
-        publicResponseDTO.setAverageRatingAsOwner(reviewRepository.findAverageRatingAsOwner(userId));
+        publicResponseDTO.setAverageRatingAsOwner(ratingStats.getAverageRating());
+        publicResponseDTO.setReviewCountAsOwner(ratingStats.getReviewCount());
         publicResponseDTO.setCompletedRentalsAsOwner(rentalRepository.countByCarOwnerIdAndStatus(userId, RentalStatus.COMPLETED));
 
         return publicResponseDTO;
@@ -78,22 +85,30 @@ public class UserServiceImpl implements UserService {
     }
 
     private DashboardResponseDTO.OwnerStats buildOwnerStats(Long userId) {
+        RatingStats ratingStats = reviewRepository.findRatingStatsByOwnerId(userId);
 
         return DashboardResponseDTO.OwnerStats.builder()
-                .activeListings(carRepository.countByOwnerId(userId))
+                .totalListings(carRepository.countByOwnerId(userId))
                 .pendingRequests(rentalRepository.countByCarOwnerIdAndStatus(userId, RentalStatus.PENDING))
-                .activeRentals(rentalRepository.countByCarOwnerIdAndStatus(userId, RentalStatus.IN_PROGRESS))
+                .upcomingRentals(rentalRepository.countByCarOwnerIdAndStatus(userId, RentalStatus.APPROVED))
+                .ongoingRentals(rentalRepository.countByCarOwnerIdAndStatusIn(userId, ONGOING_RENTAL_STATUSES))
+                .awaitingCompletion(rentalRepository.countByCarOwnerIdAndStatus(userId, RentalStatus.RETURNED))
                 .completedRentals(rentalRepository.countByCarOwnerIdAndStatus(userId, RentalStatus.COMPLETED))
                 .totalRevenue(rentalRepository.calculateTotalRevenueForOwner(userId, RentalStatus.COMPLETED))
-                .averageRating(reviewRepository.findAverageRatingAsOwner(userId))
+                .averageRating(ratingStats.getAverageRating())
+                .reviewCount(ratingStats.getReviewCount())
                 .build();
     }
 
     private DashboardResponseDTO.RenterStats buildRenterStats(Long userId) {
 
         return DashboardResponseDTO.RenterStats.builder()
-                .activeRentals(rentalRepository.countByRenterIdAndStatus(userId, RentalStatus.IN_PROGRESS))
-                .totalRentals(rentalRepository.countByRenterId(userId))
+                .totalRentalRequests(rentalRepository.countByRenterId(userId))
+                .pendingRequests(rentalRepository.countByRenterIdAndStatus(userId, RentalStatus.PENDING))
+                .upcomingRentals(rentalRepository.countByRenterIdAndStatus(userId, RentalStatus.APPROVED))
+                .ongoingRentals(rentalRepository.countByRenterIdAndStatusIn(userId, ONGOING_RENTAL_STATUSES))
+                .awaitingCompletion(rentalRepository.countByRenterIdAndStatus(userId, RentalStatus.RETURNED))
+                .completedRentals(rentalRepository.countByRenterIdAndStatus(userId, RentalStatus.COMPLETED))
                 .totalSpent(rentalRepository.calculateTotalSpentByRenterAndStatus(userId, RentalStatus.COMPLETED))
                 .build();
     }

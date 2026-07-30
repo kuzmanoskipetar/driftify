@@ -32,9 +32,9 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
     RatingStats findRatingStatsByCarId(@Param("carId") Long carId);
 
     @Query("""
-                SELECT AVG(r.rating)
+                SELECT AVG(r.rating) AS averageRating, COUNT(r) AS reviewCount
                 FROM Review r
                 WHERE r.rental.car.owner.id = :ownerId
            """)
-    Double findAverageRatingAsOwner(@Param("ownerId") Long ownerId);
+    RatingStats findRatingStatsByOwnerId(@Param("ownerId") Long ownerId);
 }

@@ -21,7 +21,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Review {
+public class CarReview {
 
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)

@@ -4,8 +4,8 @@ import com.driftify.model.User;
 import com.driftify.model.dto.*;
 import com.driftify.model.enumeration.RentalStatus;
 import com.driftify.repository.CarRepository;
+import com.driftify.repository.CarReviewRepository;
 import com.driftify.repository.RentalRepository;
-import com.driftify.repository.ReviewRepository;
 import com.driftify.repository.UserRepository;
 import com.driftify.repository.projection.RatingStats;
 import com.driftify.service.UserService;
@@ -29,7 +29,7 @@ public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
     private final RentalRepository rentalRepository;
-    private final ReviewRepository reviewRepository;
+    private final CarReviewRepository carReviewRepository;
     private final CarRepository carRepository;
     private final UserValidationService userValidationService;
     private final ModelMapper modelMapper;
@@ -52,7 +52,7 @@ public class UserServiceImpl implements UserService {
     @Transactional(readOnly = true)
     public UserPublicResponseDTO getPublicProfile(Long userId) {
         User user = userValidationService.getUserOrThrow(userId);
-        RatingStats ratingStats = reviewRepository.findRatingStatsByOwnerId(userId);
+        RatingStats ratingStats = carReviewRepository.findRatingStatsByOwnerId(userId);
 
         UserPublicResponseDTO publicResponseDTO = modelMapper.map(user, UserPublicResponseDTO.class);
 
@@ -85,7 +85,7 @@ public class UserServiceImpl implements UserService {
     }
 
     private DashboardResponseDTO.OwnerStats buildOwnerStats(Long userId) {
-        RatingStats ratingStats = reviewRepository.findRatingStatsByOwnerId(userId);
+        RatingStats ratingStats = carReviewRepository.findRatingStatsByOwnerId(userId);
 
         return DashboardResponseDTO.OwnerStats.builder()
                 .totalListings(carRepository.countByOwnerId(userId))

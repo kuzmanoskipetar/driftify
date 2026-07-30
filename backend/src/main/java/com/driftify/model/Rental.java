@@ -63,5 +63,5 @@ public class Rental {
     private LocalDateTime statusUpdatedAt;
 
     @OneToOne(mappedBy = "rental", cascade = CascadeType.ALL)
-    private Review review;
+    private CarReview carReview;
 }

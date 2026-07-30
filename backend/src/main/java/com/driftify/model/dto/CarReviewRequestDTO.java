@@ -3,6 +3,7 @@ package com.driftify.model.dto;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.*;
 
 @Getter
@@ -10,7 +11,7 @@ import lombok.*;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class ReviewRequestDTO {
+public class CarReviewRequestDTO {
     @NotNull(message = "Rental ID is required")
     private Long rentalId;
 
@@ -19,5 +20,9 @@ public class ReviewRequestDTO {
     @Max(value = 5, message = "Rating must be between 1 and 5")
     private Integer rating;
 
+    @Size(
+            max = 2000,
+            message = "Review comment must not exceed 2000 characters"
+    )
     private String comment;
 }

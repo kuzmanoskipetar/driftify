@@ -50,12 +50,12 @@ public class ModelMapperConfig {
 
         modelMapper.createTypeMap(CarImage.class, CarImageResponseDTO.class);
 
-        modelMapper.createTypeMap(Review.class, ReviewResponseDTO.class)
+        modelMapper.createTypeMap(CarReview.class, CarReviewResponseDTO.class)
                 .addMappings(mapper -> {
-                    mapper.map(src -> src.getRental().getId(), ReviewResponseDTO::setRentalId);
-                    mapper.map(src -> src.getRental().getCar().getId(), ReviewResponseDTO::setCarId);
-                    mapper.map(src -> src.getReviewer().getId(), ReviewResponseDTO::setReviewerId);
-                    mapper.map(Review::getReviewerFullName, ReviewResponseDTO::setReviewerName);
+                    mapper.map(source -> source.getRental().getId(), CarReviewResponseDTO::setRentalId);
+                    mapper.map(source -> source.getRental().getCar().getId(), CarReviewResponseDTO::setCarId);
+                    mapper.map(source -> source.getReviewer().getId(), CarReviewResponseDTO::setReviewerId);
+                    mapper.map(CarReview::getReviewerFullName, CarReviewResponseDTO::setReviewerName);
                 });
 
         modelMapper.createTypeMap(User.class, UserResponseDTO.class)

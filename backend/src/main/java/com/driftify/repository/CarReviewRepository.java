@@ -1,6 +1,6 @@
 package com.driftify.repository;
 
-import com.driftify.model.Review;
+import com.driftify.model.CarReview;
 import com.driftify.repository.projection.RatingStats;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -13,28 +13,28 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
-public interface ReviewRepository extends JpaRepository<Review, Long> {
-    List<Review> findByRental_Car_Id(Long carId);
+public interface CarReviewRepository extends JpaRepository<CarReview, Long> {
+    List<CarReview> findByRentalCarId(Long carId);
+
+    Page<CarReview> findByRentalCarId(Long carId, Pageable pageable);
+
+    List<CarReview> findByReviewerId(Long reviewerId);
+
+    Optional<CarReview> findByRentalIdAndReviewerId(Long rentalId, Long userId);
 
     boolean existsByRentalIdAndReviewerId(Long id, Long userId);
 
-    Page<Review> findByRental_Car_Id(Long carId, Pageable pageable);
-
-    List<Review> findByReviewerId(Long reviewerId);
-
-    Optional<Review> findByRentalIdAndReviewerId(Long rentalId, Long userId);
-
     @Query("""
                 SELECT AVG(r.rating) AS averageRating, COUNT(r) AS reviewCount
-                FROM Review r
+                FROM CarReview r
                 WHERE r.rental.car.id = :carId
             """)
     RatingStats findRatingStatsByCarId(@Param("carId") Long carId);
 
     @Query("""
-                SELECT AVG(r.rating) AS averageRating, COUNT(r) AS reviewCount
-                FROM Review r
-                WHERE r.rental.car.owner.id = :ownerId
-           """)
+                 SELECT AVG(r.rating) AS averageRating, COUNT(r) AS reviewCount
+                 FROM CarReview r
+                 WHERE r.rental.car.owner.id = :ownerId
+            """)
     RatingStats findRatingStatsByOwnerId(@Param("ownerId") Long ownerId);
 }

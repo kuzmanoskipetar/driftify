@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class ReviewResponseDTO {
+public class CarReviewResponseDTO {
     private Long id;
     private Long rentalId;
     private Long carId;

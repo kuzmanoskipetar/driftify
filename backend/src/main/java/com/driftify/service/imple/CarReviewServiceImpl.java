@@ -1,18 +1,18 @@
 package com.driftify.service.imple;
 
 import com.driftify.exception.*;
+import com.driftify.model.CarReview;
 import com.driftify.model.Rental;
-import com.driftify.model.Review;
 import com.driftify.model.User;
-import com.driftify.model.dto.ReviewRequestDTO;
-import com.driftify.model.dto.ReviewResponseDTO;
+import com.driftify.model.dto.CarReviewRequestDTO;
+import com.driftify.model.dto.CarReviewResponseDTO;
 import com.driftify.model.enumeration.RentalStatus;
 import com.driftify.repository.CarRepository;
+import com.driftify.repository.CarReviewRepository;
 import com.driftify.repository.RentalRepository;
-import com.driftify.repository.ReviewRepository;
 import com.driftify.repository.projection.RatingStats;
+import com.driftify.service.CarReviewService;
 import com.driftify.service.CarValidationService;
-import com.driftify.service.ReviewService;
 import com.driftify.service.UserValidationService;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
@@ -29,8 +29,8 @@ import java.util.Optional;
 @Service
 @RequiredArgsConstructor
 @Transactional
-public class ReviewServiceImpl implements ReviewService {
-    private final ReviewRepository reviewRepository;
+public class CarReviewServiceImpl implements CarReviewService {
+    private final CarReviewRepository carReviewRepository;
     private final UserValidationService userValidationService;
     private final CarValidationService carValidationService;
     private final RentalRepository rentalRepository;
@@ -38,59 +38,59 @@ public class ReviewServiceImpl implements ReviewService {
     private final ModelMapper modelMapper;
 
     @Override
-    public ReviewResponseDTO createReview(Long userId, ReviewRequestDTO reviewRequestDTO) {
+    public CarReviewResponseDTO createReview(Long userId, CarReviewRequestDTO carReviewRequestDTO) {
         User reviewer = userValidationService.getUserOrThrow(userId);
-        Rental rental = findRentalOrThrow(reviewRequestDTO.getRentalId());
+        Rental rental = findRentalOrThrow(carReviewRequestDTO.getRentalId());
 
         validateReviewEligibility(rental, userId);
 
-        Review savedReview = reviewRepository.save(buildReview(reviewer, rental, reviewRequestDTO));
+        CarReview savedCarReview = carReviewRepository.saveAndFlush(buildReview(reviewer, rental, carReviewRequestDTO));
 
         updateCarAverageRating(rental.getCar().getId());
 
-        return modelMapper.map(savedReview, ReviewResponseDTO.class);
+        return modelMapper.map(savedCarReview, CarReviewResponseDTO.class);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<ReviewResponseDTO> getReviewsByCar(Long carId) {
+    public List<CarReviewResponseDTO> getReviewsByCar(Long carId) {
         carValidationService.getCarOrThrow(carId);
 
-        return reviewRepository.findByRental_Car_Id(carId)
+        return carReviewRepository.findByRentalCarId(carId)
                 .stream()
-                .map(review -> modelMapper.map(review, ReviewResponseDTO.class))
+                .map(carReview -> modelMapper.map(carReview, CarReviewResponseDTO.class))
                 .toList();
     }
 
     @Override
     @Transactional(readOnly = true)
-    public Page<ReviewResponseDTO> getReviewsByCarPaginated(Long carId, int page, int size) {
+    public Page<CarReviewResponseDTO> getReviewsByCarPaginated(Long carId, int page, int size) {
         carValidationService.getCarOrThrow(carId);
 
         Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
 
-        return reviewRepository.findByRental_Car_Id(carId, pageable)
-                .map(review -> modelMapper.map(review, ReviewResponseDTO.class));
+        return carReviewRepository.findByRentalCarId(carId, pageable)
+                .map(carReview -> modelMapper.map(carReview, CarReviewResponseDTO.class));
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<ReviewResponseDTO> getReviewsByReviewer(Long reviewerId) {
+    public List<CarReviewResponseDTO> getReviewsByReviewer(Long reviewerId) {
         userValidationService.verifyUserExists(reviewerId);
 
-        return reviewRepository.findByReviewerId(reviewerId)
+        return carReviewRepository.findByReviewerId(reviewerId)
                 .stream()
-                .map(review -> modelMapper.map(review, ReviewResponseDTO.class))
+                .map(carReview -> modelMapper.map(carReview, CarReviewResponseDTO.class))
                 .toList();
     }
 
     @Override
     @Transactional(readOnly = true)
-    public ReviewResponseDTO getReviewByRentalAndUser(Long rentalId, Long userId) {
+    public CarReviewResponseDTO getReviewByRentalAndUser(Long rentalId, Long userId) {
 
-        return reviewRepository.findByRentalIdAndReviewerId(rentalId, userId)
-                .map(r -> modelMapper.map(r, ReviewResponseDTO.class))
-                .orElseThrow(() -> new ResourceNotFoundException("Review not found for this rental"));
+        return carReviewRepository.findByRentalIdAndReviewerId(rentalId, userId)
+                .map(r -> modelMapper.map(r, CarReviewResponseDTO.class))
+                .orElseThrow(() -> new ResourceNotFoundException("Car review not found for this rental"));
     }
 
     private void updateCarAverageRating(Long carId) {
@@ -105,7 +105,7 @@ public class ReviewServiceImpl implements ReviewService {
     }
 
     private RatingStats calculateRatingStats(Long carId) {
-        return reviewRepository.findRatingStatsByCarId(carId);
+        return carReviewRepository.findRatingStatsByCarId(carId);
     }
 
     private double roundToSingleDecimal(double value) {
@@ -114,25 +114,25 @@ public class ReviewServiceImpl implements ReviewService {
 
     private void validateReviewEligibility(Rental rental, Long userId) {
         if (!rental.getRenter().getId().equals(userId)) {
-            throw new UnauthorizedOperationException("Only the renter can review this rental");
+            throw new UnauthorizedOperationException("Only the renter can review the car");
         }
         if (rental.getStatus() != RentalStatus.COMPLETED) {
-            throw new InvalidOperationException("Reviews can only be created for completed rentals");
+            throw new InvalidOperationException("Car reviews can only be created for completed rentals");
         }
         if (rental.getCar().getOwner().getId().equals(userId)) {
-            throw new UnauthorizedOperationException("The car owner cannot review their own rental");
+            throw new UnauthorizedOperationException("The car owner cannot review their own car");
         }
-        if (reviewRepository.existsByRentalIdAndReviewerId(rental.getId(), userId)) {
-            throw new DuplicateResourceException("You have already reviewed this rental");
+        if (carReviewRepository.existsByRentalIdAndReviewerId(rental.getId(), userId)) {
+            throw new DuplicateResourceException("You have already reviewed this car rental");
         }
     }
 
-    private Review buildReview(User reviewer, Rental rental, ReviewRequestDTO reviewRequestDTO) {
-        return Review.builder()
+    private CarReview buildReview(User reviewer, Rental rental, CarReviewRequestDTO carReviewRequestDTO) {
+        return CarReview.builder()
                 .rental(rental)
                 .reviewer(reviewer)
-                .rating(reviewRequestDTO.getRating())
-                .comment(reviewRequestDTO.getComment())
+                .rating(carReviewRequestDTO.getRating())
+                .comment(carReviewRequestDTO.getComment())
                 .build();
     }
 

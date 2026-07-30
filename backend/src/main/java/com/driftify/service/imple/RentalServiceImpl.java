@@ -53,7 +53,7 @@ public class RentalServiceImpl implements RentalService {
 
         validateRentalRequest(car, renter, rentalRequestDTO);
 
-        Rental saved = rentalRepository.save(buildRental(car, renter, rentalRequestDTO));
+        Rental saved = rentalRepository.saveAndFlush(buildRental(car, renter, rentalRequestDTO));
         blockDatesForRental(car, rentalRequestDTO);
 
         return modelMapper.map(saved, RentalResponseDTO.class);

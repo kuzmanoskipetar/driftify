@@ -64,4 +64,7 @@ public class Rental {
 
     @OneToOne(mappedBy = "rental", cascade = CascadeType.ALL)
     private CarReview carReview;
+
+    @OneToOne(mappedBy = "rental", cascade = CascadeType.ALL)
+    private RenterReview renterReview;
 }

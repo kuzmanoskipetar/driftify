@@ -4,6 +4,7 @@ import com.driftify.model.CarReview;
 import com.driftify.repository.projection.RatingStats;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -14,12 +15,16 @@ import java.util.Optional;
 
 @Repository
 public interface CarReviewRepository extends JpaRepository<CarReview, Long> {
+    @EntityGraph(attributePaths = {"rental.car", "reviewer"})
     List<CarReview> findByRentalCarId(Long carId);
 
+    @EntityGraph(attributePaths = {"rental.car", "reviewer"})
     Page<CarReview> findByRentalCarId(Long carId, Pageable pageable);
 
+    @EntityGraph(attributePaths = {"rental.car", "reviewer"})
     List<CarReview> findByReviewerId(Long reviewerId);
 
+    @EntityGraph(attributePaths = {"rental.car", "reviewer"})
     Optional<CarReview> findByRentalIdAndReviewerId(Long rentalId, Long userId);
 
     boolean existsByRentalIdAndReviewerId(Long id, Long userId);

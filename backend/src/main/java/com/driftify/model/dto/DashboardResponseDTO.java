@@ -45,5 +45,7 @@ public class DashboardResponseDTO {
         private long awaitingCompletion;
         private long completedRentals;
         private BigDecimal totalSpent;
+        private Double averageRating;
+        private long reviewCount;
     }
 }

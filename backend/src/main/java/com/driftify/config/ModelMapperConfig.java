@@ -21,58 +21,45 @@ public class ModelMapperConfig {
         modelMapper.getConfiguration().setAmbiguityIgnored(true);
         modelMapper.getConfiguration().setMatchingStrategy(MatchingStrategies.STRICT);
 
-        modelMapper.createTypeMap(Car.class, CarResponseDTO.class)
-                .addMappings(mapper -> {
-                    mapper.map(src -> src.getOwner().getId(), CarResponseDTO::setOwnerId);
-                    mapper.map(src -> src.getAvailability() != null ?
-                                    src.getAvailability()
-                                            .stream()
-                                            .map(a -> CarAvailabilityDTO.builder()
-                                                    .unavailableDate(a.getUnavailableDate())
-                                                    .reason(a.getReason() != null ? a.getReason().name() : null)
-                                                    .build())
-                                            .collect(Collectors.toList()) :
-                                    new ArrayList<>(),
-                            CarResponseDTO::setUnavailableDates);
-                });
+        modelMapper.createTypeMap(Car.class, CarResponseDTO.class).addMappings(mapper -> {
+            mapper.map(src -> src.getOwner().getId(), CarResponseDTO::setOwnerId);
+            mapper.map(src -> src.getAvailability() != null ? src.getAvailability().stream().map(a -> CarAvailabilityDTO.builder().unavailableDate(a.getUnavailableDate()).reason(a.getReason() != null ? a.getReason().name() : null).build()).collect(Collectors.toList()) : new ArrayList<>(), CarResponseDTO::setUnavailableDates);
+        });
 
-        modelMapper.createTypeMap(Rental.class, RentalResponseDTO.class)
-                .addMappings(mapper -> {
-                    mapper.map(src -> src.getCar().getId(), RentalResponseDTO::setCarId);
-                    mapper.map(src -> src.getRenter().getId(), RentalResponseDTO::setRenterId);
-                });
+        modelMapper.createTypeMap(Rental.class, RentalResponseDTO.class).addMappings(mapper -> {
+            mapper.map(src -> src.getCar().getId(), RentalResponseDTO::setCarId);
+            mapper.map(src -> src.getRenter().getId(), RentalResponseDTO::setRenterId);
+        });
 
-        modelMapper.createTypeMap(Rental.class, RentalStatusResponseDTO.class)
-                .addMappings(mapper -> {
-                    mapper.map(Rental::getStatus, RentalStatusResponseDTO::setNewStatus);
-                    mapper.map(Rental::getStatusUpdatedAt, RentalStatusResponseDTO::setUpdatedAt);
-                });
+        modelMapper.createTypeMap(Rental.class, RentalStatusResponseDTO.class).addMappings(mapper -> {
+            mapper.map(Rental::getStatus, RentalStatusResponseDTO::setNewStatus);
+            mapper.map(Rental::getStatusUpdatedAt, RentalStatusResponseDTO::setUpdatedAt);
+        });
 
         modelMapper.createTypeMap(CarImage.class, CarImageResponseDTO.class);
 
-        modelMapper.createTypeMap(CarReview.class, CarReviewResponseDTO.class)
-                .addMappings(mapper -> {
-                    mapper.map(source -> source.getRental().getId(), CarReviewResponseDTO::setRentalId);
-                    mapper.map(source -> source.getRental().getCar().getId(), CarReviewResponseDTO::setCarId);
-                    mapper.map(source -> source.getReviewer().getId(), CarReviewResponseDTO::setReviewerId);
-                    mapper.map(CarReview::getReviewerFullName, CarReviewResponseDTO::setReviewerName);
-                });
+        modelMapper.createTypeMap(CarReview.class, CarReviewResponseDTO.class).addMappings(mapper -> {
+            mapper.map(source -> source.getRental().getId(), CarReviewResponseDTO::setRentalId);
+            mapper.map(source -> source.getRental().getCar().getId(), CarReviewResponseDTO::setCarId);
+            mapper.map(source -> source.getReviewer().getId(), CarReviewResponseDTO::setReviewerId);
+            mapper.map(CarReview::getReviewerFullName, CarReviewResponseDTO::setReviewerName);
+        });
 
-        modelMapper.createTypeMap(User.class, UserResponseDTO.class)
-                .addMappings(mapper -> {
-                    mapper.map(User::isEmailVerified, UserResponseDTO::setEmailVerified);
-                    mapper.map(User::isPhoneNumberVerified, UserResponseDTO::setPhoneNumberVerified);
-                });
+        modelMapper.createTypeMap(RenterReview.class, RenterReviewResponseDTO.class).addMappings(mapper -> {
+            mapper.map(source -> source.getRental().getId(), RenterReviewResponseDTO::setRentalId);
+            mapper.map(source -> source.getRental().getRenter().getId(), RenterReviewResponseDTO::setRenterId);
+            mapper.map(source -> source.getReviewer().getId(), RenterReviewResponseDTO::setReviewerId);
+            mapper.map(RenterReview::getReviewerFullName, RenterReviewResponseDTO::setReviewerName);
+        });
 
-        modelMapper.createTypeMap(User.class, UserPublicResponseDTO.class)
-                .addMappings(mapper ->
-                        mapper.map(User::getCreatedAt, UserPublicResponseDTO::setMemberSince)
-                );
+        modelMapper.createTypeMap(User.class, UserResponseDTO.class).addMappings(mapper -> {
+            mapper.map(User::isEmailVerified, UserResponseDTO::setEmailVerified);
+            mapper.map(User::isPhoneNumberVerified, UserResponseDTO::setPhoneNumberVerified);
+        });
 
-        modelMapper.createTypeMap(CarAvailability.class, CarAvailabilityResponseDTO.class)
-                .addMappings(mapper ->
-                        mapper.map(src -> src.getCar().getId(), CarAvailabilityResponseDTO::setCarId)
-                );
+        modelMapper.createTypeMap(User.class, UserPublicResponseDTO.class).addMappings(mapper -> mapper.map(User::getCreatedAt, UserPublicResponseDTO::setMemberSince));
+
+        modelMapper.createTypeMap(CarAvailability.class, CarAvailabilityResponseDTO.class).addMappings(mapper -> mapper.map(src -> src.getCar().getId(), CarAvailabilityResponseDTO::setCarId));
 
         modelMapper.createTypeMap(Address.class, AddressDTO.class);
         modelMapper.createTypeMap(AddressDTO.class, Address.class);

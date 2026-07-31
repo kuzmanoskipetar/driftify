@@ -5,12 +5,15 @@ import com.driftify.model.dto.CarReviewRequestDTO;
 import com.driftify.model.dto.CarReviewResponseDTO;
 import com.driftify.service.CarReviewService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -18,6 +21,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/reviews")
 @RequiredArgsConstructor
+@Validated
 public class CarReviewController {
     private final CarReviewService carReviewService;
 
@@ -38,8 +42,15 @@ public class CarReviewController {
     @GetMapping("/car/{carId}/paginated")
     public ResponseEntity<Page<CarReviewResponseDTO>> getReviewsByCarPaginated(
             @PathVariable Long carId,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size
+
+            @RequestParam(defaultValue = "0")
+            @Min(value = 0, message = "Page must be zero or greater")
+            int page,
+
+            @RequestParam(defaultValue = "10")
+            @Min(value = 1, message = "Page size must be at least 1")
+            @Max(value = 100, message = "Page size must not exceed 100")
+            int size
     ) {
         return ResponseEntity.ok(carReviewService.getReviewsByCarPaginated(carId, page, size));
     }

@@ -3,10 +3,7 @@ package com.driftify.service.imple;
 import com.driftify.model.User;
 import com.driftify.model.dto.*;
 import com.driftify.model.enumeration.RentalStatus;
-import com.driftify.repository.CarRepository;
-import com.driftify.repository.CarReviewRepository;
-import com.driftify.repository.RentalRepository;
-import com.driftify.repository.UserRepository;
+import com.driftify.repository.*;
 import com.driftify.repository.projection.RatingStats;
 import com.driftify.service.UserService;
 import com.driftify.service.UserValidationService;
@@ -30,6 +27,7 @@ public class UserServiceImpl implements UserService {
     private final UserRepository userRepository;
     private final RentalRepository rentalRepository;
     private final CarReviewRepository carReviewRepository;
+    private final RenterReviewRepository renterReviewRepository;
     private final CarRepository carRepository;
     private final UserValidationService userValidationService;
     private final ModelMapper modelMapper;
@@ -52,15 +50,23 @@ public class UserServiceImpl implements UserService {
     @Transactional(readOnly = true)
     public UserPublicResponseDTO getPublicProfile(Long userId) {
         User user = userValidationService.getUserOrThrow(userId);
-        RatingStats ratingStats = carReviewRepository.findRatingStatsByOwnerId(userId);
 
-        UserPublicResponseDTO publicResponseDTO = modelMapper.map(user, UserPublicResponseDTO.class);
+        RatingStats ownerRatingStats = carReviewRepository.findRatingStatsByOwnerId(userId);
 
-        publicResponseDTO.setAverageRatingAsOwner(ratingStats.getAverageRating());
-        publicResponseDTO.setReviewCountAsOwner(ratingStats.getReviewCount());
-        publicResponseDTO.setCompletedRentalsAsOwner(rentalRepository.countByCarOwnerIdAndStatus(userId, RentalStatus.COMPLETED));
+        RatingStats renterRatingStats = renterReviewRepository.findRatingStatsByRenterId(userId);
 
-        return publicResponseDTO;
+        long completedRentalsAsOwner = rentalRepository.countByCarOwnerIdAndStatus(userId, RentalStatus.COMPLETED);
+
+        long completedRentalsAsRenter = rentalRepository.countByRenterIdAndStatus(userId, RentalStatus.COMPLETED);
+
+        UserPublicResponseDTO responseDTO = modelMapper.map(user, UserPublicResponseDTO.class);
+
+        responseDTO.setReputation(UserReputationDTO.builder()
+                .asOwner(buildRoleReputation(ownerRatingStats, completedRentalsAsOwner))
+                .asRenter(buildRoleReputation(renterRatingStats, completedRentalsAsRenter))
+                .build());
+
+        return responseDTO;
     }
 
     @Override
@@ -95,12 +101,13 @@ public class UserServiceImpl implements UserService {
                 .awaitingCompletion(rentalRepository.countByCarOwnerIdAndStatus(userId, RentalStatus.RETURNED))
                 .completedRentals(rentalRepository.countByCarOwnerIdAndStatus(userId, RentalStatus.COMPLETED))
                 .totalRevenue(rentalRepository.calculateTotalRevenueForOwner(userId, RentalStatus.COMPLETED))
-                .averageRating(ratingStats.getAverageRating())
+                .averageRating(roundRating(ratingStats.getAverageRating()))
                 .reviewCount(ratingStats.getReviewCount())
                 .build();
     }
 
     private DashboardResponseDTO.RenterStats buildRenterStats(Long userId) {
+        RatingStats ratingStats = renterReviewRepository.findRatingStatsByRenterId(userId);
 
         return DashboardResponseDTO.RenterStats.builder()
                 .totalRentalRequests(rentalRepository.countByRenterId(userId))
@@ -110,7 +117,25 @@ public class UserServiceImpl implements UserService {
                 .awaitingCompletion(rentalRepository.countByRenterIdAndStatus(userId, RentalStatus.RETURNED))
                 .completedRentals(rentalRepository.countByRenterIdAndStatus(userId, RentalStatus.COMPLETED))
                 .totalSpent(rentalRepository.calculateTotalSpentByRenterAndStatus(userId, RentalStatus.COMPLETED))
+                .averageRating(roundRating(ratingStats.getAverageRating()))
+                .reviewCount(ratingStats.getReviewCount())
                 .build();
+    }
+
+    private RoleReputationDTO buildRoleReputation(RatingStats ratingStats, long completedRentals) {
+        return RoleReputationDTO.builder()
+                .averageRating(roundRating(ratingStats.getAverageRating()))
+                .reviewCount(ratingStats.getReviewCount())
+                .completedRentals(completedRentals)
+                .build();
+    }
+
+    private Double roundRating(Double rating) {
+        if (rating == null) {
+            return null;
+        }
+
+        return Math.round(rating * 10.0) / 10.0;
     }
 
     private void updateUserFields(User user, UserUpdateDTO updateDTO) {

@@ -1,6 +1,10 @@
 package com.driftify.model.dto;
 
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.time.LocalDateTime;
 
@@ -15,8 +19,6 @@ public class UserPublicResponseDTO {
     private String firstName;
     private String lastName;
     private String profilePictureURL;
-    private Double averageRatingAsOwner;
-    private long reviewCountAsOwner;
-    private long completedRentalsAsOwner;
+    private UserReputationDTO reputation;
     private LocalDateTime memberSince;
 }

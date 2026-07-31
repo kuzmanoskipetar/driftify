@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(
-        name = "reviews",
+        name = "car_reviews",
         uniqueConstraints = @UniqueConstraint(
                 name = "uq_review_rental_reviewer",
                 columnNames = {"rental_id", "reviewer_id"}

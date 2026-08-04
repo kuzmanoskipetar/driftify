@@ -26,8 +26,16 @@ public class CarSearchController {
     @GetMapping
     public ResponseEntity<Page<CarResponseDTO>> searchCars(
             @Valid @ModelAttribute CarSearchRequestDTO searchRequest,
-            @Min(0) @RequestParam(name = "page", defaultValue = "0") int page,
-            @Min(1) @Max(100) @RequestParam(name = "size", defaultValue = "10") int size,
+
+            @RequestParam(name = "page", defaultValue = "0")
+            @Min(value = 0, message = "Page must be zero or greater")
+            int page,
+
+            @RequestParam(name = "size", defaultValue = "10")
+            @Min(value = 1, message = "Page size must be at least 1")
+            @Max(value = 100, message = "Page size must not exceed 100")
+            int size,
+
             @RequestParam(name = "sortBy", defaultValue = "average_rating") SortField sortBy,
             @RequestParam(name = "direction", defaultValue = "desc") Sort.Direction direction
     ) {

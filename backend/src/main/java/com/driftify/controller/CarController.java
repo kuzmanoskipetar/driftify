@@ -8,6 +8,8 @@ import com.driftify.model.enumeration.SortField;
 import com.driftify.service.CarService;
 import com.driftify.util.PageableFactory;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -48,8 +50,15 @@ public class CarController {
 
     @GetMapping
     public ResponseEntity<Page<CarResponseDTO>> getAllCars(
-            @RequestParam(name = "page", defaultValue = "0") int page,
-            @RequestParam(name = "size", defaultValue = "10") int size,
+            @RequestParam(name = "page", defaultValue = "0")
+            @Min(value = 0, message = "Page must be zero or greater")
+            int page,
+
+            @RequestParam(name = "size", defaultValue = "10")
+            @Min(value = 1, message = "Page size must be at least 1")
+            @Max(value = 100, message = "Page size must not exceed 100")
+            int size,
+
             @RequestParam(name = "sortBy", defaultValue = "created_at") SortField sortBy,
             @RequestParam(name = "direction", defaultValue = "desc") Sort.Direction direction
     ) {

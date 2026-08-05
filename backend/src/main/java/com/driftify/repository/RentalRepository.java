@@ -4,11 +4,14 @@ import com.driftify.model.Rental;
 import com.driftify.model.enumeration.RentalStatus;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 
@@ -46,4 +49,25 @@ public interface RentalRepository extends JpaRepository<Rental, Long> {
               AND r.status = :status
             """)
     BigDecimal calculateTotalSpentByRenterAndStatus(@Param("renterId") Long renterId, @Param("status") RentalStatus status);
+
+    @Modifying(flushAutomatically = true)
+    @Query("""
+            UPDATE Rental rental
+            SET rental.status = :unavailableStatus,
+                rental.statusUpdatedAt = :updatedAt
+            WHERE rental.car.id = :carId
+              AND rental.id <> :approvedRentalId
+              AND rental.status = :pendingStatus
+              AND rental.startDate < :approvedEndDate
+              AND rental.endDate > :approvedStartDate
+            """)
+    void markOverlappingPendingRentalsAsUnavailable(
+            @Param("carId") Long carId,
+            @Param("approvedRentalId") Long approvedRentalId,
+            @Param("approvedStartDate") LocalDate approvedStartDate,
+            @Param("approvedEndDate") LocalDate approvedEndDate,
+            @Param("pendingStatus") RentalStatus pendingStatus,
+            @Param("unavailableStatus") RentalStatus unavailableStatus,
+            @Param("updatedAt") LocalDateTime updatedAt
+    );
 }

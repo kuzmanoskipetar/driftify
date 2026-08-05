@@ -196,10 +196,6 @@ public class CarImageServiceImpl implements CarImageService {
     }
 
     private void demoteCurrentPrimaryImage(Long carId) {
-        carImageRepository.findByCarIdAndPrimaryImageTrue(carId)
-                .ifPresent(currentPrimary -> {
-                    currentPrimary.setPrimaryImage(false);
-                    carImageRepository.save(currentPrimary);
-                });
+        carImageRepository.demotePrimaryImageByCarId(carId);
     }
 }

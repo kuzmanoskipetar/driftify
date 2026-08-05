@@ -3,6 +3,7 @@ package com.driftify.repository;
 import com.driftify.model.CarImage;
 import com.driftify.repository.projection.CarPrimaryImageProjection;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -16,8 +17,6 @@ public interface CarImageRepository extends JpaRepository<CarImage, Long> {
     int countByCarId(Long carId);
 
     List<CarImage> findByCarId(Long carId);
-
-    Optional<CarImage> findByCarIdAndPrimaryImageTrue(Long carId);
 
     @Query("""
             SELECT image.id
@@ -34,4 +33,13 @@ public interface CarImageRepository extends JpaRepository<CarImage, Long> {
               AND image.car.id IN :carIds
             """)
     List<CarPrimaryImageProjection> findPrimaryImageIdsByCarIds(@Param("carIds") Collection<Long> carIds);
+
+    @Modifying(flushAutomatically = true)
+    @Query("""
+            UPDATE CarImage image
+            SET image.primaryImage = false
+            WHERE image.car.id = :carId
+              AND image.primaryImage = true
+            """)
+    void demotePrimaryImageByCarId(@Param("carId") Long carId);
 }

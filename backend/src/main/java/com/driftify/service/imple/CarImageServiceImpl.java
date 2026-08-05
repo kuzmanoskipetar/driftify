@@ -97,15 +97,21 @@ public class CarImageServiceImpl implements CarImageService {
 
         CarImage image = getImageAndVerifyBelongsToCar(carId, imageId);
 
-        if (carImageRepository.countByCarId(carId) <= 1) {
-            throw new InvalidImageException("Cannot delete the only image. Cars must have at least one image");
+        if (!image.isPrimaryImage()) {
+            carImageRepository.delete(image);
+            return;
         }
 
-        if (image.isPrimaryImage()) {
-            promotePrimaryImage(carId, imageId);
-        }
+        Long replacementImageId = carImageRepository
+                .findReplacementImageId(carId, imageId)
+                .orElse(null);
 
         carImageRepository.delete(image);
+        carImageRepository.flush();
+
+        if (replacementImageId != null) {
+            carImageRepository.promoteImageToPrimary(carId, replacementImageId);
+        }
     }
 
     private void validateImage(MultipartFile file) {
@@ -182,17 +188,6 @@ public class CarImageServiceImpl implements CarImageService {
         }
 
         return image;
-    }
-
-    private void promotePrimaryImage(Long carId, Long imageId) {
-        carImageRepository.findByCarId(carId)
-                .stream()
-                .filter(img -> !img.getId().equals(imageId))
-                .findFirst()
-                .ifPresent(newPrimary -> {
-                    newPrimary.setPrimaryImage(true);
-                    carImageRepository.save(newPrimary);
-                });
     }
 
     private void demoteCurrentPrimaryImage(Long carId) {

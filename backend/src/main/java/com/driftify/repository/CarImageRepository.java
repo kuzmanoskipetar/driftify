@@ -42,4 +42,21 @@ public interface CarImageRepository extends JpaRepository<CarImage, Long> {
               AND image.primaryImage = true
             """)
     void demotePrimaryImageByCarId(@Param("carId") Long carId);
+
+    @Query("""
+            SELECT MIN(image.id)
+            FROM CarImage image
+            WHERE image.car.id = :carId
+              AND image.id <> :excludedImageId
+            """)
+    Optional<Long> findReplacementImageId(@Param("carId") Long carId, @Param("excludedImageId") Long excludedImageId);
+
+    @Modifying(flushAutomatically = true)
+    @Query("""
+            UPDATE CarImage image
+            SET image.primaryImage = true
+            WHERE image.id = :imageId
+              AND image.car.id = :carId
+            """)
+    void promoteImageToPrimary(@Param("carId") Long carId, @Param("imageId") Long imageId);
 }

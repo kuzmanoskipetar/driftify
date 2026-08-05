@@ -1,11 +1,12 @@
 package com.driftify.service.imple;
 
+import com.driftify.mapper.CarResponseMapper;
+import com.driftify.model.Car;
 import com.driftify.model.dto.CarResponseDTO;
 import com.driftify.model.dto.CarSearchRequestDTO;
 import com.driftify.repository.CarSearchRepository;
 import com.driftify.service.CarSearchService;
 import lombok.RequiredArgsConstructor;
-import org.modelmapper.ModelMapper;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -19,24 +20,26 @@ import java.util.Optional;
 public class CarSearchServiceImpl implements CarSearchService {
 
     private final CarSearchRepository carSearchRepository;
-    private final ModelMapper modelMapper;
+    private final CarResponseMapper carResponseMapper;
 
     @Override
     public Page<CarResponseDTO> searchCars(CarSearchRequestDTO searchRequest, Pageable pageable) {
-        return carSearchRepository.searchCars(
-                        searchRequest.getLocation(),
-                        searchRequest.getStartDate(),
-                        searchRequest.getEndDate(),
-                        searchRequest.getBrand(),
-                        searchRequest.getModel(),
-                        searchRequest.getCategory(),
-                        enumName(searchRequest.getFuelType()),
-                        enumName(searchRequest.getTransmission()),
-                        searchRequest.getMinSeatingCapacity(),
-                        searchRequest.getMinPrice(),
-                        searchRequest.getMaxPrice(),
-                        pageable)
-                .map(car -> modelMapper.map(car, CarResponseDTO.class));
+        Page<Car> cars = carSearchRepository.searchCars(
+                searchRequest.getLocation(),
+                searchRequest.getStartDate(),
+                searchRequest.getEndDate(),
+                searchRequest.getBrand(),
+                searchRequest.getModel(),
+                searchRequest.getCategory(),
+                enumName(searchRequest.getFuelType()),
+                enumName(searchRequest.getTransmission()),
+                searchRequest.getMinSeatingCapacity(),
+                searchRequest.getMinPrice(),
+                searchRequest.getMaxPrice(),
+                pageable
+        );
+
+        return carResponseMapper.toResponse(cars);
     }
 
     private String enumName(Enum<?> value) {

@@ -1,9 +1,13 @@
 package com.driftify.repository;
 
 import com.driftify.model.CarImage;
+import com.driftify.repository.projection.CarPrimaryImageProjection;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -14,4 +18,20 @@ public interface CarImageRepository extends JpaRepository<CarImage, Long> {
     List<CarImage> findByCarId(Long carId);
 
     Optional<CarImage> findByCarIdAndPrimaryImageTrue(Long carId);
+
+    @Query("""
+            SELECT image.id
+            FROM CarImage image
+            WHERE image.primaryImage = true
+              AND image.car.id = :carId
+            """)
+    Optional<Long> findPrimaryImageIdByCarId(@Param("carId") Long carId);
+
+    @Query("""
+            SELECT image.car.id AS carId, image.id AS imageId
+            FROM CarImage image
+            WHERE image.primaryImage = true
+              AND image.car.id IN :carIds
+            """)
+    List<CarPrimaryImageProjection> findPrimaryImageIdsByCarIds(@Param("carIds") Collection<Long> carIds);
 }

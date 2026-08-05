@@ -1,12 +1,12 @@
 package com.driftify.service.imple;
 
+import com.driftify.mapper.CarResponseMapper;
 import com.driftify.model.Car;
 import com.driftify.model.User;
 import com.driftify.model.dto.CarRequestDTO;
 import com.driftify.model.dto.CarResponseDTO;
 import com.driftify.model.dto.CarUpdateDTO;
 import com.driftify.model.embedded.Address;
-import com.driftify.repository.CarImageRepository;
 import com.driftify.repository.CarRepository;
 import com.driftify.service.CarService;
 import com.driftify.service.CarValidationService;
@@ -25,15 +25,17 @@ public class CarServiceImpl implements CarService {
 
     private final CarRepository carRepository;
     private final UserValidationService userValidationService;
-    private final CarImageRepository carImageRepository;
     private final CarValidationService carValidationService;
     private final ModelMapper modelMapper;
+    private final CarResponseMapper carResponseMapper;
 
     @Override
     public CarResponseDTO createCar(Long ownerId, CarRequestDTO carRequestDTO) {
         User owner = userValidationService.getUserOrThrow(ownerId);
 
-        return mapToResponseDTO(carRepository.saveAndFlush(buildCar(owner, carRequestDTO)));
+        Car savedCar = carRepository.saveAndFlush(buildCar(owner, carRequestDTO));
+
+        return carResponseMapper.toResponse(savedCar);
     }
 
     @Override
@@ -46,8 +48,9 @@ public class CarServiceImpl implements CarService {
     @Override
     @Transactional(readOnly = true)
     public Page<CarResponseDTO> getAllCars(Pageable pageable) {
-        return carRepository.findAll(pageable)
-                .map(car -> modelMapper.map(car, CarResponseDTO.class));
+        Page<Car> cars = carRepository.findAll(pageable);
+
+        return carResponseMapper.toResponse(cars);
     }
 
     @Override
@@ -55,7 +58,7 @@ public class CarServiceImpl implements CarService {
     public CarResponseDTO getCarById(Long carId) {
         Car car = carValidationService.getCarOrThrow(carId);
 
-        return mapToResponseDTO(car);
+        return carResponseMapper.toResponse(car);
     }
 
     @Override
@@ -63,7 +66,9 @@ public class CarServiceImpl implements CarService {
         Car car = carValidationService.getCarAndVerifyOwner(carId, userId);
         updateCarFields(car, updateDTO);
 
-        return mapToResponseDTO(carRepository.save(car));
+        Car savedCar = carRepository.save(car);
+
+        return carResponseMapper.toResponse(savedCar);
     }
 
     private Car buildCar(User owner, CarRequestDTO carRequestDTO) {
@@ -84,15 +89,6 @@ public class CarServiceImpl implements CarService {
                 .additionalFeatures(carRequestDTO.getAdditionalFeatures())
                 .location(modelMapper.map(carRequestDTO.getLocation(), Address.class))
                 .build();
-    }
-
-    private CarResponseDTO mapToResponseDTO(Car car) {
-        CarResponseDTO carResponseDTO = modelMapper.map(car, CarResponseDTO.class);
-
-        carImageRepository.findByCarIdAndPrimaryImageTrue(car.getId())
-                .ifPresent(image -> carResponseDTO.setPrimaryImageId(image.getId()));
-
-        return carResponseDTO;
     }
 
     private void updateCarFields(Car car, CarUpdateDTO updateDTO) {

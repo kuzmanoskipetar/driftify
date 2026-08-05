@@ -1,5 +1,7 @@
 package com.driftify.service.imple;
 
+import com.driftify.mapper.CarResponseMapper;
+import com.driftify.model.Car;
 import com.driftify.model.User;
 import com.driftify.model.dto.*;
 import com.driftify.model.enumeration.RentalStatus;
@@ -31,6 +33,7 @@ public class UserServiceImpl implements UserService {
     private final CarRepository carRepository;
     private final UserValidationService userValidationService;
     private final ModelMapper modelMapper;
+    private final CarResponseMapper carResponseMapper;
 
     @Override
     @Transactional(readOnly = true)
@@ -86,8 +89,9 @@ public class UserServiceImpl implements UserService {
     public Page<CarResponseDTO> getMyCars(Long userId, Pageable pageable) {
         userValidationService.verifyUserExists(userId);
 
-        return carRepository.findByOwnerId(userId, pageable)
-                .map(car -> modelMapper.map(car, CarResponseDTO.class));
+        Page<Car> cars = carRepository.findByOwnerId(userId, pageable);
+
+        return carResponseMapper.toResponse(cars);
     }
 
     private DashboardResponseDTO.OwnerStats buildOwnerStats(Long userId) {

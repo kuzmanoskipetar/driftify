@@ -111,6 +111,7 @@ public class RentalServiceImpl implements RentalService {
 
         validateUserAuthorization(rental, userId, currentStatus, newStatus);
         validateStatusTransition(currentStatus, newStatus);
+        validateTransitionTiming(rental, newStatus);
 
         Rental updatedRental = applyStatusUpdate(rental, newStatus);
 
@@ -164,6 +165,20 @@ public class RentalServiceImpl implements RentalService {
 
         if (!LocalDate.now().isBefore(firstNonCancellableDate)) {
             throw new InvalidOperationException("Approved rentals cannot be cancelled on the day before pickup or later");
+        }
+    }
+
+    private void validateTransitionTiming(Rental rental, RentalStatus newStatus) {
+        if (newStatus != RentalStatus.PICKED_UP) {
+            return;
+        }
+
+        LocalDate today = LocalDate.now();
+
+        if (today.isBefore(rental.getStartDate())) {
+            throw new InvalidOperationException(
+                    "The rental cannot be marked as picked up before the pickup date"
+            );
         }
     }
 

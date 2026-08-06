@@ -8,6 +8,7 @@ import com.driftify.model.CarImage;
 import com.driftify.model.dto.CarImageResponseDTO;
 import com.driftify.model.dto.CarImageUploadResponseDTO;
 import com.driftify.repository.CarImageRepository;
+import com.driftify.repository.projection.CarImageMetadataProjection;
 import com.driftify.service.CarImageService;
 import com.driftify.service.CarValidationService;
 import lombok.RequiredArgsConstructor;
@@ -20,7 +21,6 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -86,10 +86,11 @@ public class CarImageServiceImpl implements CarImageService {
     public List<CarImageResponseDTO> getCarImages(Long carId) {
         carValidationService.getCarOrThrow(carId);
 
-        return carImageRepository.findByCarId(carId)
+        return carImageRepository
+                .findImageMetadataByCarId(carId)
                 .stream()
-                .map(image -> modelMapper.map(image, CarImageResponseDTO.class))
-                .collect(Collectors.toList());
+                .map(this::mapImageMetadata)
+                .toList();
     }
 
     @Override
@@ -129,6 +130,16 @@ public class CarImageServiceImpl implements CarImageService {
         if (replacementImageId != null) {
             carImageRepository.promoteImageToPrimary(carId, replacementImageId);
         }
+    }
+
+    private CarImageResponseDTO mapImageMetadata(CarImageMetadataProjection imageMetadata) {
+        return CarImageResponseDTO.builder()
+                .id(imageMetadata.getId())
+                .contentType(imageMetadata.getContentType())
+                .size(imageMetadata.getSize())
+                .primaryImage(imageMetadata.isPrimaryImage())
+                .createdAt(imageMetadata.getCreatedAt())
+                .build();
     }
 
     private void validateUploadRequest(List<MultipartFile> files) {
@@ -196,7 +207,7 @@ public class CarImageServiceImpl implements CarImageService {
         List<CarImageResponseDTO> responseDTOs = savedImages
                 .stream()
                 .map(image -> modelMapper.map(image, CarImageResponseDTO.class))
-                .collect(Collectors.toList());
+                .toList();
 
         String message = errors.isEmpty()
                 ? "All images uploaded successfully"

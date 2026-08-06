@@ -47,8 +47,7 @@ public class CarImageController {
     public ResponseEntity<List<CarImageResponseDTO>> getImages(
             @PathVariable Long carId
     ) {
-        List<CarImageResponseDTO> images = carImageService.getCarImages(carId);
-        return ResponseEntity.ok(images);
+        return ResponseEntity.ok(carImageService.getCarImages(carId));
     }
 
     @PatchMapping("/primary/{imageId}")

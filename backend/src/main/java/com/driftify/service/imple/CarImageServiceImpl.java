@@ -19,6 +19,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -31,22 +32,38 @@ public class CarImageServiceImpl implements CarImageService {
 
     private static final long MAX_FILE_SIZE = 10 * 1024 * 1024;
     private static final int MAX_IMAGES_PER_CAR = 16;
-    private static final List<String> ALLOWED_CONTENT_TYPES = List.of("image/jpeg", "image/png", "image/gif", "image/webp", "image/bmp", "image/tiff");
+    private static final List<String> ALLOWED_CONTENT_TYPES =
+            List.of(
+                    "image/jpeg", "image/png", "image/gif",
+                    "image/webp", "image/bmp", "image/tiff"
+            );
 
     @Override
     public CarImageUploadResponseDTO uploadImages(Long carId, Long userId, List<MultipartFile> files) {
         Car car = carValidationService.getCarAndVerifyOwner(carId, userId);
 
-        validateImageCountLimit(carId, files.size());
+        validateUploadRequest(files);
 
-        List<CarImage> savedImages = new ArrayList<>();
-        List<String> errors = new ArrayList<>();
+        int existingImageCount = carImageRepository.countByCarId(carId);
+
+        List<CarImage> imagesToSave = new ArrayList<>();
+        List<String> uploadErrors = new ArrayList<>();
 
         for (MultipartFile file : files) {
-            processImageFile(file, car, savedImages, errors);
+            boolean setAsPrimary = (existingImageCount == 0) && imagesToSave.isEmpty();
+
+            tryBuildCarImage(file, car, setAsPrimary, uploadErrors)
+                    .ifPresent(imagesToSave::add);
         }
 
-        return buildUploadResponse(savedImages, errors);
+        validateImageCountLimit(existingImageCount, imagesToSave.size());
+
+        List<CarImage> savedImages = List.of();
+        if (!imagesToSave.isEmpty()) {
+            savedImages = carImageRepository.saveAllAndFlush(imagesToSave);
+        }
+
+        return buildUploadResponse(savedImages, uploadErrors);
     }
 
     @Override
@@ -114,6 +131,12 @@ public class CarImageServiceImpl implements CarImageService {
         }
     }
 
+    private void validateUploadRequest(List<MultipartFile> files) {
+        if (files == null || files.isEmpty()) {
+            throw new InvalidImageException("At least one image file is required");
+        }
+    }
+
     private void validateImage(MultipartFile file) {
         if (file.isEmpty()) {
             throw new InvalidImageException("Image file is empty");
@@ -133,34 +156,40 @@ public class CarImageServiceImpl implements CarImageService {
         }
     }
 
-    private void validateImageCountLimit(Long carId, int newFileCount) {
-        int current = carImageRepository.countByCarId(carId);
-        if (current + newFileCount > MAX_IMAGES_PER_CAR) {
+    private void validateImageCountLimit(int existingImageCount, int newValidImageCount) {
+        if ((existingImageCount + newValidImageCount) > MAX_IMAGES_PER_CAR) {
             throw new ImageLimitExceededException(
-                    "Maximum number of images per car is " + MAX_IMAGES_PER_CAR);
+                    "Maximum number of images per car is " + MAX_IMAGES_PER_CAR
+            );
         }
     }
 
-    private void processImageFile(MultipartFile file, Car car, List<CarImage> savedImages, List<String> errors) {
+    private Optional<CarImage> tryBuildCarImage(
+            MultipartFile file,
+            Car car,
+            boolean setAsPrimary,
+            List<String> uploadErrors
+    ) {
         try {
             validateImage(file);
 
-            boolean setPrimary = carImageRepository.countByCarId(car.getId()) == 0 && savedImages.isEmpty();
             CarImage image = CarImage.builder()
                     .car(car)
                     .data(file.getBytes())
                     .contentType(file.getContentType())
                     .size(file.getSize())
-                    .primaryImage(setPrimary)
+                    .primaryImage(setAsPrimary)
                     .build();
 
-            savedImages.add(carImageRepository.saveAndFlush(image));
+            return Optional.of(image);
 
-        } catch (IOException e) {
-            errors.add("Failed to process image: " + file.getOriginalFilename());
-        } catch (InvalidImageException e) {
-            errors.add(e.getMessage() + ": " + file.getOriginalFilename());
+        } catch (InvalidImageException exception) {
+            uploadErrors.add(exception.getMessage() + ": " + file.getOriginalFilename());
+        } catch (IOException exception) {
+            uploadErrors.add("Failed to process image: " + file.getOriginalFilename());
         }
+
+        return Optional.empty();
     }
 
     private CarImageUploadResponseDTO buildUploadResponse(List<CarImage> savedImages, List<String> errors) {

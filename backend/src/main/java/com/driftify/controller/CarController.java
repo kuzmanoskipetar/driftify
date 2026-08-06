@@ -72,7 +72,7 @@ public class CarController {
         return ResponseEntity.ok(carService.getCarById(carId));
     }
 
-    @PutMapping("/{carId}")
+    @PatchMapping("/{carId}")
     public ResponseEntity<CarResponseDTO> updateCar(
             @PathVariable Long carId,
             @RequestBody @Valid CarUpdateDTO updateDTO,

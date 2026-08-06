@@ -6,8 +6,10 @@ import com.driftify.model.Car;
 import com.driftify.model.CarAvailability;
 import com.driftify.model.dto.CarAvailabilityRequestDTO;
 import com.driftify.model.dto.CarAvailabilityResponseDTO;
+import com.driftify.model.enumeration.RentalStatus;
 import com.driftify.model.enumeration.UnavailabilityReason;
 import com.driftify.repository.CarAvailabilityRepository;
+import com.driftify.repository.RentalRepository;
 import com.driftify.service.CarAvailabilityService;
 import com.driftify.service.CarAvailabilityValidationService;
 import com.driftify.service.CarValidationService;
@@ -17,9 +19,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -27,6 +29,7 @@ import java.util.stream.Collectors;
 public class CarAvailabilityServiceImpl implements CarAvailabilityService {
 
     private final CarAvailabilityRepository carAvailabilityRepository;
+    private final RentalRepository rentalRepository;
     private final CarValidationService carValidationService;
     private final CarAvailabilityValidationService validationService;
     private final ModelMapper modelMapper;
@@ -37,16 +40,18 @@ public class CarAvailabilityServiceImpl implements CarAvailabilityService {
 
         validateOwnerManagedReason(requestDTO.getReason());
 
-        List<CarAvailability> availabilities = blockDates(
+        List<CarAvailability> blockedDates = blockDates(
                 car,
                 requestDTO.getStartDate(),
                 requestDTO.getEndDate(),
                 requestDTO.getReason()
         );
 
-        return availabilities.stream()
+        closePendingRequestsForBlockedPeriod(carId, requestDTO.getStartDate(), requestDTO.getEndDate());
+
+        return blockedDates.stream()
                 .map(availability -> modelMapper.map(availability, CarAvailabilityResponseDTO.class))
-                .collect(Collectors.toList());
+                .toList();
     }
 
     @Override
@@ -77,6 +82,17 @@ public class CarAvailabilityServiceImpl implements CarAvailabilityService {
                 startDate,
                 endDate,
                 UnavailabilityReason.RENTED
+        );
+    }
+
+    private void closePendingRequestsForBlockedPeriod(Long carId, LocalDate startDate, LocalDate endDate) {
+        rentalRepository.markPendingRentalsAsUnavailableForBlockedPeriod(
+                carId,
+                startDate,
+                endDate,
+                RentalStatus.PENDING,
+                RentalStatus.UNAVAILABLE,
+                LocalDateTime.now()
         );
     }
 

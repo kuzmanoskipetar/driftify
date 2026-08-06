@@ -70,4 +70,23 @@ public interface RentalRepository extends JpaRepository<Rental, Long> {
             @Param("unavailableStatus") RentalStatus unavailableStatus,
             @Param("updatedAt") LocalDateTime updatedAt
     );
+
+    @Modifying(flushAutomatically = true)
+    @Query("""
+            UPDATE Rental rental
+            SET rental.status = :unavailableStatus,
+                rental.statusUpdatedAt = :updatedAt
+            WHERE rental.car.id = :carId
+              AND rental.status = :pendingStatus
+              AND rental.startDate < :blockedEndDate
+              AND rental.endDate > :blockedStartDate
+            """)
+    void markPendingRentalsAsUnavailableForBlockedPeriod(
+            @Param("carId") Long carId,
+            @Param("blockedStartDate") LocalDate blockedStartDate,
+            @Param("blockedEndDate") LocalDate blockedEndDate,
+            @Param("pendingStatus") RentalStatus pendingStatus,
+            @Param("unavailableStatus") RentalStatus unavailableStatus,
+            @Param("updatedAt") LocalDateTime updatedAt
+    );
 }

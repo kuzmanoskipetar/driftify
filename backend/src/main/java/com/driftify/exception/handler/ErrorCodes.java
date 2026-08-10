@@ -41,7 +41,8 @@ public enum ErrorCodes {
     INVALID_TRANSMISSION(331, HttpStatus.BAD_REQUEST, "Invalid transmission provided"),
     INVALID_FUEL_TYPE(332, HttpStatus.BAD_REQUEST, "Invalid fuel type provided"),
     AUTHENTICATION_REQUIRED(333, HttpStatus.UNAUTHORIZED, "Authentication is required"),
-    INVALID_TOKEN(334, HttpStatus.UNAUTHORIZED, "Invalid or expired access token");
+    INVALID_TOKEN(334, HttpStatus.UNAUTHORIZED, "Invalid or expired access token"),
+    PHONE_NUMBER_ALREADY_EXISTS(335, HttpStatus.CONFLICT, "Phone number is already in use");
 
     private final int code;
     private final HttpStatus httpStatus;

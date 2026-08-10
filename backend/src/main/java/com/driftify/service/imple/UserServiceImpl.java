@@ -1,5 +1,6 @@
 package com.driftify.service.imple;
 
+import com.driftify.exception.PhoneNumberAlreadyExistsException;
 import com.driftify.mapper.CarResponseMapper;
 import com.driftify.model.Car;
 import com.driftify.model.User;
@@ -145,7 +146,20 @@ public class UserServiceImpl implements UserService {
     private void updateUserFields(User user, UserUpdateDTO updateDTO) {
         Optional.ofNullable(updateDTO.getFirstName()).ifPresent(user::setFirstName);
         Optional.ofNullable(updateDTO.getLastName()).ifPresent(user::setLastName);
-        Optional.ofNullable(updateDTO.getPhoneNumber()).ifPresent(user::setPhoneNumber);
+        updatePhoneNumber(user, updateDTO.getPhoneNumber());
         Optional.ofNullable(updateDTO.getProfilePictureURL()).ifPresent(user::setProfilePictureURL);
+    }
+
+    private void updatePhoneNumber(User user, String newPhoneNumber) {
+        if (newPhoneNumber == null || newPhoneNumber.equals(user.getPhoneNumber())) {
+            return;
+        }
+
+        if (userRepository.existsByPhoneNumberAndIdNot(newPhoneNumber, user.getId())) {
+            throw new PhoneNumberAlreadyExistsException("Phone number is already in use");
+        }
+
+        user.setPhoneNumber(newPhoneNumber);
+        user.setPhoneNumberVerified(false);
     }
 }

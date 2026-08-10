@@ -378,6 +378,18 @@ public class GlobalExceptionHandler {
                 );
     }
 
+    @ExceptionHandler(PhoneNumberAlreadyExistsException.class)
+    public ResponseEntity<ExceptionResponse>
+    handlePhoneNumberAlreadyExistsException(PhoneNumberAlreadyExistsException exception) {
+        return ResponseEntity.status(ErrorCodes.PHONE_NUMBER_ALREADY_EXISTS.getHttpStatus())
+                .body(ExceptionResponse.builder()
+                        .businessErrorCode(ErrorCodes.PHONE_NUMBER_ALREADY_EXISTS.getCode())
+                        .businessErrorDescription(ErrorCodes.PHONE_NUMBER_ALREADY_EXISTS.getDescription())
+                        .error(exception.getMessage())
+                        .build()
+                );
+    }
+
     @ExceptionHandler(RoleNotFoundException.class)
     public ResponseEntity<ExceptionResponse> handleRoleNotFoundException(RoleNotFoundException exp) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)

@@ -14,6 +14,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 
 @Component
 @RequiredArgsConstructor
@@ -54,14 +55,51 @@ public class DataSeeder implements ApplicationRunner {
     }
 
     private void seedAdminUser() {
-        if (userRepository.findUserByUsername(adminUsername).isPresent()) {
+        Role adminRole = getAdminRole();
+
+        Optional<User> existingUser = userRepository.findUserByUsername(adminUsername);
+
+        if (existingUser.isPresent()) {
+            validateExistingAdmin(existingUser.get());
             return;
         }
 
-        Role adminRole = roleRepository.findByName(RoleName.ROLE_ADMIN)
-                .orElseThrow(() -> new IllegalStateException("ROLE_ADMIN not found after seeding"));
+        validateAdminIdentityAvailability();
 
-        userRepository.save(User.builder()
+        User admin = buildAdminUser(adminRole);
+
+        userRepository.save(admin);
+    }
+
+    private Role getAdminRole() {
+        return roleRepository
+                .findByName(RoleName.ROLE_ADMIN)
+                .orElseThrow(() -> new IllegalStateException("ROLE_ADMIN was not created during role seeding"));
+    }
+
+    private void validateExistingAdmin(User existingUser) {
+        boolean hasAdminRole = existingUser
+                .getRoles()
+                .stream()
+                .anyMatch(role -> role.getName() == RoleName.ROLE_ADMIN);
+
+        if (!hasAdminRole) {
+            throw new IllegalStateException("Configured admin username is already used by a non-admin user");
+        }
+    }
+
+    private void validateAdminIdentityAvailability() {
+        if (userRepository.existsByEmail(adminEmail)) {
+            throw new IllegalStateException("Configured admin email is already used by another user");
+        }
+
+        if (userRepository.existsByPhoneNumber(adminPhoneNumber)) {
+            throw new IllegalStateException("Configured admin phone number is already used by another user");
+        }
+    }
+
+    private User buildAdminUser(Role adminRole) {
+        return User.builder()
                 .username(adminUsername)
                 .firstName("Admin")
                 .lastName("Driftify")
@@ -71,7 +109,6 @@ public class DataSeeder implements ApplicationRunner {
                 .roles(List.of(adminRole))
                 .isEmailVerified(true)
                 .isPhoneNumberVerified(false)
-                .build()
-        );
+                .build();
     }
 }

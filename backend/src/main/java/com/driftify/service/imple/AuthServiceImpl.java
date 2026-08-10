@@ -37,12 +37,14 @@ public class AuthServiceImpl implements AuthService {
 
     @Transactional
     @Override
-    public void register(RegistrationRequest request) {
+    public Long register(RegistrationRequest request) {
         validateUniqueRegistrationFields(request);
 
         User user = buildUser(request, getUserRole());
 
-        userRepository.save(user);
+        User savedUser = userRepository.save(user);
+
+        return savedUser.getId();
     }
 
     @Override

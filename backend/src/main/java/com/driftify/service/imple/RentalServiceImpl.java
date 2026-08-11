@@ -48,6 +48,7 @@ public class RentalServiceImpl implements RentalService {
             RentalStatus.RETURNED, Set.of(RentalStatus.COMPLETED),
             RentalStatus.REJECTED, Set.of(),
             RentalStatus.UNAVAILABLE, Set.of(),
+            RentalStatus.EXPIRED, Set.of(),
             RentalStatus.COMPLETED, Set.of(),
             RentalStatus.CANCELLED, Set.of()
     );

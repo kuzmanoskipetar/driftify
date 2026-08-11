@@ -89,6 +89,21 @@ public interface RentalRepository extends JpaRepository<Rental, Long> {
             @Param("updatedAt") LocalDateTime updatedAt
     );
 
+    @Modifying
+    @Query("""
+            UPDATE Rental rental
+            SET rental.status = :expiredStatus,
+                rental.statusUpdatedAt = :expiredAt
+            WHERE rental.status = :pendingStatus
+              AND rental.startDate < :today
+            """)
+    void expirePendingRentalsStartingBefore(
+            @Param("today") LocalDate today,
+            @Param("pendingStatus") RentalStatus pendingStatus,
+            @Param("expiredStatus") RentalStatus expiredStatus,
+            @Param("expiredAt") LocalDateTime expiredAt
+    );
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
             SELECT rental

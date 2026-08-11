@@ -5,6 +5,7 @@ public enum RentalStatus {
     APPROVED,
     REJECTED,
     UNAVAILABLE,
+    EXPIRED,
     PICKED_UP,
     IN_PROGRESS,
     RETURNED,

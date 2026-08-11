@@ -175,16 +175,30 @@ public class RentalServiceImpl implements RentalService {
     }
 
     private void validateTransitionTiming(Rental rental, RentalStatus newStatus) {
-        if (newStatus != RentalStatus.PICKED_UP) {
-            return;
-        }
-
         LocalDate today = LocalDate.now();
 
+        if (newStatus == RentalStatus.APPROVED) {
+            validateApprovalDate(rental, today);
+        }
+
+        if (newStatus == RentalStatus.PICKED_UP) {
+            validatePickupDate(rental, today);
+        }
+    }
+
+    private void validateApprovalDate(Rental rental, LocalDate today) {
+        if (today.isAfter(rental.getStartDate())) {
+            throw new InvalidOperationException("The rental cannot be approved after the pickup date");
+        }
+    }
+
+    private void validatePickupDate(Rental rental, LocalDate today) {
         if (today.isBefore(rental.getStartDate())) {
-            throw new InvalidOperationException(
-                    "The rental cannot be marked as picked up before the pickup date"
-            );
+            throw new InvalidOperationException("The rental cannot be marked as picked up before the pickup date");
+        }
+
+        if (!today.isBefore(rental.getEndDate())) {
+            throw new InvalidOperationException("The rental cannot be marked as picked up on or after the return date");
         }
     }
 

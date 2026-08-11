@@ -1,5 +1,6 @@
 package com.driftify.service.imple;
 
+import com.driftify.exception.InvalidOperationException;
 import com.driftify.exception.PhoneNumberAlreadyExistsException;
 import com.driftify.mapper.CarResponseMapper;
 import com.driftify.model.Car;
@@ -17,8 +18,10 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 @Service
 @RequiredArgsConstructor
@@ -45,8 +48,11 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public UserResponseDTO updateMyProfile(Long userId, UserUpdateDTO updateDTO) {
+        validateProfileUpdateRequest(updateDTO);
+
         User user = userValidationService.getUserOrThrow(userId);
         updateUserFields(user, updateDTO);
+
         return modelMapper.map(userRepository.save(user), UserResponseDTO.class);
     }
 
@@ -93,6 +99,19 @@ public class UserServiceImpl implements UserService {
         Page<Car> cars = carRepository.findByOwnerId(userId, pageable);
 
         return carResponseMapper.toResponse(cars);
+    }
+
+    private void validateProfileUpdateRequest(UserUpdateDTO updateDTO) {
+        boolean noFieldsProvided = Stream.of(
+                updateDTO.getFirstName(),
+                updateDTO.getLastName(),
+                updateDTO.getPhoneNumber(),
+                updateDTO.getProfilePictureURL()
+        ).allMatch(Objects::isNull);
+
+        if (noFieldsProvided) {
+            throw new InvalidOperationException("At least one profile field must be provided");
+        }
     }
 
     private DashboardResponseDTO.OwnerStats buildOwnerStats(Long userId) {

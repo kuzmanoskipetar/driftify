@@ -1,5 +1,6 @@
 package com.driftify.service.imple;
 
+import com.driftify.exception.InvalidOperationException;
 import com.driftify.mapper.CarResponseMapper;
 import com.driftify.model.Car;
 import com.driftify.model.User;
@@ -17,6 +18,9 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Objects;
+import java.util.stream.Stream;
 
 @Service
 @RequiredArgsConstructor
@@ -63,12 +67,36 @@ public class CarServiceImpl implements CarService {
 
     @Override
     public CarResponseDTO updateCar(Long carId, Long userId, CarUpdateDTO updateDTO) {
+        validateCarUpdateRequest(updateDTO);
+
         Car car = carValidationService.getCarAndVerifyOwner(carId, userId);
         updateCarFields(car, updateDTO);
 
         Car savedCar = carRepository.save(car);
 
         return carResponseMapper.toResponse(savedCar);
+    }
+
+    private void validateCarUpdateRequest(CarUpdateDTO updateDTO) {
+        boolean noFieldsProvided = Stream.of(
+                updateDTO.getBrand(),
+                updateDTO.getModel(),
+                updateDTO.getCategory(),
+                updateDTO.getMileage(),
+                updateDTO.getSeatingCapacity(),
+                updateDTO.getNumberOfDoors(),
+                updateDTO.getFuelType(),
+                updateDTO.getTransmission(),
+                updateDTO.getFuelConsumption(),
+                updateDTO.getDailyRate(),
+                updateDTO.getDescription(),
+                updateDTO.getAdditionalFeatures(),
+                updateDTO.getLocation()
+        ).allMatch(Objects::isNull);
+
+        if (noFieldsProvided) {
+            throw new InvalidOperationException("At least one car field must be provided");
+        }
     }
 
     private Car buildCar(User owner, CarRequestDTO carRequestDTO) {

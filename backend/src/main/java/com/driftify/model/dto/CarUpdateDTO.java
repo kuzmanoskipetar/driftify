@@ -3,10 +3,7 @@ package com.driftify.model.dto;
 import com.driftify.model.enumeration.FuelType;
 import com.driftify.model.enumeration.Transmission;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.*;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -18,10 +15,13 @@ import java.util.Map;
 @AllArgsConstructor
 @Builder
 public class CarUpdateDTO {
+    @Pattern(regexp = ".*\\S.*", message = "Brand must not be blank")
     private String brand;
 
+    @Pattern(regexp = ".*\\S.*", message = "Model must not be blank")
     private String model;
 
+    @Pattern(regexp = ".*\\S.*", message = "Category must not be blank")
     private String category;
 
     @Min(value = 0, message = "Mileage cannot be negative")
@@ -39,10 +39,10 @@ public class CarUpdateDTO {
 
     private Transmission transmission;
 
-    @DecimalMin(value = "0.0", message = "Fuel consumption must be positive")
+    @DecimalMin(value = "0.0", message = "Fuel consumption cannot be negative")
     private Double fuelConsumption;
 
-    @DecimalMin(value = "0.0", message = "Daily rate must be positive")
+    @DecimalMin(value = "0.0", inclusive = false, message = "Daily rate must be greater than zero")
     private BigDecimal dailyRate;
 
     @Size(max = 1000, message = "Description cannot exceed 1000 characters")

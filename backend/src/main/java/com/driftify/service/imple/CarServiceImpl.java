@@ -74,9 +74,9 @@ public class CarServiceImpl implements CarService {
     private Car buildCar(User owner, CarRequestDTO carRequestDTO) {
         return Car.builder()
                 .owner(owner)
-                .brand(carRequestDTO.getBrand())
-                .model(carRequestDTO.getModel())
-                .category(carRequestDTO.getCategory())
+                .brand(carRequestDTO.getBrand().strip())
+                .model(carRequestDTO.getModel().strip())
+                .category(carRequestDTO.getCategory().strip())
                 .mileage(carRequestDTO.getMileage())
                 .seatingCapacity(carRequestDTO.getSeatingCapacity())
                 .firstRegistration(carRequestDTO.getFirstRegistration())
@@ -93,13 +93,13 @@ public class CarServiceImpl implements CarService {
 
     private void updateCarFields(Car car, CarUpdateDTO updateDTO) {
         if (updateDTO.getBrand() != null) {
-            car.setBrand(updateDTO.getBrand());
+            car.setBrand(updateDTO.getBrand().strip());
         }
         if (updateDTO.getModel() != null) {
-            car.setModel(updateDTO.getModel());
+            car.setModel(updateDTO.getModel().strip());
         }
         if (updateDTO.getCategory() != null) {
-            car.setCategory(updateDTO.getCategory());
+            car.setCategory(updateDTO.getCategory().strip());
         }
         if (updateDTO.getMileage() != null) {
             car.setMileage(updateDTO.getMileage());

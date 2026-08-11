@@ -22,7 +22,7 @@ public class CarRequestDTO {
     @NotBlank(message = "Model is required")
     private String model;
 
-    @NotNull(message = "Category is required")
+    @NotBlank(message = "Category is required")
     private String category;
 
     @NotNull(message = "Mileage is required")
@@ -35,7 +35,7 @@ public class CarRequestDTO {
     private Integer seatingCapacity;
 
     @NotNull(message = "First registration date is required")
-    @Past(message = "First registration date must be in the past")
+    @PastOrPresent(message = "First registration date cannot be in the future")
     private LocalDate firstRegistration;
 
     @NotNull(message = "Number of doors is required")
@@ -50,11 +50,11 @@ public class CarRequestDTO {
     private Transmission transmission;
 
     @NotNull(message = "Fuel consumption is required")
-    @DecimalMin(value = "0.0", message = "Fuel consumption must be positive")
+    @DecimalMin(value = "0.0", message = "Fuel consumption cannot be negative")
     private Double fuelConsumption;
 
     @NotNull(message = "Daily rate is required")
-    @DecimalMin(value = "0.0", message = "Daily rate must be positive")
+    @DecimalMin(value = "0.0", inclusive = false, message = "Daily rate must be greater than zero")
     private BigDecimal dailyRate;
 
     @Size(max = 1000, message = "Description cannot exceed 1000 characters")

@@ -96,7 +96,7 @@ public class UserServiceImpl implements UserService {
     public Page<CarResponseDTO> getMyCars(Long userId, Pageable pageable) {
         userValidationService.verifyUserExists(userId);
 
-        Page<Car> cars = carRepository.findByOwnerId(userId, pageable);
+        Page<Car> cars = carRepository.findByOwnerIdAndDeletedAtIsNull(userId, pageable);
 
         return carResponseMapper.toResponse(cars);
     }
@@ -118,7 +118,7 @@ public class UserServiceImpl implements UserService {
         RatingStats ratingStats = carReviewRepository.findRatingStatsByOwnerId(userId);
 
         return DashboardResponseDTO.OwnerStats.builder()
-                .totalListings(carRepository.countByOwnerId(userId))
+                .totalListings(carRepository.countByOwnerIdAndDeletedAtIsNull(userId))
                 .pendingRequests(rentalRepository.countByCarOwnerIdAndStatus(userId, RentalStatus.PENDING))
                 .upcomingRentals(rentalRepository.countByCarOwnerIdAndStatus(userId, RentalStatus.APPROVED))
                 .ongoingRentals(rentalRepository.countByCarOwnerIdAndStatusIn(userId, ONGOING_RENTAL_STATUSES))

@@ -8,7 +8,9 @@ import com.driftify.model.dto.CarRequestDTO;
 import com.driftify.model.dto.CarResponseDTO;
 import com.driftify.model.dto.CarUpdateDTO;
 import com.driftify.model.embedded.Address;
+import com.driftify.model.enumeration.RentalStatus;
 import com.driftify.repository.CarRepository;
+import com.driftify.repository.RentalRepository;
 import com.driftify.service.CarService;
 import com.driftify.service.CarValidationService;
 import com.driftify.service.UserValidationService;
@@ -19,6 +21,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.Objects;
 import java.util.stream.Stream;
 
@@ -28,6 +31,7 @@ import java.util.stream.Stream;
 public class CarServiceImpl implements CarService {
 
     private final CarRepository carRepository;
+    private final RentalRepository rentalRepository;
     private final UserValidationService userValidationService;
     private final CarValidationService carValidationService;
     private final ModelMapper modelMapper;
@@ -46,13 +50,22 @@ public class CarServiceImpl implements CarService {
     public void deleteCar(Long userId, Long carId) {
         Car car = carValidationService.getCarAndVerifyOwner(carId, userId);
 
-        carRepository.delete(car);
+        LocalDateTime deletedAt = LocalDateTime.now();
+
+        car.setDeletedAt(deletedAt);
+
+        rentalRepository.markPendingRentalsAsUnavailableForDeactivatedCar(
+                carId,
+                RentalStatus.PENDING,
+                RentalStatus.UNAVAILABLE,
+                deletedAt
+        );
     }
 
     @Override
     @Transactional(readOnly = true)
     public Page<CarResponseDTO> getAllCars(Pageable pageable) {
-        Page<Car> cars = carRepository.findAll(pageable);
+        Page<Car> cars = carRepository.findByDeletedAtIsNull(pageable);
 
         return carResponseMapper.toResponse(cars);
     }

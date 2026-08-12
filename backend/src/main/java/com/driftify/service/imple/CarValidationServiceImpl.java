@@ -18,7 +18,7 @@ public class CarValidationServiceImpl implements CarValidationService {
     @Override
     @Transactional(readOnly = true)
     public Car getCarOrThrow(Long carId) {
-        return carRepository.findById(carId)
+        return carRepository.findByIdAndDeletedAtIsNull(carId)
                 .orElseThrow(() -> new CarNotFoundException(
                         "Car with ID: " + carId + " does not exist")
                 );

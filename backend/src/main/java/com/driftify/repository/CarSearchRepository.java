@@ -16,7 +16,8 @@ public interface CarSearchRepository extends JpaRepository<Car, Long> {
     @Query(value = """
             SELECT c.*
             FROM cars c
-            WHERE
+            WHERE c.deleted_at IS NULL
+            AND
             (
                 :location IS NULL
                 OR similarity(LOWER(c.city), LOWER(:location)) > 0.22
@@ -54,7 +55,8 @@ public interface CarSearchRepository extends JpaRepository<Car, Long> {
             countQuery = """
             SELECT COUNT(*)
             FROM cars c
-            WHERE
+            WHERE c.deleted_at IS NULL
+            AND
             (
                 :location IS NULL
                 OR similarity(LOWER(c.city), LOWER(:location)) > 0.22

@@ -33,6 +33,21 @@ public interface RentalRepository extends JpaRepository<Rental, Long> {
 
     long countByRenterId(Long renterId);
 
+    @Modifying(flushAutomatically = true)
+    @Query("""
+            UPDATE Rental rental
+            SET rental.status = :unavailableStatus,
+                rental.statusUpdatedAt = :updatedAt
+            WHERE rental.car.id = :carId
+              AND rental.status = :pendingStatus
+            """)
+    void markPendingRentalsAsUnavailableForDeactivatedCar(
+            @Param("carId") Long carId,
+            @Param("pendingStatus") RentalStatus pendingStatus,
+            @Param("unavailableStatus") RentalStatus unavailableStatus,
+            @Param("updatedAt") LocalDateTime updatedAt
+    );
+
     @Query("""
             SELECT COALESCE(SUM(r.totalPrice), 0)
             FROM Rental r

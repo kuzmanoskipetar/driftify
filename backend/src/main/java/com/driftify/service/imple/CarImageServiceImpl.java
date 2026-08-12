@@ -40,7 +40,7 @@ public class CarImageServiceImpl implements CarImageService {
 
     @Override
     public CarImageUploadResponseDTO uploadImages(Long carId, Long userId, List<MultipartFile> files) {
-        Car car = carValidationService.getCarAndVerifyOwner(carId, userId);
+        Car car = carValidationService.getActiveCarForUpdateAndVerifyOwner(carId, userId);
 
         validateUploadRequest(files);
 
@@ -95,7 +95,7 @@ public class CarImageServiceImpl implements CarImageService {
 
     @Override
     public void setPrimaryImage(Long carId, Long imageId, Long userId) {
-        carValidationService.getCarAndVerifyOwner(carId, userId);
+        carValidationService.getActiveCarForUpdateAndVerifyOwner(carId, userId);
 
         CarImage image = getImageAndVerifyBelongsToCar(carId, imageId);
 
@@ -111,7 +111,7 @@ public class CarImageServiceImpl implements CarImageService {
 
     @Override
     public void deleteImage(Long carId, Long imageId, Long userId) {
-        carValidationService.getCarAndVerifyOwner(carId, userId);
+        carValidationService.getActiveCarForUpdateAndVerifyOwner(carId, userId);
 
         CarImage image = getImageAndVerifyBelongsToCar(carId, imageId);
 

@@ -48,7 +48,7 @@ public class CarServiceImpl implements CarService {
 
     @Override
     public void deleteCar(Long userId, Long carId) {
-        Car car = carValidationService.getCarAndVerifyOwner(carId, userId);
+        Car car = carValidationService.getActiveCarForUpdateAndVerifyOwner(carId, userId);
 
         LocalDateTime deletedAt = LocalDateTime.now();
 
@@ -82,7 +82,7 @@ public class CarServiceImpl implements CarService {
     public CarResponseDTO updateCar(Long carId, Long userId, CarUpdateDTO updateDTO) {
         validateCarUpdateRequest(updateDTO);
 
-        Car car = carValidationService.getCarAndVerifyOwner(carId, userId);
+        Car car = carValidationService.getActiveCarForUpdateAndVerifyOwner(carId, userId);
         updateCarFields(car, updateDTO);
 
         Car savedCar = carRepository.save(car);

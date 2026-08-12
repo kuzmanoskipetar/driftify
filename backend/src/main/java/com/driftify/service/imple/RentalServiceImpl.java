@@ -55,7 +55,7 @@ public class RentalServiceImpl implements RentalService {
 
     @Override
     public RentalResponseDTO createRental(Long renterId, RentalRequestDTO rentalRequestDTO) {
-        Car car = carValidationService.getCarOrThrow(rentalRequestDTO.getCarId());
+        Car car = carValidationService.getActiveCarForUpdateOrThrow(rentalRequestDTO.getCarId());
         User renter = userValidationService.getUserOrThrow(renterId);
 
         validateRentalRequest(car, renter, rentalRequestDTO);

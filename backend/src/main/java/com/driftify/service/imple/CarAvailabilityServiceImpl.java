@@ -36,7 +36,7 @@ public class CarAvailabilityServiceImpl implements CarAvailabilityService {
 
     @Override
     public List<CarAvailabilityResponseDTO> blockCarDates(Long carId, Long userId, CarAvailabilityRequestDTO requestDTO) {
-        Car car = carValidationService.getCarAndVerifyOwner(carId, userId);
+        Car car = carValidationService.getActiveCarForUpdateAndVerifyOwner(carId, userId);
 
         validateOwnerManagedReason(requestDTO.getReason());
 
@@ -63,7 +63,7 @@ public class CarAvailabilityServiceImpl implements CarAvailabilityService {
 
     @Override
     public void unblockCarDates(Long carId, Long userId, LocalDate startDate, LocalDate endDate) {
-        carValidationService.getCarAndVerifyOwner(carId, userId);
+        carValidationService.getActiveCarForUpdateAndVerifyOwner(carId, userId);
 
         validateDatesCanBeManuallyUnblocked(carId, startDate, endDate);
 

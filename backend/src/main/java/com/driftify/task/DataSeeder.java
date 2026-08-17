@@ -5,6 +5,7 @@ import com.driftify.model.User;
 import com.driftify.model.enumeration.RoleName;
 import com.driftify.repository.RoleRepository;
 import com.driftify.repository.UserRepository;
+import com.driftify.util.IdentityNormalizer;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
@@ -39,16 +40,23 @@ public class DataSeeder implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
+        normalizeAdminIdentity();
         seedRoles();
         seedAdminUser();
+    }
+
+    private void normalizeAdminIdentity() {
+        adminUsername = IdentityNormalizer.normalizeUsername(adminUsername);
+        adminEmail = IdentityNormalizer.normalizeEmail(adminEmail);
+        adminPhoneNumber = IdentityNormalizer.normalizePhoneNumber(adminPhoneNumber);
     }
 
     private void seedRoles() {
         for (RoleName roleName : RoleName.values()) {
             if (roleRepository.findByName(roleName).isEmpty()) {
                 roleRepository.save(Role.builder()
-                                .name(roleName)
-                                .build()
+                        .name(roleName)
+                        .build()
                 );
             }
         }
@@ -57,7 +65,7 @@ public class DataSeeder implements ApplicationRunner {
     private void seedAdminUser() {
         Role adminRole = getAdminRole();
 
-        Optional<User> existingUser = userRepository.findUserByUsername(adminUsername);
+        Optional<User> existingUser = userRepository.findUserByUsernameIgnoreCase(adminUsername);
 
         if (existingUser.isPresent()) {
             validateExistingAdmin(existingUser.get());
@@ -89,7 +97,7 @@ public class DataSeeder implements ApplicationRunner {
     }
 
     private void validateAdminIdentityAvailability() {
-        if (userRepository.existsByEmail(adminEmail)) {
+        if (userRepository.existsByEmailIgnoreCase(adminEmail)) {
             throw new IllegalStateException("Configured admin email is already used by another user");
         }
 

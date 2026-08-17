@@ -11,6 +11,7 @@ import com.driftify.repository.*;
 import com.driftify.repository.projection.RatingStats;
 import com.driftify.service.UserService;
 import com.driftify.service.UserValidationService;
+import com.driftify.util.IdentityNormalizer;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.springframework.data.domain.Page;
@@ -159,10 +160,18 @@ public class UserServiceImpl implements UserService {
     }
 
     private void updateUserFields(User user, UserUpdateDTO updateDTO) {
-        Optional.ofNullable(updateDTO.getFirstName()).ifPresent(user::setFirstName);
-        Optional.ofNullable(updateDTO.getLastName()).ifPresent(user::setLastName);
-        updatePhoneNumber(user, updateDTO.getPhoneNumber());
-        Optional.ofNullable(updateDTO.getProfilePictureURL()).ifPresent(user::setProfilePictureURL);
+        Optional.ofNullable(updateDTO.getFirstName())
+                .map(IdentityNormalizer::normalizeName)
+                .ifPresent(user::setFirstName);
+        Optional.ofNullable(updateDTO.getLastName())
+                .map(IdentityNormalizer::normalizeName)
+                .ifPresent(user::setLastName);
+        updatePhoneNumber(
+                user,
+                IdentityNormalizer.normalizePhoneNumber(updateDTO.getPhoneNumber())
+        );
+        Optional.ofNullable(updateDTO.getProfilePictureURL())
+                .ifPresent(user::setProfilePictureURL);
     }
 
     private void updatePhoneNumber(User user, String newPhoneNumber) {

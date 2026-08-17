@@ -14,6 +14,7 @@ import com.driftify.repository.RoleRepository;
 import com.driftify.repository.UserRepository;
 import com.driftify.service.AuthService;
 import com.driftify.service.JwtService;
+import com.driftify.util.IdentityNormalizer;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -38,9 +39,11 @@ public class AuthServiceImpl implements AuthService {
     @Transactional
     @Override
     public Long register(RegistrationRequest request) {
-        validateUniqueRegistrationFields(request);
+        NormalizedRegistrationData registrationData = normalizeRegistrationData(request);
 
-        User user = buildUser(request, getUserRole());
+        validateUniqueRegistrationFields(registrationData);
+
+        User user = buildUser(registrationData, getUserRole());
 
         User savedUser = userRepository.save(user);
 
@@ -51,7 +54,7 @@ public class AuthServiceImpl implements AuthService {
     public AuthenticationResponse authenticate(AuthenticationRequest request) {
         Authentication authenticate = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(
-                        request.getUsername(),
+                        IdentityNormalizer.normalizeUsername(request.getUsername()),
                         request.getPassword()
                 )
         );
@@ -66,17 +69,17 @@ public class AuthServiceImpl implements AuthService {
                 .build();
     }
 
-    private void validateUniqueRegistrationFields(RegistrationRequest request) {
-        if (userRepository.existsByUsername(request.getUsername())) {
-            throw new UsernameAlreadyExistsException("Error: Username " + request.getUsername() + " is already taken.");
+    private void validateUniqueRegistrationFields(NormalizedRegistrationData registrationData) {
+        if (userRepository.existsByUsernameIgnoreCase(registrationData.username())) {
+            throw new UsernameAlreadyExistsException("Error: Username " + registrationData.username() + " is already taken.");
         }
 
-        if (userRepository.existsByEmail(request.getEmail())) {
+        if (userRepository.existsByEmailIgnoreCase(registrationData.email())) {
             throw new EmailAlreadyExistsException("Error: Email is already in use.");
         }
 
-        if (userRepository.existsByPhoneNumber(request.getPhoneNumber())) {
-            throw new PhoneNumberAlreadyExistsException("Phone number is already in use");
+        if (userRepository.existsByPhoneNumber(registrationData.phoneNumber())) {
+            throw new PhoneNumberAlreadyExistsException("Phone number is already in use.");
         }
     }
 
@@ -85,18 +88,38 @@ public class AuthServiceImpl implements AuthService {
                 .orElseThrow(() -> new RoleNotFoundException("Error: Role is not found."));
     }
 
-    private User buildUser(RegistrationRequest request, Role role) {
+    private User buildUser(NormalizedRegistrationData registrationData, Role role) {
         return User.builder()
-                .username(request.getUsername())
-                .firstName(request.getFirstName())
-                .lastName(request.getLastName())
-                .password(passwordEncoder.encode(request.getPassword()))
+                .username(registrationData.username())
+                .firstName(registrationData.firstName())
+                .lastName(registrationData.lastName())
+                .password(passwordEncoder.encode(registrationData.password()))
                 .roles(List.of(role))
-                .email(request.getEmail())
-                .phoneNumber(request.getPhoneNumber())
+                .email(registrationData.email())
+                .phoneNumber(registrationData.phoneNumber())
                 .isEmailVerified(false)
                 .isPhoneNumberVerified(false)
                 .build();
     }
+
+    private NormalizedRegistrationData normalizeRegistrationData(RegistrationRequest request) {
+        return new NormalizedRegistrationData(
+                IdentityNormalizer.normalizeUsername(request.getUsername()),
+                IdentityNormalizer.normalizeName(request.getFirstName()),
+                IdentityNormalizer.normalizeName(request.getLastName()),
+                request.getPassword(),
+                IdentityNormalizer.normalizeEmail(request.getEmail()),
+                IdentityNormalizer.normalizePhoneNumber(request.getPhoneNumber())
+        );
+    }
+
+    private record NormalizedRegistrationData(
+            String username,
+            String firstName,
+            String lastName,
+            String password,
+            String email,
+            String phoneNumber
+    ){}
 }
 

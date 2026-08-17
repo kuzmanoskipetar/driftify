@@ -6,7 +6,7 @@ import org.springframework.http.HttpStatus;
 @Getter
 public enum ErrorCodes {
 
-    NO_CODE(0, HttpStatus.NOT_IMPLEMENTED, "An unspecified error occurred"),
+    UNEXPECTED_ERROR(0, HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred"),
     INCORRECT_CURRENT_PASSWORD(300, HttpStatus.BAD_REQUEST, "The current password provided is incorrect"),
     NEW_PASSWORD_DOES_NOT_MATCH(301, HttpStatus.BAD_REQUEST, "The new password does not match"),
     ACCOUNT_LOCKED(302, HttpStatus.FORBIDDEN, "This account has been temporarily locked"),

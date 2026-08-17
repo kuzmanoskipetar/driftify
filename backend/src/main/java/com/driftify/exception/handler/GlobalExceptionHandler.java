@@ -1,7 +1,9 @@
 package com.driftify.exception.handler;
 
 import com.driftify.exception.*;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.PropertyAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -22,6 +24,7 @@ import java.util.Optional;
 import java.util.Set;
 
 @RestControllerAdvice
+@Slf4j
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(InvalidTransmissionException.class)
@@ -72,7 +75,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
-    public ResponseEntity<ExceptionResponse> handleDataIntegrityViolation(DataIntegrityViolationException ex) {
+    public ResponseEntity<ExceptionResponse> handleDataIntegrityViolation() {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(ExceptionResponse.builder()
                         .businessErrorCode(ErrorCodes.DATE_UNAVAILABLE.getCode())
@@ -141,7 +144,7 @@ public class GlobalExceptionHandler {
                         .businessErrorDescription(ErrorCodes.TYPE_MISMATCH.getDescription())
                         .error("Invalid value '" + ex.getValue()
                                 + "' for parameter '" + ex.getName()
-                                + "' — expected type: " + expectedType)
+                                + "' - expected type: " + expectedType)
                         .build()
                 );
     }
@@ -158,7 +161,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(AccessDeniedException.class)
-    public ResponseEntity<ExceptionResponse> handleAccessDenied(AccessDeniedException ex) {
+    public ResponseEntity<ExceptionResponse> handleAccessDenied() {
         return ResponseEntity
                 .status(ErrorCodes.ACCESS_DENIED.getHttpStatus())
                 .body(ExceptionResponse.builder()
@@ -470,15 +473,21 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<ExceptionResponse> handleException(Exception exp) {
-        exp.printStackTrace();
+    public ResponseEntity<ExceptionResponse> handleUnexpectedException(Exception exception, HttpServletRequest request) {
+        log.error(
+                "Unhandled exception while processing {} {}", request.getMethod(), request.getRequestURI(),
+                exception
+        );
+
+        ErrorCodes errorCode = ErrorCodes.UNEXPECTED_ERROR;
+
         return ResponseEntity
-                .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .status(errorCode.getHttpStatus())
                 .body(
                         ExceptionResponse.builder()
-                                .businessErrorCode(ErrorCodes.NO_CODE.getCode())
-                                .businessErrorDescription(ErrorCodes.NO_CODE.getDescription())
-                                .error(exp.getMessage())
+                                .businessErrorCode(errorCode.getCode())
+                                .businessErrorDescription(errorCode.getDescription())
+                                .error(errorCode.getDescription())
                                 .build()
                 );
     }

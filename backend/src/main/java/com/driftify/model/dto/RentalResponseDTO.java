@@ -25,4 +25,8 @@ public class RentalResponseDTO {
     private BigDecimal totalPrice;
     private PaymentStatus paymentStatus;
     private LocalDateTime createdAt;
+    private LocalDateTime statusUpdatedAt;
+    private LocalDateTime pickedUpAt;
+    private LocalDateTime returnedAt;
+    private LocalDateTime completedAt;
 }

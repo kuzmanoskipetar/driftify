@@ -7,7 +7,6 @@ public enum RentalStatus {
     UNAVAILABLE,
     EXPIRED,
     PICKED_UP,
-    IN_PROGRESS,
     RETURNED,
     COMPLETED,
     CANCELLED

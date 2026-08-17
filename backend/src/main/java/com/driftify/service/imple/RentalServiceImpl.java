@@ -43,8 +43,7 @@ public class RentalServiceImpl implements RentalService {
                     RentalStatus.CANCELLED
             ),
             RentalStatus.APPROVED, Set.of(RentalStatus.PICKED_UP, RentalStatus.CANCELLED),
-            RentalStatus.PICKED_UP, Set.of(RentalStatus.IN_PROGRESS),
-            RentalStatus.IN_PROGRESS, Set.of(RentalStatus.RETURNED),
+            RentalStatus.PICKED_UP, Set.of(RentalStatus.RETURNED),
             RentalStatus.RETURNED, Set.of(RentalStatus.COMPLETED),
             RentalStatus.REJECTED, Set.of(),
             RentalStatus.UNAVAILABLE, Set.of(),
@@ -219,9 +218,23 @@ public class RentalServiceImpl implements RentalService {
     }
 
     private Rental applyStatusUpdate(Rental rental, RentalStatus newStatus) {
+        LocalDateTime transitionTime = LocalDateTime.now();
+
         rental.setStatus(newStatus);
-        rental.setStatusUpdatedAt(LocalDateTime.now());
+        rental.setStatusUpdatedAt(transitionTime);
+
+        setTransitionTimestamp(rental, newStatus, transitionTime);
+
         return rentalRepository.save(rental);
+    }
+
+    private void setTransitionTimestamp(Rental rental, RentalStatus newStatus, LocalDateTime transitionTime) {
+        switch (newStatus) {
+            case PICKED_UP -> rental.setPickedUpAt(transitionTime);
+            case RETURNED -> rental.setReturnedAt(transitionTime);
+            case COMPLETED -> rental.setCompletedAt(transitionTime);
+            default -> {}
+        }
     }
 
     private Rental findRentalOrThrow(Long rentalId) {

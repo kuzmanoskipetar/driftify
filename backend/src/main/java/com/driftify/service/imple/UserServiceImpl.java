@@ -20,16 +20,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 import java.util.stream.Stream;
 
 @Service
 @RequiredArgsConstructor
 @Transactional
 public class UserServiceImpl implements UserService {
-
-    private static final Set<RentalStatus> ONGOING_RENTAL_STATUSES = Set.of(RentalStatus.PICKED_UP, RentalStatus.IN_PROGRESS);
-
     private final UserRepository userRepository;
     private final RentalRepository rentalRepository;
     private final CarReviewRepository carReviewRepository;
@@ -121,7 +117,7 @@ public class UserServiceImpl implements UserService {
                 .totalListings(carRepository.countByOwnerIdAndDeletedAtIsNull(userId))
                 .pendingRequests(rentalRepository.countByCarOwnerIdAndStatus(userId, RentalStatus.PENDING))
                 .upcomingRentals(rentalRepository.countByCarOwnerIdAndStatus(userId, RentalStatus.APPROVED))
-                .ongoingRentals(rentalRepository.countByCarOwnerIdAndStatusIn(userId, ONGOING_RENTAL_STATUSES))
+                .ongoingRentals(rentalRepository.countByCarOwnerIdAndStatus(userId, RentalStatus.PICKED_UP))
                 .awaitingCompletion(rentalRepository.countByCarOwnerIdAndStatus(userId, RentalStatus.RETURNED))
                 .completedRentals(rentalRepository.countByCarOwnerIdAndStatus(userId, RentalStatus.COMPLETED))
                 .totalRevenue(rentalRepository.calculateTotalRevenueForOwner(userId, RentalStatus.COMPLETED))
@@ -137,7 +133,7 @@ public class UserServiceImpl implements UserService {
                 .totalRentalRequests(rentalRepository.countByRenterId(userId))
                 .pendingRequests(rentalRepository.countByRenterIdAndStatus(userId, RentalStatus.PENDING))
                 .upcomingRentals(rentalRepository.countByRenterIdAndStatus(userId, RentalStatus.APPROVED))
-                .ongoingRentals(rentalRepository.countByRenterIdAndStatusIn(userId, ONGOING_RENTAL_STATUSES))
+                .ongoingRentals(rentalRepository.countByRenterIdAndStatus(userId, RentalStatus.PICKED_UP))
                 .awaitingCompletion(rentalRepository.countByRenterIdAndStatus(userId, RentalStatus.RETURNED))
                 .completedRentals(rentalRepository.countByRenterIdAndStatus(userId, RentalStatus.COMPLETED))
                 .totalSpent(rentalRepository.calculateTotalSpentByRenterAndStatus(userId, RentalStatus.COMPLETED))

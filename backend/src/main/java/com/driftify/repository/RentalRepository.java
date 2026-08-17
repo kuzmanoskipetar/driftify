@@ -10,7 +10,6 @@ import org.springframework.stereotype.Repository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -25,11 +24,7 @@ public interface RentalRepository extends JpaRepository<Rental, Long> {
 
     long countByCarOwnerIdAndStatus(Long ownerId, RentalStatus status);
 
-    long countByCarOwnerIdAndStatusIn(Long ownerId, Collection<RentalStatus> statuses);
-
     long countByRenterIdAndStatus(Long renterId, RentalStatus status);
-
-    long countByRenterIdAndStatusIn(Long renterId, Collection<RentalStatus> statuses);
 
     long countByRenterId(Long renterId);
 

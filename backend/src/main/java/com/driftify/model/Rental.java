@@ -58,9 +58,20 @@ public class Rental {
     private PaymentStatus paymentStatus = PaymentStatus.PENDING;
 
     @CreationTimestamp
+    @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
+    @Column(name = "status_updated_at")
     private LocalDateTime statusUpdatedAt;
+
+    @Column(name = "picked_up_at")
+    private LocalDateTime pickedUpAt;
+
+    @Column(name = "returned_at")
+    private LocalDateTime returnedAt;
+
+    @Column(name = "completed_at")
+    private LocalDateTime completedAt;
 
     @OneToOne(mappedBy = "rental", cascade = CascadeType.ALL)
     private CarReview carReview;

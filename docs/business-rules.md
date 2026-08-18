@@ -1,0 +1,462 @@
+# Driftify Business Rules
+
+This document records the business decisions that affect Driftify's domain model,
+database constraints, API behavior, concurrency control, and automated tests.
+
+It describes the currently accepted behavior. Proposed payment, verification,
+Cloudinary, and optional UX behavior is documented separately until implemented.
+
+## 1. Date interval model
+
+Driftify represents rental and availability periods as half-open intervals:
+
+```text
+[startDate, endDate)
+```
+
+The start date is included and the end date is excluded.
+
+A rental from June 12 to June 13 means:
+
+- The renter picks up the car on June 12.
+- The rental occupies one billable day.
+- The car is returned on June 13.
+- Another rental may begin on June 13.
+
+The number of rental days is:
+
+```text
+DAYS.between(startDate, endDate)
+```
+
+A valid period must satisfy:
+
+```text
+startDate < endDate
+```
+
+Therefore, same-day intervals where `startDate == endDate` are invalid.
+
+Two periods overlap when:
+
+```text
+existingStart < requestedEnd
+AND
+existingEnd > requestedStart
+```
+
+The following periods do not overlap:
+
+```text
+Rental A: [June 12, June 13)
+Rental B: [June 13, June 15)
+```
+
+This rule must remain consistent across:
+
+- Rental validation
+- Availability records
+- Search queries
+- Approval conflict handling
+- Maintenance blocking
+- Cancellation date release
+- Database constraints
+- Automated tests
+
+## 2. Rental states
+
+The current rental states are:
+
+```text
+PENDING
+APPROVED
+PICKED_UP
+RETURNED
+COMPLETED
+REJECTED
+CANCELLED
+UNAVAILABLE
+EXPIRED
+```
+
+`IN_PROGRESS` is intentionally not used. `PICKED_UP` already represents an
+ongoing rental.
+
+### 2.1 State transitions
+
+```text
+PENDING
+|-- APPROVED
+|-- REJECTED
+|-- CANCELLED
+|-- UNAVAILABLE
+`-- EXPIRED
+
+APPROVED
+|-- PICKED_UP
+`-- CANCELLED
+
+PICKED_UP
+`-- RETURNED
+
+RETURNED
+`-- COMPLETED
+```
+
+The following statuses are terminal:
+
+```text
+REJECTED
+CANCELLED
+UNAVAILABLE
+EXPIRED
+COMPLETED
+```
+
+A terminal rental cannot transition to another status.
+
+A request that tries to apply the current status again is rejected rather than
+treated as a successful no-op.
+
+## 3. Rental transition authorization
+
+The car owner controls the operational rental lifecycle.
+
+The owner may:
+
+- Approve a pending request
+- Reject a pending request
+- Mark an approved rental as picked up
+- Mark a picked-up rental as returned
+- Mark a returned rental as completed
+- Cancel an approved rental
+
+The renter may:
+
+- Cancel their own pending request
+- Cancel their own approved rental while the cancellation deadline permits it
+
+A user who is neither the renter nor the car owner cannot view or update the
+rental.
+
+Authorization is validated independently from transition validity. Being the
+correct actor does not make an invalid state transition valid.
+
+## 4. Transition timing
+
+### 4.1 Approval
+
+A rental may not be approved after its pickup date.
+
+Approving on the pickup date is currently allowed.
+
+### 4.2 Pickup
+
+A rental cannot be marked as picked up before its scheduled start date.
+
+It also cannot be marked as picked up on or after its exclusive return date.
+
+### 4.3 Return
+
+Early return is allowed.
+
+The application records the actual return time in `returnedAt`. It does not
+force the owner to wait until the scheduled end date.
+
+### 4.4 Completion
+
+A returned rental may be completed immediately.
+
+Completion confirms that the operational rental process is finished. Payment
+settlement rules will be defined separately during payment implementation.
+
+## 5. Cancellation deadline
+
+For an approved rental, renter cancellation is allowed only before the day
+immediately preceding pickup.
+
+For a pickup date of June 12:
+
+```text
+June 10: cancellation allowed
+June 11: cancellation not allowed
+June 12: cancellation not allowed
+```
+
+In code terms, the first non-cancellable date is:
+
+```text
+startDate.minusDays(1)
+```
+
+Cancellation is allowed only when today is before that date.
+
+Pending requests may be cancelled by their renter without this approved-rental
+deadline.
+
+Payment-related cancellation fees and refunds are not yet implemented.
+
+## 6. Rental timestamps
+
+The rental stores:
+
+- `createdAt`: when the rental request was created
+- `statusUpdatedAt`: when the latest status transition occurred
+- `pickedUpAt`: when the rental first entered `PICKED_UP`
+- `returnedAt`: when the rental first entered `RETURNED`
+- `completedAt`: when the rental first entered `COMPLETED`
+
+`statusUpdatedAt` is not a complete status history. It contains only the latest
+transition time.
+
+A future status-history model may record:
+
+- Old status
+- New status
+- Actor
+- Timestamp
+- Reason
+- Payment consequences
+
+## 7. Availability ownership
+
+Availability records have two ownership categories.
+
+### 7.1 Owner-managed availability
+
+The owner may block dates for reasons such as maintenance.
+
+The owner may later remove owner-managed unavailable dates if the car becomes
+available earlier than expected.
+
+### 7.2 System-managed rental availability
+
+Dates with reason `RENTED` are managed only by the rental lifecycle.
+
+An owner cannot:
+
+- Manually create `RENTED` availability
+- Manually remove `RENTED` availability
+
+The system creates these records when a rental is approved and removes them
+when an approved rental is validly cancelled.
+
+This prevents an owner from manually reopening dates that still belong to an
+accepted rental.
+
+## 8. Approving rental dates
+
+Pending rental requests do not immediately block the calendar.
+
+When an owner approves a pending rental:
+
+1. The car row is already locked by the status-update transaction.
+2. The requested dates are checked and blocked with reason `RENTED`.
+3. Other overlapping pending requests for the same car become `UNAVAILABLE`.
+4. Non-overlapping pending requests remain `PENDING`.
+
+This allows multiple people to request available dates while ensuring that only
+one overlapping request can ultimately be approved.
+
+## 9. Owner-managed date blocking
+
+When the owner blocks a period for maintenance or another owner-managed reason:
+
+1. The car row is locked.
+2. The date period is validated.
+3. Availability records are created for every included date.
+4. Overlapping pending rental requests become `UNAVAILABLE`.
+
+Pending requests made unavailable by owner blocking are not automatically
+restored if the owner later unblocks those dates.
+
+Restoring old requests could surprise renters because their request may be
+reactivated long after the owner rejected its original availability assumption.
+The renter may submit a new request instead.
+
+A future conflict-preview endpoint may warn the owner before affected pending
+requests are closed.
+
+## 10. Soft deletion
+
+Deleting a car listing is a soft deletion.
+
+The car row remains in the database and receives a `deletedAt` timestamp.
+
+After deletion:
+
+- The listing is excluded from public car retrieval.
+- The listing is excluded from search.
+- The listing is excluded from the owner's active listings.
+- New rental requests are rejected.
+- Existing pending requests become `UNAVAILABLE`.
+- Approved and ongoing rentals remain intact.
+- Historical rentals and reviews remain stored.
+
+A deleted listing cannot be restored.
+
+If the vehicle should be listed again, a new car listing must be created.
+
+The retained row exists for historical and referential integrity, not as a
+hidden restorable listing.
+
+## 11. Reviews
+
+Reviews may be created only after the rental reaches `COMPLETED`.
+
+### 11.1 Car review
+
+The renter may create one car review for each completed rental.
+
+If the same renter rents the same car again under a new rental, the new
+completed rental may receive its own review.
+
+The car owner cannot review their own car through the rental review flow.
+
+### 11.2 Renter review
+
+The car owner may create one renter review for each completed rental.
+
+The review evaluates the renter involved in that rental.
+
+### 11.3 Review content
+
+Both review directions currently support:
+
+- Required overall rating from 1 to 5
+- Optional written comment
+
+Blind publication and rating categories are intentionally postponed.
+
+### 11.4 Deleted listings
+
+Reviews belonging to a deleted listing remain stored and continue contributing
+to the owner's historical reputation.
+
+The deleted car's review collection is not intended to remain publicly
+browsable as an active listing resource.
+
+## 12. Reputation visibility
+
+Owner/listing reputation may be public because customers use it when evaluating
+a car listing.
+
+Renter reputation is not intended to be anonymous public data.
+
+The API must eventually separate:
+
+- Public owner reputation
+- Restricted renter reputation
+
+Restricted renter reputation should be visible only to:
+
+- The renter themselves
+- An administrator
+- A car owner with a legitimate rental relationship to that renter
+
+The current combined public-profile response requires API cleanup before this
+policy is fully enforced.
+
+## 13. Locking decisions
+
+Driftify uses database pessimistic locks only around operations where a decision
+and its following writes must behave as one serialized action.
+
+### 13.1 Car lock
+
+The active car row is locked when operations compete over car-level invariants,
+including:
+
+- Rental creation versus car deletion
+- Rental approval and date reservation
+- Owner-managed availability changes
+- Image primary-state changes
+- Image-count-sensitive uploads
+
+The lock remains held until the surrounding transaction commits or rolls back.
+
+### 13.2 Rental lock
+
+The rental row is locked during status updates.
+
+This prevents two requests from both validating the same old status and applying
+conflicting transitions.
+
+Example:
+
+```text
+Request A reads APPROVED and attempts PICKED_UP.
+Request B reads APPROVED and attempts CANCELLED.
+```
+
+Without serialization, both could validate against `APPROVED`. With the lock,
+one transition completes first and the second re-evaluates the resulting state.
+
+### 13.3 Lock scope
+
+A lock is not added to every read.
+
+Ordinary display queries remain read-only because unnecessary write locks:
+
+- Reduce concurrency
+- Increase waiting
+- Increase deadlock risk
+- Do not improve a simple snapshot response
+
+Locks are used when stale reads would allow competing writes to violate a
+business invariant.
+
+### 13.4 Lock ordering
+
+When an operation requires multiple locked resources, code should acquire locks
+in a consistent order.
+
+The preferred order is:
+
+```text
+Car -> Rental -> dependent rows
+```
+
+New workflows must avoid acquiring the same resource types in an inconsistent
+reverse order.
+
+## 14. Historical data retention
+
+Completed rentals and their reviews are historical records.
+
+They must not be physically deleted merely because:
+
+- A car listing is deleted
+- A user changes profile information
+- The active marketplace listing no longer exists
+
+Future database migrations must define foreign-key behavior that preserves:
+
+- Rental history
+- Review history
+- Reputation inputs
+- Payment history
+- Status audit history
+
+User account deletion, anonymization and legal retention rules require a
+separate policy.
+
+## 15. Deferred decisions
+
+The following are intentionally not part of the current business model:
+
+- Payment capture and refunds
+- No-show handling
+- Exact pickup time and grace periods
+- Rental status-history entity
+- Transition actor and reason
+- Email and phone verification
+- Refresh-token rotation
+- Cloudinary image storage
+- Partial availability conflict preview
+- Blind review publication
+- Review categories
+- Car restoration
+
+These items must not be inferred from the current status or availability model.
+They require explicit design decisions before implementation.

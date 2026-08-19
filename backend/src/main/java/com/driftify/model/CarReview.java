@@ -12,8 +12,8 @@ import java.time.LocalDateTime;
 @Table(
         name = "car_reviews",
         uniqueConstraints = @UniqueConstraint(
-                name = "uq_review_rental_reviewer",
-                columnNames = {"rental_id", "reviewer_id"}
+                name = "uq_car_review_rental",
+                columnNames = "rental_id"
         )
 )
 @Getter

@@ -75,14 +75,25 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
-    public ResponseEntity<ExceptionResponse> handleDataIntegrityViolation() {
-        return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(ExceptionResponse.builder()
-                        .businessErrorCode(ErrorCodes.DATE_UNAVAILABLE.getCode())
-                        .businessErrorDescription(ErrorCodes.DATE_UNAVAILABLE.getDescription())
-                        .error("One or more requested dates are already booked for this car")
-                        .build()
-                );
+    public ResponseEntity<ExceptionResponse> handleDataIntegrityViolation(DataIntegrityViolationException ex) {
+        Optional<String> constraintName = findDatabaseConstraintName(ex);
+
+        if (constraintName.isPresent()) {
+            return switch (constraintName.get()) {
+                case "uq_car_unavailable_date" ->
+                        handleDateUnavailable(new DateUnavailableException("One or more requested dates are already booked for this car."));
+
+                case "uq_car_review_rental" ->
+                        handleDuplicateResource(new DuplicateResourceException("You have already reviewed this car rental."));
+
+                case "uq_renter_review_rental" ->
+                        handleDuplicateResource(new DuplicateResourceException("The renter has already been reviewed for this rental."));
+
+                default -> buildGenericDataConflictResponse();
+            };
+        }
+
+        return buildGenericDataConflictResponse();
     }
 
     @ExceptionHandler(InvalidPriceRangeException.class)
@@ -382,8 +393,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(PhoneNumberAlreadyExistsException.class)
-    public ResponseEntity<ExceptionResponse>
-    handlePhoneNumberAlreadyExistsException(PhoneNumberAlreadyExistsException exception) {
+    public ResponseEntity<ExceptionResponse> handlePhoneNumberAlreadyExistsException(PhoneNumberAlreadyExistsException exception) {
         return ResponseEntity.status(ErrorCodes.PHONE_NUMBER_ALREADY_EXISTS.getHttpStatus())
                 .body(ExceptionResponse.builder()
                         .businessErrorCode(ErrorCodes.PHONE_NUMBER_ALREADY_EXISTS.getCode())
@@ -489,6 +499,21 @@ public class GlobalExceptionHandler {
                                 .businessErrorDescription(errorCode.getDescription())
                                 .error(errorCode.getDescription())
                                 .build()
+                );
+    }
+
+    private Optional<String> findDatabaseConstraintName(DataIntegrityViolationException exception) {
+        return findCause(exception, org.hibernate.exception.ConstraintViolationException.class)
+                .map(org.hibernate.exception.ConstraintViolationException::getConstraintName);
+    }
+
+    private ResponseEntity<ExceptionResponse> buildGenericDataConflictResponse() {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ExceptionResponse.builder()
+                        .businessErrorCode(ErrorCodes.DUPLICATE_RESOURCE.getCode())
+                        .businessErrorDescription(ErrorCodes.DUPLICATE_RESOURCE.getDescription())
+                        .error("The request conflicts with existing data.")
+                        .build()
                 );
     }
 

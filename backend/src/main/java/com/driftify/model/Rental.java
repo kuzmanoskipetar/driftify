@@ -3,6 +3,7 @@ package com.driftify.model;
 import com.driftify.model.enumeration.PaymentStatus;
 import com.driftify.model.enumeration.RentalStatus;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -42,13 +43,23 @@ public class Rental {
     @Enumerated(EnumType.STRING)
     private RentalStatus status = RentalStatus.PENDING;
 
+    @DecimalMin(
+            value = "0.0",
+            inclusive = false,
+            message = "Daily rate must be greater than zero"
+    )
     @Column(nullable = false)
     private BigDecimal dailyRate;
 
-    @Min(1)
+    @Min(value = 1, message = "Total rental days must be at least 1")
     @Column(nullable = false)
     private Long totalDays;
 
+    @DecimalMin(
+            value = "0.0",
+            inclusive = false,
+            message = "Total price must be greater than zero"
+    )
     @Column(nullable = false)
     private BigDecimal totalPrice;
 

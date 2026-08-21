@@ -89,6 +89,15 @@ public class GlobalExceptionHandler {
                 case "uq_renter_review_rental" ->
                         handleDuplicateResource(new DuplicateResourceException("The renter has already been reviewed for this rental."));
 
+                case "uq_users_username" ->
+                        handleUsernameAlreadyExistsException(new UsernameAlreadyExistsException("Username is already taken."));
+
+                case "uq_users_email" ->
+                        handleEmailAlreadyExistsException(new EmailAlreadyExistsException("Email is already in use."));
+
+                case "uq_users_phone_number" ->
+                        handlePhoneNumberAlreadyExistsException(new PhoneNumberAlreadyExistsException("Phone number is already in use."));
+
                 default -> buildGenericDataConflictResponse();
             };
         }

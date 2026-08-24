@@ -76,8 +76,22 @@ public class User implements UserDetails {
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(
             name = "user_roles",
-            joinColumns = @JoinColumn(name = "user_id"),
-            inverseJoinColumns = @JoinColumn(name = "role_id")
+            joinColumns = @JoinColumn(
+                    name = "user_id",
+                    foreignKey = @ForeignKey(
+                            name = "fk_user_roles_user"
+                    )
+            ),
+            inverseJoinColumns = @JoinColumn(
+                    name = "role_id",
+                    foreignKey = @ForeignKey(
+                            name = "fk_user_roles_role"
+                    )
+            ),
+            uniqueConstraints = @UniqueConstraint(
+                    name = "uq_user_roles_user_role",
+                    columnNames = {"user_id", "role_id"}
+            )
     )
     private List<Role> roles;
 

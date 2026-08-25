@@ -1,16 +1,6 @@
 package com.driftify.model;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.OneToOne;
-import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
+import jakarta.persistence.*;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import lombok.AllArgsConstructor;
@@ -45,12 +35,17 @@ public class RenterReview {
     @JoinColumn(
             name = "rental_id",
             nullable = false,
-            unique = true
+            unique = true,
+            foreignKey = @ForeignKey(name = "fk_renter_reviews_rental")
     )
     private Rental rental;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "reviewer_id", nullable = false)
+    @JoinColumn(
+            name = "reviewer_id",
+            nullable = false,
+            foreignKey = @ForeignKey(name = "fk_renter_reviews_reviewer")
+    )
     private User reviewer;
 
     @Min(1)

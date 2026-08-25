@@ -28,11 +28,19 @@ public class CarReview {
     private Long id;
 
     @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "rental_id", nullable = false)
+    @JoinColumn(
+            name = "rental_id",
+            nullable = false,
+            foreignKey = @ForeignKey(name = "fk_car_reviews_rental")
+    )
     private Rental rental;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "reviewer_id", nullable = false)
+    @JoinColumn(
+            name = "reviewer_id",
+            nullable = false,
+            foreignKey = @ForeignKey(name = "fk_car_reviews_reviewer")
+    )
     private User reviewer;
 
     @Min(1)

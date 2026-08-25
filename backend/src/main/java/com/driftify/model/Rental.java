@@ -25,11 +25,19 @@ public class Rental {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "car_id", nullable = false)
+    @JoinColumn(
+            name = "car_id",
+            nullable = false,
+            foreignKey = @ForeignKey(name = "fk_rentals_car")
+    )
     private Car car;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "renter_id", nullable = false)
+    @JoinColumn(
+            name = "renter_id",
+            nullable = false,
+            foreignKey = @ForeignKey(name = "fk_rentals_renter")
+    )
     private User renter;
 
     @Column(nullable = false)

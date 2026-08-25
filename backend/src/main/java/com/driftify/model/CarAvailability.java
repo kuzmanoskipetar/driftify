@@ -28,7 +28,11 @@ public class CarAvailability {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "car_id", nullable = false)
+    @JoinColumn(
+            name = "car_id",
+            nullable = false,
+            foreignKey = @ForeignKey(name = "fk_car_availability_car")
+    )
     private Car car;
 
     @Column(nullable = false)

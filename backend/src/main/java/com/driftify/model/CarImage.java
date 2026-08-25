@@ -19,7 +19,11 @@ public class CarImage {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "car_id", nullable = false)
+    @JoinColumn(
+            name = "car_id",
+            nullable = false,
+            foreignKey = @ForeignKey(name = "fk_car_images_car")
+    )
     private Car car;
 
     @Lob

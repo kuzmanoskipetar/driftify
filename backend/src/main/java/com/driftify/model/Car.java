@@ -6,6 +6,7 @@ import com.driftify.model.enumeration.Transmission;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.hypersistence.utils.hibernate.type.json.JsonType;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.*;
 import lombok.*;
 import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.CreationTimestamp;
@@ -44,15 +45,21 @@ public class Car {
     @Column(nullable = false)
     private String category;
 
+    @Min(value = 0, message = "Mileage cannot be negative")
     @Column(nullable = false)
     private Integer mileage;
 
+    @Min(value = 1, message = "Seating capacity must be at least 1")
+    @Max(value = 10, message = "Seating capacity cannot exceed 10")
     @Column(nullable = false)
     private Integer seatingCapacity;
 
+    @PastOrPresent(message = "First registration date cannot be in the future")
     @Column(nullable = false)
     private LocalDate firstRegistration;
 
+    @Min(value = 2, message = "Number of doors must be at least 2")
+    @Max(value = 5, message = "Number of doors cannot exceed 5")
     @Column(nullable = false)
     private Integer numberOfDoors;
 
@@ -64,9 +71,11 @@ public class Car {
     @Column(nullable = false)
     private Transmission transmission;
 
+    @DecimalMin(value = "0.0", message = "Fuel consumption cannot be negative")
     @Column(nullable = false)
     private double fuelConsumption;
 
+    @DecimalMin(value = "0.0", inclusive = false, message = "Daily rate must be greater than zero")
     @Column(nullable = false)
     private BigDecimal dailyRate;
 
@@ -99,10 +108,13 @@ public class Car {
     private List<CarImage> images = new ArrayList<>();
 
     @Builder.Default
+    @DecimalMin(value = "0.0", message = "Average rating cannot be negative")
+    @DecimalMax(value = "5.0", message = "Average rating cannot exceed 5")
     @Column(nullable = false)
     private Double averageRating = 0.0;
 
     @Builder.Default
+    @Min(value = 0, message = "Review count cannot be negative")
     @Column(nullable = false)
     private Long reviewCount = 0L;
 

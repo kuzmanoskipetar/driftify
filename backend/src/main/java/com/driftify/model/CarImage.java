@@ -1,6 +1,8 @@
 package com.driftify.model;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Positive;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 
@@ -30,9 +32,11 @@ public class CarImage {
     @Column(nullable = false)
     private byte[] data;
 
+    @NotBlank(message = "Image content type cannot be blank")
     @Column(nullable = false)
     private String contentType;
 
+    @Positive(message = "Image size must be greater than zero")
     @Column(nullable = false)
     private Long size;
 

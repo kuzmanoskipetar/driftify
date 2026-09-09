@@ -8,7 +8,13 @@ import lombok.*;
 import java.util.List;
 
 @Entity
-@Table(name = "roles")
+@Table(
+        name = "roles",
+        uniqueConstraints = @UniqueConstraint(
+                name = "uq_roles_name",
+                columnNames = "name"
+        )
+)
 @AllArgsConstructor
 @NoArgsConstructor
 @Getter
@@ -20,7 +26,7 @@ public class Role {
     private Long id;
 
     @Enumerated(EnumType.STRING)
-    @Column(unique = true, nullable = false)
+    @Column(nullable = false)
     private RoleName name;
 
     @ManyToMany(mappedBy = "roles")

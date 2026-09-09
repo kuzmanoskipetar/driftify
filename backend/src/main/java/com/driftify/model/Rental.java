@@ -91,10 +91,4 @@ public class Rental {
 
     @Column(name = "completed_at")
     private LocalDateTime completedAt;
-
-    @OneToOne(mappedBy = "rental", cascade = CascadeType.ALL)
-    private CarReview carReview;
-
-    @OneToOne(mappedBy = "rental", cascade = CascadeType.ALL)
-    private RenterReview renterReview;
 }

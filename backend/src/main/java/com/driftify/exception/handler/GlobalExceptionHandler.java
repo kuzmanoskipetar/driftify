@@ -83,6 +83,9 @@ public class GlobalExceptionHandler {
                 case "uq_car_unavailable_date" ->
                         handleDateUnavailable(new DateUnavailableException("One or more requested dates are already booked for this car."));
 
+                case "uq_car_images_one_primary_per_car" ->
+                        handleDuplicateResource(new DuplicateResourceException("This car already has a primary image."));
+
                 case "uq_car_review_rental" ->
                         handleDuplicateResource(new DuplicateResourceException("You have already reviewed this car rental."));
 

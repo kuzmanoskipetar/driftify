@@ -1,6 +1,7 @@
 package com.driftify.service.imple;
 
 import com.driftify.exception.*;
+import com.driftify.model.Car;
 import com.driftify.model.CarReview;
 import com.driftify.model.Rental;
 import com.driftify.model.User;
@@ -44,9 +45,11 @@ public class CarReviewServiceImpl implements CarReviewService {
 
         validateReviewEligibility(rental, userId);
 
+        Car carForRatingUpdate = findCarForRatingUpdateOrThrow(rental.getCar().getId());
+
         CarReview savedCarReview = carReviewRepository.saveAndFlush(buildReview(reviewer, rental, carReviewRequestDTO));
 
-        updateCarAverageRating(rental.getCar().getId());
+        updateCarRatingStatistics(carForRatingUpdate);
 
         return modelMapper.map(savedCarReview, CarReviewResponseDTO.class);
     }
@@ -93,15 +96,18 @@ public class CarReviewServiceImpl implements CarReviewService {
                 .orElseThrow(() -> new ResourceNotFoundException("Car review not found for this rental"));
     }
 
-    private void updateCarAverageRating(Long carId) {
-        RatingStats stats = calculateRatingStats(carId);
+    private Car findCarForRatingUpdateOrThrow(Long carId) {
+        return carRepository.findByIdForRatingUpdate(carId)
+                .orElseThrow(() -> new CarNotFoundException("Car not found"));
+    }
 
-        double averageRating = roundToSingleDecimal(
-                Optional.ofNullable(stats.getAverageRating()).orElse(0.0)
-        );
-        long reviewCount = stats.getReviewCount();
+    private void updateCarRatingStatistics(Car car) {
+        RatingStats ratingStats = calculateRatingStats(car.getId());
 
-        carRepository.updateRatingStats(carId, averageRating, reviewCount);
+        double averageRating = roundToSingleDecimal(Optional.ofNullable(ratingStats.getAverageRating()).orElse(0.0));
+
+        car.setAverageRating(averageRating);
+        car.setReviewCount(ratingStats.getReviewCount());
     }
 
     private RatingStats calculateRatingStats(Long carId) {

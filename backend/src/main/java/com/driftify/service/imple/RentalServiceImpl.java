@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
@@ -35,6 +36,7 @@ public class RentalServiceImpl implements RentalService {
     private final CarAvailabilityValidationService validationService;
     private final CarAvailabilityService availabilityService;
     private final ModelMapper modelMapper;
+    private final Clock clock;
 
     private static final Map<RentalStatus, Set<RentalStatus>> VALID_TRANSITIONS = Map.of(
             RentalStatus.PENDING, Set.of(
@@ -169,13 +171,13 @@ public class RentalServiceImpl implements RentalService {
 
         LocalDate firstNonCancellableDate = rental.getStartDate().minusDays(1);
 
-        if (!LocalDate.now().isBefore(firstNonCancellableDate)) {
+        if (!LocalDate.now(clock).isBefore(firstNonCancellableDate)) {
             throw new InvalidOperationException("Approved rentals cannot be cancelled on the day before pickup or later");
         }
     }
 
     private void validateTransitionTiming(Rental rental, RentalStatus newStatus) {
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(clock);
 
         if (newStatus == RentalStatus.APPROVED) {
             validateApprovalDate(rental, today);
@@ -218,7 +220,7 @@ public class RentalServiceImpl implements RentalService {
     }
 
     private Rental applyStatusUpdate(Rental rental, RentalStatus newStatus) {
-        LocalDateTime transitionTime = LocalDateTime.now();
+        LocalDateTime transitionTime = LocalDateTime.now(clock);
 
         rental.setStatus(newStatus);
         rental.setStatusUpdatedAt(transitionTime);

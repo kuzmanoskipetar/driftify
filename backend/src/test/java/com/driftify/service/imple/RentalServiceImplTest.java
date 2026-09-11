@@ -1,13 +1,14 @@
 package com.driftify.service.imple;
 
-import com.driftify.exception.InvalidOperationException;
-import com.driftify.exception.InvalidStatusUpdateException;
-import com.driftify.exception.UnauthorizedRentalAccessException;
+import com.driftify.exception.*;
 import com.driftify.model.Car;
 import com.driftify.model.Rental;
 import com.driftify.model.User;
+import com.driftify.model.dto.RentalRequestDTO;
+import com.driftify.model.dto.RentalResponseDTO;
 import com.driftify.model.dto.RentalStatusResponseDTO;
 import com.driftify.model.dto.RentalStatusUpdateDTO;
+import com.driftify.model.enumeration.PaymentStatus;
 import com.driftify.model.enumeration.RentalStatus;
 import com.driftify.repository.RentalRepository;
 import com.driftify.service.CarAvailabilityService;
@@ -18,13 +19,18 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.modelmapper.ModelMapper;
 
+import java.math.BigDecimal;
 import java.time.*;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -488,6 +494,244 @@ class RentalServiceImplTest {
 
         verify(rentalRepository, never()).save(any(Rental.class));
         verifyNoInteractions(availabilityService);
+    }
+
+    @Test
+    void shouldCreateRentalWithCalculatedDaysAndPriceSnapshot() {
+        User owner = User.builder()
+                .id(OWNER_ID)
+                .build();
+
+        User renter = User.builder()
+                .id(RENTER_ID)
+                .build();
+
+        Car car = createCar(owner, "50.00");
+
+        RentalRequestDTO request = rentalRequest(
+                FIXED_DATE.plusDays(2),
+                FIXED_DATE.plusDays(5)
+        );
+
+        RentalResponseDTO expectedResponse =
+                RentalResponseDTO.builder()
+                        .id(RENTAL_ID)
+                        .build();
+
+        prepareRentalParticipants(car, renter);
+
+        when(availabilityValidationService.isCarAvailable(
+                CAR_ID,
+                request.getStartDate(),
+                request.getEndDate()
+        )).thenReturn(true);
+
+        prepareSuccessfulRentalPersistence(expectedResponse);
+
+        RentalResponseDTO actualResponse = rentalService.createRental(RENTER_ID, request);
+
+        ArgumentCaptor<Rental> rentalCaptor = ArgumentCaptor.forClass(Rental.class);
+
+        verify(rentalRepository).saveAndFlush(rentalCaptor.capture());
+
+        Rental savedRental = rentalCaptor.getValue();
+
+        assertSame(expectedResponse, actualResponse);
+        assertSame(car, savedRental.getCar());
+        assertSame(renter, savedRental.getRenter());
+        assertEquals(request.getStartDate(), savedRental.getStartDate());
+        assertEquals(request.getEndDate(), savedRental.getEndDate());
+        assertEquals(new BigDecimal("50.00"), savedRental.getDailyRate());
+        assertEquals(3L, savedRental.getTotalDays());
+        assertEquals(new BigDecimal("150.00"), savedRental.getTotalPrice());
+        assertEquals(RentalStatus.PENDING, savedRental.getStatus());
+        assertEquals(PaymentStatus.PENDING, savedRental.getPaymentStatus());
+
+        verify(availabilityValidationService).isCarAvailable(
+                CAR_ID,
+                request.getStartDate(),
+                request.getEndDate()
+        );
+
+        verify(modelMapper).map(savedRental, RentalResponseDTO.class);
+    }
+
+    @Test
+    void shouldTreatAdjacentDatesAsOneRentalDay() {
+        User owner = User.builder()
+                .id(OWNER_ID)
+                .build();
+
+        User renter = User.builder()
+                .id(RENTER_ID)
+                .build();
+
+        Car car = createCar(owner, "80.00");
+
+        RentalRequestDTO request = rentalRequest(
+                FIXED_DATE.plusDays(2),
+                FIXED_DATE.plusDays(3)
+        );
+
+        prepareRentalParticipants(car, renter);
+
+        when(availabilityValidationService.isCarAvailable(
+                CAR_ID,
+                request.getStartDate(),
+                request.getEndDate()
+        )).thenReturn(true);
+
+        prepareSuccessfulRentalPersistence(RentalResponseDTO.builder().build());
+
+        rentalService.createRental(RENTER_ID, request);
+
+        ArgumentCaptor<Rental> rentalCaptor = ArgumentCaptor.forClass(Rental.class);
+
+        verify(rentalRepository).saveAndFlush(rentalCaptor.capture());
+
+        Rental savedRental = rentalCaptor.getValue();
+
+        assertEquals(1L, savedRental.getTotalDays());
+        assertEquals(new BigDecimal("80.00"), savedRental.getTotalPrice());
+    }
+
+    @Test
+    void shouldRejectRentalWhenRenterOwnsCar() {
+        User renterAndOwner = User.builder()
+                .id(RENTER_ID)
+                .build();
+
+        Car car = createCar(renterAndOwner, "50.00");
+
+        RentalRequestDTO request = rentalRequest(
+                FIXED_DATE.plusDays(2),
+                FIXED_DATE.plusDays(5)
+        );
+
+        prepareRentalParticipants(car, renterAndOwner);
+
+        SelfRentalNotAllowedException exception = assertThrows(
+                SelfRentalNotAllowedException.class,
+                () -> rentalService.createRental(RENTER_ID, request)
+        );
+
+        assertEquals("You cannot rent your own car", exception.getMessage());
+
+        verifyNoInteractions(availabilityValidationService);
+        verify(rentalRepository, never()).saveAndFlush(any(Rental.class));
+        verifyNoInteractions(modelMapper);
+    }
+
+    @ParameterizedTest
+    @MethodSource("invalidRentalDateRanges")
+    void shouldRejectRentalWhenDateRangeIsInvalid(LocalDate startDate, LocalDate endDate) {
+        User owner = User.builder()
+                .id(OWNER_ID)
+                .build();
+
+        User renter = User.builder()
+                .id(RENTER_ID)
+                .build();
+
+        Car car = createCar(owner, "50.00");
+
+        RentalRequestDTO request = rentalRequest(startDate, endDate);
+
+        prepareRentalParticipants(car, renter);
+
+        InvalidRentalPeriodException exception = assertThrows(
+                InvalidRentalPeriodException.class,
+                () -> rentalService.createRental(RENTER_ID, request)
+        );
+
+        assertEquals("End date must be after start date", exception.getMessage());
+
+        verifyNoInteractions(availabilityValidationService);
+        verify(rentalRepository, never()).saveAndFlush(any(Rental.class));
+        verifyNoInteractions(modelMapper);
+    }
+
+    @Test
+    void shouldRejectRentalWhenCarIsUnavailable() {
+        User owner = User.builder()
+                .id(OWNER_ID)
+                .build();
+
+        User renter = User.builder()
+                .id(RENTER_ID)
+                .build();
+
+        Car car = createCar(owner, "50.00");
+
+        RentalRequestDTO request = rentalRequest(
+                FIXED_DATE.plusDays(2),
+                FIXED_DATE.plusDays(5)
+        );
+
+        prepareRentalParticipants(car, renter);
+
+        when(availabilityValidationService.isCarAvailable(
+                CAR_ID,
+                request.getStartDate(),
+                request.getEndDate()
+        )).thenReturn(false);
+
+        DateUnavailableException exception = assertThrows(
+                DateUnavailableException.class,
+                () -> rentalService.createRental(RENTER_ID, request)
+        );
+
+        assertEquals("Car is not available for the requested period", exception.getMessage());
+
+        verify(rentalRepository, never()).saveAndFlush(any(Rental.class));
+        verifyNoInteractions(modelMapper);
+    }
+
+    private static Stream<Arguments> invalidRentalDateRanges() {
+        return Stream.of(
+                Arguments.of(
+                        FIXED_DATE.plusDays(2),
+                        FIXED_DATE.plusDays(2)
+                ),
+                Arguments.of(
+                        FIXED_DATE.plusDays(3),
+                        FIXED_DATE.plusDays(2)
+                )
+        );
+    }
+
+    private Car createCar(User owner, String dailyRate) {
+        return Car.builder()
+                .id(CAR_ID)
+                .owner(owner)
+                .dailyRate(new BigDecimal(dailyRate))
+                .build();
+    }
+
+    private RentalRequestDTO rentalRequest(LocalDate startDate, LocalDate endDate) {
+        return RentalRequestDTO.builder()
+                .carId(CAR_ID)
+                .startDate(startDate)
+                .endDate(endDate)
+                .build();
+    }
+
+    private void prepareRentalParticipants(Car car, User renter) {
+        when(carValidationService.getActiveCarForUpdateOrThrow(CAR_ID))
+                .thenReturn(car);
+
+        when(userValidationService.getUserOrThrow(RENTER_ID))
+                .thenReturn(renter);
+    }
+
+    private void prepareSuccessfulRentalPersistence(RentalResponseDTO expectedResponse) {
+        when(rentalRepository.saveAndFlush(any(Rental.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        when(modelMapper.map(
+                any(Rental.class),
+                eq(RentalResponseDTO.class)
+        )).thenReturn(expectedResponse);
     }
 
     private Rental createRental(

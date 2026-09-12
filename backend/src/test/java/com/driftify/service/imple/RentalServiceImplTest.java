@@ -343,6 +343,91 @@ class RentalServiceImplTest {
     }
 
     @Test
+    void shouldAllowOwnerToCancelApprovedRentalAndReleaseDates() {
+        LocalDate startDate = FIXED_DATE.plusDays(2);
+        LocalDate endDate = FIXED_DATE.plusDays(5);
+
+        Rental rental = createRental(
+                RentalStatus.APPROVED,
+                startDate,
+                endDate
+        );
+
+        prepareSuccessfulStatusUpdate(rental);
+
+        RentalStatusResponseDTO response = rentalService.updateRentalStatus(
+                RENTAL_ID,
+                OWNER_ID,
+                statusUpdateTo(RentalStatus.CANCELLED)
+        );
+
+        assertAll(
+                () -> assertEquals(RentalStatus.CANCELLED, rental.getStatus()),
+                () -> assertEquals(FIXED_DATE_TIME, rental.getStatusUpdatedAt()),
+                () -> assertEquals(RentalStatus.APPROVED, response.getOldStatus()),
+                () -> assertEquals(RentalStatus.CANCELLED, response.getNewStatus())
+        );
+
+        verify(availabilityService).unblockCarDatesInternal(CAR_ID, startDate, endDate);
+    }
+
+    @Test
+    void shouldAllowOwnerToRejectPendingRentalWithoutChangingAvailability() {
+        Rental rental = createRental(
+                RentalStatus.PENDING,
+                FIXED_DATE.plusDays(2),
+                FIXED_DATE.plusDays(5)
+        );
+
+        prepareSuccessfulStatusUpdate(rental);
+
+        RentalStatusResponseDTO response = rentalService.updateRentalStatus(
+                RENTAL_ID,
+                OWNER_ID,
+                statusUpdateTo(RentalStatus.REJECTED)
+        );
+
+        assertAll(
+                () -> assertEquals(RentalStatus.REJECTED, rental.getStatus()),
+                () -> assertEquals(FIXED_DATE_TIME, rental.getStatusUpdatedAt()),
+                () -> assertEquals(RentalStatus.PENDING, response.getOldStatus()),
+                () -> assertEquals(RentalStatus.REJECTED, response.getNewStatus())
+        );
+
+        verifyNoInteractions(availabilityService);
+
+        verify(rentalRepository, never())
+                .markOverlappingPendingRentalsAsUnavailable(
+                        anyLong(),
+                        anyLong(),
+                        any(LocalDate.class),
+                        any(LocalDate.class),
+                        any(RentalStatus.class),
+                        any(RentalStatus.class),
+                        any(LocalDateTime.class)
+                );
+    }
+
+    @Test
+    void shouldRejectStatusUpdateWhenRentalDoesNotExist() {
+        when(rentalRepository.findByIdForStatusUpdate(RENTAL_ID))
+                .thenReturn(Optional.empty());
+
+        RentalNotFoundException exception = assertThrows(
+                RentalNotFoundException.class,
+                () -> rentalService.updateRentalStatus(RENTAL_ID, OWNER_ID, statusUpdateTo(RentalStatus.APPROVED))
+        );
+
+        assertEquals("Rental not found", exception.getMessage());
+
+        verify(userValidationService).verifyUserExists(OWNER_ID);
+        verify(rentalRepository).findByIdForStatusUpdate(RENTAL_ID);
+        verifyNoMoreInteractions(rentalRepository);
+
+        verifyNoInteractions(availabilityService, modelMapper);
+    }
+
+    @Test
     void shouldAllowOwnerToApprovePendingRentalAndReserveDates() {
         Rental rental = createRental(
                 RentalStatus.PENDING,

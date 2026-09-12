@@ -68,10 +68,10 @@ public class RentalServiceImpl implements RentalService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<RentalResponseDTO> getUserRentals(Long ownerId) {
-        userValidationService.verifyUserExists(ownerId);
+    public List<RentalResponseDTO> getUserRentals(Long renterId) {
+        userValidationService.verifyUserExists(renterId);
 
-        return rentalRepository.findByRenterId(ownerId)
+        return rentalRepository.findByRenterId(renterId)
                 .stream()
                 .map(rental -> modelMapper.map(rental, RentalResponseDTO.class))
                 .toList();

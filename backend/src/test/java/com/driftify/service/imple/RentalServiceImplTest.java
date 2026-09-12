@@ -154,6 +154,100 @@ class RentalServiceImplTest {
     }
 
     @Test
+    void shouldAllowApprovalOnPickupDate() {
+        Rental rental = createRental(
+                RentalStatus.PENDING,
+                FIXED_DATE,
+                FIXED_DATE.plusDays(3)
+        );
+
+        prepareSuccessfulStatusUpdate(rental);
+
+        RentalStatusResponseDTO response = rentalService.updateRentalStatus(
+                RENTAL_ID,
+                OWNER_ID,
+                statusUpdateTo(RentalStatus.APPROVED)
+        );
+
+        assertAll(
+                () -> assertEquals(RentalStatus.APPROVED, rental.getStatus()),
+                () -> assertEquals(FIXED_DATE_TIME, rental.getStatusUpdatedAt()),
+                () -> assertEquals(RentalStatus.PENDING, response.getOldStatus()),
+                () -> assertEquals(RentalStatus.APPROVED, response.getNewStatus())
+        );
+
+        verify(availabilityService).blockCarDatesForRental(
+                CAR_ID,
+                FIXED_DATE,
+                FIXED_DATE.plusDays(3)
+        );
+
+        verify(rentalRepository).markOverlappingPendingRentalsAsUnavailable(
+                CAR_ID,
+                RENTAL_ID,
+                FIXED_DATE,
+                FIXED_DATE.plusDays(3),
+                RentalStatus.PENDING,
+                RentalStatus.UNAVAILABLE,
+                FIXED_DATE_TIME
+        );
+    }
+
+    @Test
+    void shouldRejectApprovalAfterPickupDate() {
+        Rental rental = createRental(
+                RentalStatus.PENDING,
+                FIXED_DATE.minusDays(1),
+                FIXED_DATE.plusDays(2)
+        );
+
+        when(rentalRepository.findByIdForStatusUpdate(RENTAL_ID))
+                .thenReturn(Optional.of(rental));
+
+        InvalidOperationException exception = assertThrows(
+                InvalidOperationException.class,
+                () -> rentalService.updateRentalStatus(RENTAL_ID, OWNER_ID, statusUpdateTo(RentalStatus.APPROVED))
+        );
+
+        assertAll(
+                () -> assertEquals("The rental cannot be approved after the pickup date", exception.getMessage()),
+                () -> assertEquals(RentalStatus.PENDING, rental.getStatus()),
+                () -> assertNull(rental.getStatusUpdatedAt())
+        );
+
+        verify(rentalRepository, never()).save(any(Rental.class));
+        verifyNoInteractions(availabilityService, modelMapper);
+    }
+
+    @ParameterizedTest
+    @MethodSource("returnDatesAtOrBeforeCurrentDate")
+    void shouldRejectPickupOnOrAfterReturnDate(LocalDate returnDate) {
+        Rental rental = createRental(
+                RentalStatus.APPROVED,
+                returnDate.minusDays(2),
+                returnDate
+        );
+
+        when(rentalRepository.findByIdForStatusUpdate(RENTAL_ID))
+                .thenReturn(Optional.of(rental));
+
+        InvalidOperationException exception = assertThrows(
+                InvalidOperationException.class,
+                () -> rentalService.updateRentalStatus(RENTAL_ID, OWNER_ID, statusUpdateTo(RentalStatus.PICKED_UP))
+        );
+
+        assertAll(
+                () -> assertEquals("The rental cannot be marked as picked up on or after the return date", exception.getMessage()),
+                () -> assertEquals(RentalStatus.APPROVED, rental.getStatus()),
+                () -> assertNull(rental.getStatusUpdatedAt()),
+                () -> assertNull(rental.getPickedUpAt())
+        );
+
+        verify(rentalRepository, never()).save(any(Rental.class));
+        verifyNoInteractions(availabilityService, modelMapper);
+    }
+
+    @Test
     void shouldRejectPickupBeforeRentalStartDate() {
         Rental rental = createRental(
                 RentalStatus.APPROVED,
@@ -685,6 +779,13 @@ class RentalServiceImplTest {
 
         verify(rentalRepository, never()).saveAndFlush(any(Rental.class));
         verifyNoInteractions(modelMapper);
+    }
+
+    private static Stream<LocalDate> returnDatesAtOrBeforeCurrentDate() {
+        return Stream.of(
+                FIXED_DATE,
+                FIXED_DATE.minusDays(1)
+        );
     }
 
     private static Stream<Arguments> invalidRentalDateRanges() {

@@ -22,6 +22,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -29,6 +30,7 @@ import org.modelmapper.ModelMapper;
 
 import java.math.BigDecimal;
 import java.time.*;
+import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -863,6 +865,172 @@ class RentalServiceImplTest {
         assertEquals("Car is not available for the requested period", exception.getMessage());
 
         verify(rentalRepository, never()).saveAndFlush(any(Rental.class));
+        verifyNoInteractions(modelMapper);
+    }
+
+    @Test
+    void shouldReturnRentalsWhereUserIsRenter() {
+        Rental firstRental = createRental(
+                RentalStatus.COMPLETED,
+                FIXED_DATE.minusDays(10),
+                FIXED_DATE.minusDays(7)
+        );
+        firstRental.setId(101L);
+
+        Rental secondRental = createRental(
+                RentalStatus.APPROVED,
+                FIXED_DATE.plusDays(2),
+                FIXED_DATE.plusDays(5)
+        );
+        secondRental.setId(102L);
+
+        RentalResponseDTO firstResponse = RentalResponseDTO.builder()
+                .id(101L)
+                .build();
+
+        RentalResponseDTO secondResponse = RentalResponseDTO.builder()
+                .id(102L)
+                .build();
+
+        when(rentalRepository.findByRenterId(RENTER_ID))
+                .thenReturn(List.of(firstRental, secondRental));
+
+        when(modelMapper.map(firstRental, RentalResponseDTO.class))
+                .thenReturn(firstResponse);
+
+        when(modelMapper.map(secondRental, RentalResponseDTO.class))
+                .thenReturn(secondResponse);
+
+        List<RentalResponseDTO> responses = rentalService.getUserRentals(RENTER_ID);
+
+        assertAll(
+                () -> assertEquals(2, responses.size()),
+                () -> assertSame(firstResponse, responses.get(0)),
+                () -> assertSame(secondResponse, responses.get(1))
+        );
+
+        verify(userValidationService).verifyUserExists(RENTER_ID);
+        verify(rentalRepository).findByRenterId(RENTER_ID);
+        verify(modelMapper).map(firstRental, RentalResponseDTO.class);
+        verify(modelMapper).map(secondRental, RentalResponseDTO.class);
+    }
+
+    @Test
+    void shouldReturnRentalsForCarsOwnedByUser() {
+        Rental firstRental = createRental(
+                RentalStatus.COMPLETED,
+                FIXED_DATE.minusDays(10),
+                FIXED_DATE.minusDays(7)
+        );
+        firstRental.setId(101L);
+
+        Rental secondRental = createRental(
+                RentalStatus.PENDING,
+                FIXED_DATE.plusDays(3),
+                FIXED_DATE.plusDays(6)
+        );
+        secondRental.setId(102L);
+
+        RentalResponseDTO firstResponse = RentalResponseDTO.builder()
+                .id(101L)
+                .build();
+
+        RentalResponseDTO secondResponse = RentalResponseDTO.builder()
+                .id(102L)
+                .build();
+
+        when(rentalRepository.findByCarOwnerId(OWNER_ID))
+                .thenReturn(List.of(firstRental, secondRental));
+
+        when(modelMapper.map(firstRental, RentalResponseDTO.class))
+                .thenReturn(firstResponse);
+
+        when(modelMapper.map(secondRental, RentalResponseDTO.class))
+                .thenReturn(secondResponse);
+
+        List<RentalResponseDTO> responses = rentalService.getOwnerRentals(OWNER_ID);
+
+        assertAll(
+                () -> assertEquals(2, responses.size()),
+                () -> assertSame(firstResponse, responses.get(0)),
+                () -> assertSame(secondResponse, responses.get(1))
+        );
+
+        verify(userValidationService).verifyUserExists(OWNER_ID);
+        verify(rentalRepository).findByCarOwnerId(OWNER_ID);
+        verify(modelMapper).map(firstRental, RentalResponseDTO.class);
+        verify(modelMapper).map(secondRental, RentalResponseDTO.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(longs = {1L, 2L})
+    void shouldAllowRentalParticipantToViewRental(long participantId) {
+        Rental rental = createRental(
+                RentalStatus.APPROVED,
+                FIXED_DATE.plusDays(2),
+                FIXED_DATE.plusDays(5)
+        );
+
+        RentalResponseDTO expectedResponse = RentalResponseDTO.builder()
+                .id(RENTAL_ID)
+                .build();
+
+        when(rentalRepository.findById(RENTAL_ID))
+                .thenReturn(Optional.of(rental));
+
+        when(modelMapper.map(rental, RentalResponseDTO.class))
+                .thenReturn(expectedResponse);
+
+        RentalResponseDTO response = rentalService.getRentalById(
+                participantId,
+                RENTAL_ID
+        );
+
+        assertSame(expectedResponse, response);
+
+        verify(userValidationService).verifyUserExists(participantId);
+        verify(rentalRepository).findById(RENTAL_ID);
+        verify(modelMapper).map(rental, RentalResponseDTO.class);
+    }
+
+    @Test
+    void shouldRejectRentalViewByUnrelatedUser() {
+        Rental rental = createRental(
+                RentalStatus.APPROVED,
+                FIXED_DATE.plusDays(2),
+                FIXED_DATE.plusDays(5)
+        );
+
+        when(rentalRepository.findById(RENTAL_ID))
+                .thenReturn(Optional.of(rental));
+
+        UnauthorizedRentalAccessException exception = assertThrows(
+                UnauthorizedRentalAccessException.class,
+                () -> rentalService.getRentalById(UNRELATED_USER_ID, RENTAL_ID)
+        );
+
+        assertEquals("You are not authorized to view this rental", exception.getMessage());
+
+        verify(userValidationService).verifyUserExists(UNRELATED_USER_ID);
+
+        verify(rentalRepository).findById(RENTAL_ID);
+        verifyNoInteractions(modelMapper);
+    }
+
+    @Test
+    void shouldRejectRentalViewWhenRentalDoesNotExist() {
+        when(rentalRepository.findById(RENTAL_ID))
+                .thenReturn(Optional.empty());
+
+        RentalNotFoundException exception = assertThrows(
+                RentalNotFoundException.class,
+                () -> rentalService.getRentalById(RENTER_ID, RENTAL_ID)
+        );
+
+        assertEquals("Rental not found", exception.getMessage());
+
+        verify(userValidationService).verifyUserExists(RENTER_ID);
+        verify(rentalRepository).findById(RENTAL_ID);
         verifyNoInteractions(modelMapper);
     }
 

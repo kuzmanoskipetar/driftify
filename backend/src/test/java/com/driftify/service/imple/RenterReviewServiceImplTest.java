@@ -22,7 +22,9 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.modelmapper.ModelMapper;
+import org.springframework.data.domain.*;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -179,6 +181,147 @@ class RenterReviewServiceImplTest {
         assertEquals("Rental not found", exception.getMessage());
 
         verifyNoInteractions(renterReviewRepository, modelMapper);
+    }
+
+    @Test
+    void shouldMapRenterReviewPageAndPreservePaginationMetadata() {
+        RenterReview firstReview = createReview(201L, 101L);
+        RenterReview secondReview = createReview(202L, 102L);
+
+        RenterReviewResponseDTO firstResponse = RenterReviewResponseDTO.builder()
+                .id(201L)
+                .build();
+
+        RenterReviewResponseDTO secondResponse = RenterReviewResponseDTO.builder()
+                .id(202L)
+                .build();
+
+        Page<RenterReview> repositoryPage = new PageImpl<>(
+                List.of(firstReview, secondReview),
+                PageRequest.of(1, 2),
+                5
+        );
+
+        when(renterReviewRepository.findByRentalRenterId(eq(RENTER_ID), any(Pageable.class)))
+                .thenReturn(repositoryPage);
+
+        when(modelMapper.map(firstReview, RenterReviewResponseDTO.class))
+                .thenReturn(firstResponse);
+
+        when(modelMapper.map(secondReview, RenterReviewResponseDTO.class))
+                .thenReturn(secondResponse);
+
+        Page<RenterReviewResponseDTO> responsePage = renterReviewService.getReviewsByRenterPaginated(RENTER_ID, 1, 2);
+
+        ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
+
+        verify(renterReviewRepository).findByRentalRenterId(eq(RENTER_ID), pageableCaptor.capture());
+
+        Pageable requestedPage = pageableCaptor.getValue();
+
+        assertAll(
+                () -> assertEquals(1, requestedPage.getPageNumber()),
+                () -> assertEquals(2, requestedPage.getPageSize()),
+                () -> assertEquals(Sort.by("createdAt").descending(), requestedPage.getSort()),
+                () -> assertEquals(1, responsePage.getNumber()),
+                () -> assertEquals(2, responsePage.getSize()),
+                () -> assertEquals(5L, responsePage.getTotalElements()),
+                () -> assertEquals(3, responsePage.getTotalPages()),
+                () -> assertEquals(2, responsePage.getNumberOfElements()),
+                () -> assertSame(firstResponse, responsePage.getContent().get(0)),
+                () -> assertSame(secondResponse, responsePage.getContent().get(1))
+        );
+
+        verify(userValidationService).verifyUserExists(RENTER_ID);
+    }
+
+    @Test
+    void shouldReturnReviewsAboutRequestedRenter() {
+        RenterReview review = createReview(201L, RENTAL_ID);
+
+        RenterReviewResponseDTO expectedResponse = RenterReviewResponseDTO.builder()
+                .id(201L)
+                .build();
+
+        when(renterReviewRepository.findByRentalRenterId(RENTER_ID))
+                .thenReturn(List.of(review));
+
+        when(modelMapper.map(review, RenterReviewResponseDTO.class))
+                .thenReturn(expectedResponse);
+
+        List<RenterReviewResponseDTO> responses = renterReviewService.getReviewsByRenter(RENTER_ID);
+
+        assertEquals(List.of(expectedResponse), responses);
+
+        verify(userValidationService).verifyUserExists(RENTER_ID);
+    }
+
+    @Test
+    void shouldReturnRenterReviewsWrittenByRequestedOwner() {
+        RenterReview review = createReview(201L, RENTAL_ID);
+
+        RenterReviewResponseDTO expectedResponse = RenterReviewResponseDTO.builder()
+                .id(201L)
+                .build();
+
+        when(renterReviewRepository.findByReviewerId(OWNER_ID))
+                .thenReturn(List.of(review));
+
+        when(modelMapper.map(review, RenterReviewResponseDTO.class))
+                .thenReturn(expectedResponse);
+
+        List<RenterReviewResponseDTO> responses = renterReviewService.getReviewsWrittenByOwner(OWNER_ID);
+
+        assertEquals(List.of(expectedResponse), responses);
+
+        verify(userValidationService).verifyUserExists(OWNER_ID);
+    }
+
+    @Test
+    void shouldReturnOwnerReviewForRequestedRental() {
+        RenterReview review = createReview(201L, RENTAL_ID);
+
+        RenterReviewResponseDTO expectedResponse = RenterReviewResponseDTO.builder()
+                .id(201L)
+                .build();
+
+        when(renterReviewRepository.findByRentalIdAndReviewerId(RENTAL_ID, OWNER_ID))
+                .thenReturn(Optional.of(review));
+
+        when(modelMapper.map(review, RenterReviewResponseDTO.class))
+                .thenReturn(expectedResponse);
+
+        RenterReviewResponseDTO response = renterReviewService.getOwnerReviewForRental(RENTAL_ID, OWNER_ID);
+
+        assertSame(expectedResponse, response);
+    }
+
+    @Test
+    void shouldRejectOwnerReviewLookupWhenRentalOwnerPairHasNoReview() {
+        when(renterReviewRepository.findByRentalIdAndReviewerId(RENTAL_ID, OWNER_ID))
+                .thenReturn(Optional.empty());
+
+        ResourceNotFoundException exception = assertThrows(
+                ResourceNotFoundException.class,
+                () -> renterReviewService.getOwnerReviewForRental(RENTAL_ID, OWNER_ID)
+        );
+
+        assertEquals("Renter review not found for this rental", exception.getMessage());
+
+        verifyNoInteractions(modelMapper);
+    }
+
+    private RenterReview createReview(Long reviewId, Long rentalId) {
+        Rental rental = createRental(RentalStatus.COMPLETED);
+        rental.setId(rentalId);
+
+        return RenterReview.builder()
+                .id(reviewId)
+                .rental(rental)
+                .reviewer(rental.getCar().getOwner())
+                .rating(5)
+                .comment("Responsible renter.")
+                .build();
     }
 
     private Rental createRental(RentalStatus status) {

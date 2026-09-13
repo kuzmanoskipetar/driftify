@@ -24,7 +24,9 @@ import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.modelmapper.ModelMapper;
+import org.springframework.data.domain.*;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -263,6 +265,149 @@ class CarReviewServiceImplTest {
                 carRepository,
                 modelMapper
         );
+    }
+
+    @Test
+    void shouldMapReviewPageAndPreservePaginationMetadata() {
+        CarReview firstReview = createReview(201L, 101L);
+        CarReview secondReview = createReview(202L, 102L);
+
+        CarReviewResponseDTO firstResponse = CarReviewResponseDTO.builder()
+                .id(201L)
+                .build();
+
+        CarReviewResponseDTO secondResponse = CarReviewResponseDTO.builder()
+                .id(202L)
+                .build();
+
+        Page<CarReview> repositoryPage = new PageImpl<>(
+                List.of(firstReview, secondReview),
+                PageRequest.of(1, 2),
+                5
+        );
+
+        when(carValidationService.getCarOrThrow(CAR_ID))
+                .thenReturn(firstReview.getRental().getCar());
+
+        when(carReviewRepository.findByRentalCarId(eq(CAR_ID), any(Pageable.class)))
+                .thenReturn(repositoryPage);
+
+        when(modelMapper.map(firstReview, CarReviewResponseDTO.class))
+                .thenReturn(firstResponse);
+
+        when(modelMapper.map(secondReview, CarReviewResponseDTO.class))
+                .thenReturn(secondResponse);
+
+        Page<CarReviewResponseDTO> responsePage = carReviewService.getReviewsByCarPaginated(CAR_ID, 1, 2);
+
+        ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
+
+        verify(carReviewRepository).findByRentalCarId(eq(CAR_ID), pageableCaptor.capture());
+
+        Pageable requestedPage = pageableCaptor.getValue();
+
+        assertAll(
+                () -> assertEquals(1, requestedPage.getPageNumber()),
+                () -> assertEquals(2, requestedPage.getPageSize()),
+                () -> assertEquals(Sort.by("createdAt").descending(), requestedPage.getSort()),
+                () -> assertEquals(1, responsePage.getNumber()),
+                () -> assertEquals(2, responsePage.getSize()),
+                () -> assertEquals(5L, responsePage.getTotalElements()),
+                () -> assertEquals(3, responsePage.getTotalPages()),
+                () -> assertEquals(2, responsePage.getNumberOfElements()),
+                () -> assertSame(firstResponse, responsePage.getContent().get(0)),
+                () -> assertSame(secondResponse, responsePage.getContent().get(1))
+        );
+    }
+
+    @Test
+    void shouldReturnReviewsForRequestedCar() {
+        CarReview review = createReview(201L, RENTAL_ID);
+
+        CarReviewResponseDTO expectedResponse = CarReviewResponseDTO.builder()
+                .id(201L)
+                .build();
+
+        when(carValidationService.getCarOrThrow(CAR_ID))
+                .thenReturn(review.getRental().getCar());
+
+        when(carReviewRepository.findByRentalCarId(CAR_ID))
+                .thenReturn(List.of(review));
+
+        when(modelMapper.map(review, CarReviewResponseDTO.class))
+                .thenReturn(expectedResponse);
+
+        List<CarReviewResponseDTO> responses = carReviewService.getReviewsByCar(CAR_ID);
+
+        assertEquals(List.of(expectedResponse), responses);
+    }
+
+    @Test
+    void shouldReturnReviewsWrittenByRequestedReviewer() {
+        CarReview review = createReview(201L, RENTAL_ID);
+
+        CarReviewResponseDTO expectedResponse = CarReviewResponseDTO.builder()
+                .id(201L)
+                .build();
+
+        when(carReviewRepository.findByReviewerId(RENTER_ID))
+                .thenReturn(List.of(review));
+
+        when(modelMapper.map(review, CarReviewResponseDTO.class))
+                .thenReturn(expectedResponse);
+
+        List<CarReviewResponseDTO> responses = carReviewService.getReviewsByReviewer(RENTER_ID);
+
+        assertEquals(List.of(expectedResponse), responses);
+
+        verify(userValidationService).verifyUserExists(RENTER_ID);
+    }
+
+    @Test
+    void shouldReturnReviewForRequestedRentalAndReviewer() {
+        CarReview review = createReview(201L, RENTAL_ID);
+
+        CarReviewResponseDTO expectedResponse = CarReviewResponseDTO.builder()
+                .id(201L)
+                .build();
+
+        when(carReviewRepository.findByRentalIdAndReviewerId(RENTAL_ID, RENTER_ID))
+                .thenReturn(Optional.of(review));
+
+        when(modelMapper.map(review, CarReviewResponseDTO.class))
+                .thenReturn(expectedResponse);
+
+        CarReviewResponseDTO response = carReviewService.getReviewByRentalAndUser(RENTAL_ID, RENTER_ID);
+
+        assertSame(expectedResponse, response);
+    }
+
+    @Test
+    void shouldRejectReviewLookupWhenRentalReviewerPairHasNoReview() {
+        when(carReviewRepository.findByRentalIdAndReviewerId(RENTAL_ID, RENTER_ID))
+                .thenReturn(Optional.empty());
+
+        ResourceNotFoundException exception = assertThrows(
+                ResourceNotFoundException.class,
+                () -> carReviewService.getReviewByRentalAndUser(RENTAL_ID, RENTER_ID)
+        );
+
+        assertEquals("Car review not found for this rental", exception.getMessage());
+
+        verifyNoInteractions(modelMapper);
+    }
+
+    private CarReview createReview(Long reviewId, Long rentalId) {
+        Rental rental = createRental(RentalStatus.COMPLETED);
+        rental.setId(rentalId);
+
+        return CarReview.builder()
+                .id(reviewId)
+                .rental(rental)
+                .reviewer(rental.getRenter())
+                .rating(5)
+                .comment("An enjoyable rental.")
+                .build();
     }
 
     private Rental createRental(RentalStatus status) {

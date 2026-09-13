@@ -1,8 +1,6 @@
 package com.driftify.service.imple;
 
-import com.driftify.exception.DuplicateResourceException;
-import com.driftify.exception.InvalidOperationException;
-import com.driftify.exception.UnauthorizedOperationException;
+import com.driftify.exception.*;
 import com.driftify.model.Car;
 import com.driftify.model.CarReview;
 import com.driftify.model.Rental;
@@ -90,8 +88,7 @@ class CarReviewServiceImplTest {
                 .reviewCount(2L)
                 .build();
 
-        CarReviewResponseDTO expectedResponse =
-                CarReviewResponseDTO.builder()
+        CarReviewResponseDTO expectedResponse = CarReviewResponseDTO.builder()
                         .rentalId(RENTAL_ID)
                         .rating(request.getRating())
                         .comment(request.getComment())
@@ -199,6 +196,73 @@ class CarReviewServiceImplTest {
         verify(carReviewRepository, never()).saveAndFlush(any(CarReview.class));
 
         verifyNoInteractions(carRepository, modelMapper);
+    }
+
+    @Test
+    void shouldRejectCarReviewWhenRentalDoesNotExist() {
+        User reviewer = User.builder()
+                .id(RENTER_ID)
+                .build();
+
+        when(userValidationService.getUserOrThrow(RENTER_ID))
+                .thenReturn(reviewer);
+
+        when(rentalRepository.findById(RENTAL_ID))
+                .thenReturn(Optional.empty());
+
+        RentalNotFoundException exception = assertThrows(
+                RentalNotFoundException.class,
+                () -> carReviewService.createReview(RENTER_ID, reviewRequest())
+        );
+
+        assertEquals("Rental not found", exception.getMessage());
+
+        verifyNoInteractions(carReviewRepository, carRepository, modelMapper);
+    }
+
+    @Test
+    void shouldRejectCarReviewWhenCarForRatingUpdateDoesNotExist() {
+        Rental rental = createRental(RentalStatus.COMPLETED);
+        prepareReviewLookup(rental, RENTER_ID);
+
+        when(carReviewRepository.existsByRentalIdAndReviewerId(RENTAL_ID, RENTER_ID))
+                .thenReturn(false);
+
+        when(carRepository.findByIdForRatingUpdate(CAR_ID))
+                .thenReturn(Optional.empty());
+
+        CarNotFoundException exception = assertThrows(
+                CarNotFoundException.class,
+                () -> carReviewService.createReview(RENTER_ID, reviewRequest())
+        );
+
+        assertEquals("Car not found", exception.getMessage());
+
+        verify(carReviewRepository, never()).saveAndFlush(any(CarReview.class));
+
+        verifyNoInteractions(modelMapper);
+    }
+
+    @Test
+    void shouldRejectCarReviewWhenRenterIsAlsoCarOwner() {
+        Rental rental = createRental(RentalStatus.COMPLETED);
+
+        rental.getCar().setOwner(rental.getRenter());
+
+        prepareReviewLookup(rental, RENTER_ID);
+
+        UnauthorizedOperationException exception = assertThrows(
+                UnauthorizedOperationException.class,
+                () -> carReviewService.createReview(RENTER_ID, reviewRequest())
+        );
+
+        assertEquals("The car owner cannot review their own car", exception.getMessage());
+
+        verifyNoInteractions(
+                carReviewRepository,
+                carRepository,
+                modelMapper
+        );
     }
 
     private Rental createRental(RentalStatus status) {

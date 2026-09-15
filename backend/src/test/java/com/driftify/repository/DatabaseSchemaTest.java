@@ -1,0 +1,57 @@
+package com.driftify.repository;
+
+import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+@DataJpaTest(showSql = false)
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@ActiveProfiles("test")
+@Testcontainers
+class DatabaseSchemaTest {
+
+    @Container
+    private static final PostgreSQLContainer<?> POSTGRES =
+            new PostgreSQLContainer<>("postgres:16-alpine")
+                    .withDatabaseName("driftify_test")
+                    .withUsername("test")
+                    .withPassword("test");
+
+    @Autowired
+    private Flyway flyway;
+
+    @Autowired
+    private CarRepository carRepository;
+
+    @DynamicPropertySource
+    static void configureDatabase(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
+        registry.add("spring.datasource.username", POSTGRES::getUsername);
+        registry.add("spring.datasource.password", POSTGRES::getPassword);
+    }
+
+    @Test
+    void shouldApplyAllCurrentMigrationsToFreshDatabase() {
+        assertNotNull(flyway.info().current());
+
+        assertAll(
+                () -> assertEquals("11", flyway.info().current().getVersion().getVersion()),
+                () -> assertEquals(0, flyway.info().pending().length)
+        );
+    }
+
+    @Test
+    void shouldQueryCarsInFreshMigratedDatabase() {
+        assertEquals(0L, carRepository.count());
+    }
+}

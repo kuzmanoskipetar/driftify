@@ -80,6 +80,91 @@ class CarAvailabilityRepositoryTest {
         );
     }
 
+    @Test
+    void shouldDeleteOnlyMatchingReasonInsideHalfOpenPeriod() {
+        Car car = saveCar();
+
+        saveUnavailableDate(car, JUNE_1, UnavailabilityReason.RENTED);
+        saveUnavailableDate(car, JUNE_2, UnavailabilityReason.RENTED);
+        saveUnavailableDate(car, JUNE_3, UnavailabilityReason.MAINTENANCE);
+        saveUnavailableDate(car, JUNE_4, UnavailabilityReason.RENTED);
+
+        Long carId = car.getId();
+
+        availabilityRepository.deleteUnavailableDatesForCarInPeriodWithReason(
+                carId,
+                JUNE_2,
+                JUNE_4,
+                UnavailabilityReason.RENTED
+        );
+
+        assertAll(
+                () -> assertTrue(availabilityRepository.existsUnavailableDateForCarInPeriodWithReason(
+                        carId, JUNE_1, JUNE_2, UnavailabilityReason.RENTED
+                )),
+                () -> assertFalse(availabilityRepository.existsUnavailableDateForCarInPeriodWithReason(
+                        carId, JUNE_2, JUNE_3, UnavailabilityReason.RENTED
+                )),
+                () -> assertTrue(availabilityRepository.existsUnavailableDateForCarInPeriodWithReason(
+                        carId, JUNE_3, JUNE_4, UnavailabilityReason.MAINTENANCE
+                )),
+                () -> assertTrue(availabilityRepository.existsUnavailableDateForCarInPeriodWithReason(
+                        carId, JUNE_4, JUNE_5, UnavailabilityReason.RENTED
+                ))
+        );
+    }
+
+    @Test
+    void shouldDeleteDatesInsidePeriodWhilePreservingExcludedReason() {
+        Car car = saveCar();
+
+        saveUnavailableDate(car, JUNE_2, UnavailabilityReason.RENTED);
+        saveUnavailableDate(car, JUNE_3, UnavailabilityReason.MAINTENANCE);
+        saveUnavailableDate(car, JUNE_4, UnavailabilityReason.PERSONAL_USE);
+
+        Long carId = car.getId();
+
+        availabilityRepository.deleteUnavailableDatesForCarInPeriodExcludingReason(
+                carId,
+                JUNE_2,
+                JUNE_4,
+                UnavailabilityReason.RENTED
+        );
+
+        assertAll(
+                () -> assertTrue(availabilityRepository.existsUnavailableDateForCarInPeriodWithReason(
+                        carId, JUNE_2, JUNE_3, UnavailabilityReason.RENTED
+                )),
+                () -> assertFalse(availabilityRepository.existsUnavailableDateForCarInPeriodWithReason(
+                        carId, JUNE_3, JUNE_4, UnavailabilityReason.MAINTENANCE
+                )),
+                () -> assertTrue(availabilityRepository.existsUnavailableDateForCarInPeriodWithReason(
+                        carId, JUNE_4, JUNE_5, UnavailabilityReason.PERSONAL_USE
+                ))
+        );
+    }
+
+    @Test
+    void shouldDeleteOnlyUnavailableDatesBeforeToday() {
+        Car car = saveCar();
+
+        saveUnavailableDate(car, JUNE_2, UnavailabilityReason.MAINTENANCE);
+        saveUnavailableDate(car, JUNE_3, UnavailabilityReason.PERSONAL_USE);
+
+        Long carId = car.getId();
+
+        availabilityRepository.deleteByUnavailableDateBefore(JUNE_3);
+
+        assertAll(
+                () -> assertFalse(availabilityRepository.existsUnavailableDateForCarInPeriod(
+                        carId, JUNE_2, JUNE_3
+                )),
+                () -> assertTrue(availabilityRepository.existsUnavailableDateForCarInPeriod(
+                        carId, JUNE_3, JUNE_4
+                ))
+        );
+    }
+
     private Car saveCar() {
         User owner = User.builder()
                 .username("availability_owner")

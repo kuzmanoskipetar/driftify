@@ -1,0 +1,460 @@
+package com.driftify.repository;
+
+import com.driftify.model.Car;
+import com.driftify.model.Rental;
+import com.driftify.model.User;
+import com.driftify.model.embedded.Address;
+import com.driftify.model.enumeration.FuelType;
+import com.driftify.model.enumeration.PaymentStatus;
+import com.driftify.model.enumeration.RentalStatus;
+import com.driftify.model.enumeration.Transmission;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+@DataJpaTest(showSql = false)
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@ActiveProfiles("test")
+@Testcontainers
+class RentalRepositoryTest {
+
+    private static final LocalDate AUGUST_10 = LocalDate.of(2026, 8, 10);
+    private static final LocalDate AUGUST_15 = LocalDate.of(2026, 8, 15);
+
+    @Container
+    private static final PostgreSQLContainer<?> POSTGRES =
+            new PostgreSQLContainer<>("postgres:16-alpine")
+                    .withDatabaseName("driftify_test")
+                    .withUsername("test")
+                    .withPassword("test");
+
+    @Autowired
+    private TestEntityManager entityManager;
+
+    @Autowired
+    private RentalRepository rentalRepository;
+
+    @DynamicPropertySource
+    static void configureDatabase(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
+        registry.add("spring.datasource.username", POSTGRES::getUsername);
+        registry.add("spring.datasource.password", POSTGRES::getPassword);
+    }
+
+    @Test
+    void shouldMarkOnlyOverlappingPendingRentalsAsUnavailable() {
+        User owner = saveUser("overlap_owner", "overlap-owner@driftify.com", "+38970000101");
+        User renter = saveUser("overlap_renter", "overlap-renter@driftify.com", "+38970000102");
+
+        Car approvedCar = saveCar(owner, "Approved car");
+        Car unrelatedCar = saveCar(owner, "Unrelated car");
+
+        Rental approvedRental = saveRental(
+                approvedCar,
+                renter,
+                AUGUST_10,
+                AUGUST_15,
+                RentalStatus.APPROVED,
+                "250.00"
+        );
+
+        Rental overlappingStart = saveRental(
+                approvedCar,
+                renter,
+                LocalDate.of(2026, 8, 8),
+                LocalDate.of(2026, 8, 11),
+                RentalStatus.PENDING,
+                "150.00"
+        );
+        Rental overlappingEnd = saveRental(
+                approvedCar,
+                renter,
+                LocalDate.of(2026, 8, 14),
+                LocalDate.of(2026, 8, 17),
+                RentalStatus.PENDING,
+                "150.00"
+        );
+        Rental touchingStart = saveRental(
+                approvedCar,
+                renter,
+                LocalDate.of(2026, 8, 5),
+                AUGUST_10,
+                RentalStatus.PENDING,
+                "250.00"
+        );
+        Rental touchingEnd = saveRental(
+                approvedCar,
+                renter,
+                AUGUST_15,
+                LocalDate.of(2026, 8, 18),
+                RentalStatus.PENDING,
+                "150.00"
+        );
+        Rental alreadyRejected = saveRental(
+                approvedCar,
+                renter,
+                LocalDate.of(2026, 8, 11),
+                LocalDate.of(2026, 8, 13),
+                RentalStatus.REJECTED,
+                "100.00"
+        );
+        Rental otherCarRental = saveRental(
+                unrelatedCar,
+                renter,
+                LocalDate.of(2026, 8, 11),
+                LocalDate.of(2026, 8, 13),
+                RentalStatus.PENDING,
+                "100.00"
+        );
+
+        LocalDateTime updatedAt = LocalDateTime.of(2026, 8, 1, 10, 30);
+
+        rentalRepository.markOverlappingPendingRentalsAsUnavailable(
+                approvedCar.getId(),
+                approvedRental.getId(),
+                approvedRental.getStartDate(),
+                approvedRental.getEndDate(),
+                RentalStatus.PENDING,
+                RentalStatus.UNAVAILABLE,
+                updatedAt
+        );
+
+        entityManager.clear();
+
+        assertAll(
+                () -> assertRentalState(approvedRental.getId(), RentalStatus.APPROVED, null),
+                () -> assertRentalState(overlappingStart.getId(), RentalStatus.UNAVAILABLE, updatedAt),
+                () -> assertRentalState(overlappingEnd.getId(), RentalStatus.UNAVAILABLE, updatedAt),
+                () -> assertRentalState(touchingStart.getId(), RentalStatus.PENDING, null),
+                () -> assertRentalState(touchingEnd.getId(), RentalStatus.PENDING, null),
+                () -> assertRentalState(alreadyRejected.getId(), RentalStatus.REJECTED, null),
+                () -> assertRentalState(otherCarRental.getId(), RentalStatus.PENDING, null)
+        );
+    }
+
+    @Test
+    void shouldMarkOnlyPendingRentalsOverlappingBlockedPeriodAsUnavailable() {
+        User owner = saveUser("blocked_owner", "blocked-owner@driftify.com", "+38970000111");
+        User renter = saveUser("blocked_renter", "blocked-renter@driftify.com", "+38970000112");
+
+        Car blockedCar = saveCar(owner, "Blocked car");
+        Car unrelatedCar = saveCar(owner, "Other blocked car");
+
+        Rental overlappingRental = saveRental(
+                blockedCar,
+                renter,
+                LocalDate.of(2026, 8, 12),
+                LocalDate.of(2026, 8, 18),
+                RentalStatus.PENDING,
+                "300.00"
+        );
+        Rental endingAtBlockedStart = saveRental(
+                blockedCar,
+                renter,
+                LocalDate.of(2026, 8, 5),
+                AUGUST_10,
+                RentalStatus.PENDING,
+                "250.00"
+        );
+        Rental startingAtBlockedEnd = saveRental(
+                blockedCar,
+                renter,
+                AUGUST_15,
+                LocalDate.of(2026, 8, 20),
+                RentalStatus.PENDING,
+                "250.00"
+        );
+        Rental approvedRental = saveRental(
+                blockedCar,
+                renter,
+                LocalDate.of(2026, 8, 11),
+                LocalDate.of(2026, 8, 13),
+                RentalStatus.APPROVED,
+                "100.00"
+        );
+        Rental unrelatedRental = saveRental(
+                unrelatedCar,
+                renter,
+                LocalDate.of(2026, 8, 11),
+                LocalDate.of(2026, 8, 13),
+                RentalStatus.PENDING,
+                "100.00"
+        );
+
+        LocalDateTime updatedAt = LocalDateTime.of(2026, 8, 2, 12, 0);
+
+        rentalRepository.markPendingRentalsAsUnavailableForBlockedPeriod(
+                blockedCar.getId(),
+                AUGUST_10,
+                AUGUST_15,
+                RentalStatus.PENDING,
+                RentalStatus.UNAVAILABLE,
+                updatedAt
+        );
+
+        entityManager.clear();
+
+        assertAll(
+                () -> assertRentalState(overlappingRental.getId(), RentalStatus.UNAVAILABLE, updatedAt),
+                () -> assertRentalState(endingAtBlockedStart.getId(), RentalStatus.PENDING, null),
+                () -> assertRentalState(startingAtBlockedEnd.getId(), RentalStatus.PENDING, null),
+                () -> assertRentalState(approvedRental.getId(), RentalStatus.APPROVED, null),
+                () -> assertRentalState(unrelatedRental.getId(), RentalStatus.PENDING, null)
+        );
+    }
+
+    @Test
+    void shouldExpireOnlyPendingRentalsStartingBeforeToday() {
+        User owner = saveUser("expiration_owner", "expiration-owner@driftify.com", "+38970000121");
+        User renter = saveUser("expiration_renter", "expiration-renter@driftify.com", "+38970000122");
+
+        Car car = saveCar(owner, "Expiration car");
+
+        LocalDate today = LocalDate.of(2026, 9, 10);
+
+        Rental stalePendingRental = saveRental(
+                car,
+                renter,
+                LocalDate.of(2026, 9, 8),
+                LocalDate.of(2026, 9, 9),
+                RentalStatus.PENDING,
+                "50.00"
+        );
+        Rental startingToday = saveRental(
+                car,
+                renter,
+                today,
+                LocalDate.of(2026, 9, 12),
+                RentalStatus.PENDING,
+                "100.00"
+        );
+        Rental futurePendingRental = saveRental(
+                car,
+                renter,
+                LocalDate.of(2026, 9, 12),
+                LocalDate.of(2026, 9, 14),
+                RentalStatus.PENDING,
+                "100.00"
+        );
+        Rental staleApprovedRental = saveRental(
+                car,
+                renter,
+                LocalDate.of(2026, 9, 8),
+                LocalDate.of(2026, 9, 9),
+                RentalStatus.APPROVED,
+                "50.00"
+        );
+
+        LocalDateTime expiredAt = LocalDateTime.of(2026, 9, 10, 0, 5);
+
+        rentalRepository.expirePendingRentalsStartingBefore(
+                today,
+                RentalStatus.PENDING,
+                RentalStatus.EXPIRED,
+                expiredAt
+        );
+
+        entityManager.clear();
+
+        assertAll(
+                () -> assertRentalState(stalePendingRental.getId(), RentalStatus.EXPIRED, expiredAt),
+                () -> assertRentalState(startingToday.getId(), RentalStatus.PENDING, null),
+                () -> assertRentalState(futurePendingRental.getId(), RentalStatus.PENDING, null),
+                () -> assertRentalState(staleApprovedRental.getId(), RentalStatus.APPROVED, null)
+        );
+    }
+
+    @Test
+    void shouldMarkOnlyPendingRentalsOfDeactivatedCarAsUnavailable() {
+        User owner = saveUser("deactivation_owner", "deactivation-owner@driftify.com", "+38970000131");
+        User renter = saveUser("deactivation_renter", "deactivation-renter@driftify.com", "+38970000132");
+
+        Car deactivatedCar = saveCar(owner, "Deactivated car");
+        Car activeCar = saveCar(owner, "Active car");
+
+        Rental pendingRental = saveRental(
+                deactivatedCar,
+                renter,
+                LocalDate.of(2026, 10, 1),
+                LocalDate.of(2026, 10, 3),
+                RentalStatus.PENDING,
+                "100.00"
+        );
+        Rental approvedRental = saveRental(
+                deactivatedCar,
+                renter,
+                LocalDate.of(2026, 10, 5),
+                LocalDate.of(2026, 10, 7),
+                RentalStatus.APPROVED,
+                "100.00"
+        );
+        Rental otherCarRental = saveRental(
+                activeCar,
+                renter,
+                LocalDate.of(2026, 10, 1),
+                LocalDate.of(2026, 10, 3),
+                RentalStatus.PENDING,
+                "100.00"
+        );
+
+        LocalDateTime updatedAt = LocalDateTime.of(2026, 9, 20, 14, 0);
+
+        rentalRepository.markPendingRentalsAsUnavailableForDeactivatedCar(
+                deactivatedCar.getId(),
+                RentalStatus.PENDING,
+                RentalStatus.UNAVAILABLE,
+                updatedAt
+        );
+
+        entityManager.clear();
+
+        assertAll(
+                () -> assertRentalState(pendingRental.getId(), RentalStatus.UNAVAILABLE, updatedAt),
+                () -> assertRentalState(approvedRental.getId(), RentalStatus.APPROVED, null),
+                () -> assertRentalState(otherCarRental.getId(), RentalStatus.PENDING, null)
+        );
+    }
+
+    @Test
+    void shouldCalculateRentalCountsAndCompletedFinancialTotals() {
+        User owner = saveUser("dashboard_owner", "dashboard-owner@driftify.com", "+38970000141");
+        User renter = saveUser("dashboard_renter", "dashboard-renter@driftify.com", "+38970000142");
+        User unrelatedOwner = saveUser("unrelated_dashboard_owner", "unrelated-dashboard-owner@driftify.com", "+38970000143");
+
+        Car firstCar = saveCar(owner, "First dashboard car");
+        Car secondCar = saveCar(owner, "Second dashboard car");
+        Car unrelatedCar = saveCar(unrelatedOwner, "Unrelated dashboard car");
+
+        saveRental(
+                firstCar,
+                renter,
+                LocalDate.of(2026, 11, 1),
+                LocalDate.of(2026, 11, 3),
+                RentalStatus.COMPLETED,
+                "100.00"
+        );
+        saveRental(
+                secondCar,
+                renter,
+                LocalDate.of(2026, 11, 5),
+                LocalDate.of(2026, 11, 8),
+                RentalStatus.COMPLETED,
+                "150.00"
+        );
+        saveRental(
+                firstCar,
+                renter,
+                LocalDate.of(2026, 11, 10),
+                LocalDate.of(2026, 11, 12),
+                RentalStatus.CANCELLED,
+                "100.00"
+        );
+        saveRental(
+                unrelatedCar,
+                renter,
+                LocalDate.of(2026, 11, 15),
+                LocalDate.of(2026, 11, 17),
+                RentalStatus.COMPLETED,
+                "500.00"
+        );
+
+        BigDecimal ownerRevenue = rentalRepository.calculateTotalRevenueForOwner(owner.getId(), RentalStatus.COMPLETED);
+        BigDecimal renterSpending = rentalRepository.calculateTotalSpentByRenterAndStatus(renter.getId(), RentalStatus.COMPLETED);
+
+        assertAll(
+                () -> assertEquals(2L, rentalRepository.countByCarOwnerIdAndStatus(owner.getId(), RentalStatus.COMPLETED)),
+                () -> assertEquals(3L, rentalRepository.countByRenterIdAndStatus(renter.getId(), RentalStatus.COMPLETED)),
+                () -> assertEquals(4L, rentalRepository.countByRenterId(renter.getId())),
+                () -> assertEquals(0, new BigDecimal("250.00").compareTo(ownerRevenue)),
+                () -> assertEquals(0, new BigDecimal("750.00").compareTo(renterSpending))
+        );
+    }
+
+    private void assertRentalState(Long rentalId, RentalStatus expectedStatus, LocalDateTime expectedStatusUpdatedAt) {
+        Rental rental = rentalRepository.findById(rentalId).orElseThrow();
+
+        assertAll(
+                () -> assertEquals(expectedStatus, rental.getStatus()),
+                () -> assertEquals(expectedStatusUpdatedAt, rental.getStatusUpdatedAt())
+        );
+    }
+
+    private User saveUser(String username, String email, String phoneNumber) {
+        User user = User.builder()
+                .username(username)
+                .firstName("Test")
+                .lastName("User")
+                .password("password")
+                .email(email)
+                .phoneNumber(phoneNumber)
+                .build();
+
+        return entityManager.persistAndFlush(user);
+    }
+
+    private Car saveCar(User owner, String model) {
+        Car car = Car.builder()
+                .owner(owner)
+                .brand("Test brand")
+                .model(model)
+                .category("Sedan")
+                .mileage(10_000)
+                .seatingCapacity(5)
+                .firstRegistration(LocalDate.of(2020, 1, 1))
+                .numberOfDoors(4)
+                .fuelType(FuelType.PETROL)
+                .transmission(Transmission.MANUAL)
+                .fuelConsumption(6.0)
+                .dailyRate(new BigDecimal("50.00"))
+                .additionalFeatures(Map.of())
+                .location(Address.builder()
+                        .country("Macedonia")
+                        .city("Skopje")
+                        .build())
+                .build();
+
+        return entityManager.persistAndFlush(car);
+    }
+
+    private Rental saveRental(
+            Car car,
+            User renter,
+            LocalDate startDate,
+            LocalDate endDate,
+            RentalStatus status,
+            String totalPrice
+    ) {
+        long totalDays = ChronoUnit.DAYS.between(startDate, endDate);
+
+        Rental rental = Rental.builder()
+                .car(car)
+                .renter(renter)
+                .startDate(startDate)
+                .endDate(endDate)
+                .status(status)
+                .dailyRate(new BigDecimal("50.00"))
+                .totalDays(totalDays)
+                .totalPrice(new BigDecimal(totalPrice))
+                .paymentStatus(PaymentStatus.COMPLETED)
+                .build();
+
+        return entityManager.persistAndFlush(rental);
+    }
+}

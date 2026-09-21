@@ -163,6 +163,7 @@ class RentalServiceImplTest {
                 FIXED_DATE.plusDays(3)
         );
 
+        prepareCarLockForApproval();
         prepareSuccessfulStatusUpdate(rental);
 
         RentalStatusResponseDTO response = rentalService.updateRentalStatus(
@@ -202,6 +203,8 @@ class RentalServiceImplTest {
                 FIXED_DATE.minusDays(1),
                 FIXED_DATE.plusDays(2)
         );
+
+        prepareCarLockForApproval();
 
         when(rentalRepository.findByIdForStatusUpdate(RENTAL_ID))
                 .thenReturn(Optional.of(rental));
@@ -412,7 +415,7 @@ class RentalServiceImplTest {
 
     @Test
     void shouldRejectStatusUpdateWhenRentalDoesNotExist() {
-        when(rentalRepository.findByIdForStatusUpdate(RENTAL_ID))
+        when(rentalRepository.findCarIdByRentalId(RENTAL_ID))
                 .thenReturn(Optional.empty());
 
         RentalNotFoundException exception = assertThrows(
@@ -423,10 +426,11 @@ class RentalServiceImplTest {
         assertEquals("Rental not found", exception.getMessage());
 
         verify(userValidationService).verifyUserExists(OWNER_ID);
-        verify(rentalRepository).findByIdForStatusUpdate(RENTAL_ID);
+        verify(rentalRepository).findCarIdByRentalId(RENTAL_ID);
+        verify(rentalRepository, never()).findByIdForStatusUpdate(anyLong());
         verifyNoMoreInteractions(rentalRepository);
 
-        verifyNoInteractions(availabilityService, modelMapper);
+        verifyNoInteractions(carValidationService, availabilityService, modelMapper);
     }
 
     @Test
@@ -437,6 +441,7 @@ class RentalServiceImplTest {
                 FIXED_DATE.plusDays(5)
         );
 
+        prepareCarLockForApproval();
         prepareSuccessfulStatusUpdate(rental);
 
         RentalStatusResponseDTO response = rentalService.updateRentalStatus(
@@ -448,6 +453,10 @@ class RentalServiceImplTest {
         assertEquals(RentalStatus.PENDING, response.getOldStatus());
         assertEquals(RentalStatus.APPROVED, rental.getStatus());
         assertEquals(FIXED_DATE_TIME, rental.getStatusUpdatedAt());
+
+        verify(rentalRepository).findCarIdByRentalId(RENTAL_ID);
+        verify(carValidationService).getActiveCarForUpdateOrThrow(CAR_ID);
+        verify(rentalRepository).findByIdForStatusUpdate(RENTAL_ID);
 
         verify(availabilityService).blockCarDatesForRental(
                 CAR_ID,
@@ -474,6 +483,8 @@ class RentalServiceImplTest {
                 FIXED_DATE.plusDays(2),
                 FIXED_DATE.plusDays(5)
         );
+
+        prepareCarLockForApproval();
 
         when(rentalRepository.findByIdForStatusUpdate(RENTAL_ID))
                 .thenReturn(Optional.of(rental));
@@ -658,6 +669,8 @@ class RentalServiceImplTest {
                 FIXED_DATE.minusDays(3),
                 FIXED_DATE.minusDays(1)
         );
+
+        prepareCarLockForApproval();
 
         when(rentalRepository.findByIdForStatusUpdate(RENTAL_ID))
                 .thenReturn(Optional.of(rental));
@@ -1086,6 +1099,11 @@ class RentalServiceImplTest {
                 any(Rental.class),
                 eq(RentalResponseDTO.class)
         )).thenReturn(expectedResponse);
+    }
+
+    private void prepareCarLockForApproval() {
+        when(rentalRepository.findCarIdByRentalId(RENTAL_ID))
+                .thenReturn(Optional.of(CAR_ID));
     }
 
     private Rental createRental(

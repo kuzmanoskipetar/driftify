@@ -114,6 +114,13 @@ public interface RentalRepository extends JpaRepository<Rental, Long> {
             @Param("expiredAt") LocalDateTime expiredAt
     );
 
+    @Query("""
+        SELECT rental.car.id
+        FROM Rental rental
+        WHERE rental.id = :rentalId
+        """)
+    Optional<Long> findCarIdByRentalId(@Param("rentalId") Long rentalId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
             SELECT rental

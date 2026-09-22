@@ -1,0 +1,210 @@
+package com.driftify.controller;
+
+import com.driftify.config.filter.JwtFilter;
+import com.driftify.model.dto.AuthenticationRequest;
+import com.driftify.model.dto.AuthenticationResponse;
+import com.driftify.model.dto.RegistrationRequest;
+import com.driftify.service.AuthService;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.FilterType;
+import org.springframework.http.MediaType;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.hamcrest.Matchers.hasItems;
+import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@WebMvcTest(
+        controllers = AuthenticationController.class,
+        excludeFilters = @ComponentScan.Filter(
+                type = FilterType.ASSIGNABLE_TYPE,
+                classes = JwtFilter.class
+        )
+)
+@AutoConfigureMockMvc(addFilters = false)
+class AuthenticationControllerTest {
+
+    private static final Long USER_ID = 2L;
+    private static final String ACCESS_TOKEN = "generated.jwt.token";
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockitoBean
+    private AuthService authService;
+
+    @Test
+    void shouldRegisterUserAndReturnCreatedResourceLocation() throws Exception {
+        when(authService.register(any(RegistrationRequest.class)))
+                .thenReturn(USER_ID);
+
+        mockMvc.perform(post("/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "username": "drift_user",
+                                  "firstName": "Driftify",
+                                  "lastName": "User",
+                                  "password": "password123",
+                                  "email": "driftify@example.com",
+                                  "phoneNumber": "+38970123456"
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(header().string(
+                        "Location",
+                        "http://localhost/users/2"
+                ))
+                .andExpect(content().string(""));
+
+        ArgumentCaptor<RegistrationRequest> requestCaptor = ArgumentCaptor.forClass(RegistrationRequest.class);
+
+        verify(authService).register(requestCaptor.capture());
+
+        RegistrationRequest capturedRequest = requestCaptor.getValue();
+
+        assertAll(
+                () -> assertEquals(
+                        "drift_user",
+                        capturedRequest.getUsername()
+                ),
+                () -> assertEquals(
+                        "Driftify",
+                        capturedRequest.getFirstName()
+                ),
+                () -> assertEquals(
+                        "User",
+                        capturedRequest.getLastName()
+                ),
+                () -> assertEquals(
+                        "password123",
+                        capturedRequest.getPassword()
+                ),
+                () -> assertEquals(
+                        "driftify@example.com",
+                        capturedRequest.getEmail()
+                ),
+                () -> assertEquals(
+                        "+38970123456",
+                        capturedRequest.getPhoneNumber()
+                )
+        );
+    }
+
+    @Test
+    void shouldRejectRegistrationWithMissingRequiredFields() throws Exception {
+        mockMvc.perform(post("/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.businessErrorCode").value(330))
+                .andExpect(jsonPath("$.businessErrorDescription").value("Validation failed"))
+                .andExpect(jsonPath("$.validationErrors", hasItems(
+                        "Username is required",
+                        "First name is required",
+                        "Last name is required",
+                        "Password is required",
+                        "Email is required",
+                        "Phone number is required"
+                )));
+
+        verifyNoInteractions(authService);
+    }
+
+    @Test
+    void shouldAuthenticateUserAndReturnAccessToken() throws Exception {
+        AuthenticationResponse response = AuthenticationResponse.builder()
+                .token(ACCESS_TOKEN)
+                .build();
+
+        when(authService.authenticate(any(AuthenticationRequest.class)))
+                .thenReturn(response);
+
+        mockMvc.perform(post("/auth/authenticate")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "username": "drift_user",
+                                  "password": "password123"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.token").value(ACCESS_TOKEN));
+
+        ArgumentCaptor<AuthenticationRequest> requestCaptor = ArgumentCaptor.forClass(AuthenticationRequest.class);
+
+        verify(authService).authenticate(requestCaptor.capture());
+
+        AuthenticationRequest capturedRequest = requestCaptor.getValue();
+
+        assertAll(
+                () -> assertEquals(
+                        "drift_user",
+                        capturedRequest.getUsername()
+                ),
+                () -> assertEquals(
+                        "password123",
+                        capturedRequest.getPassword()
+                )
+        );
+    }
+
+    @Test
+    void shouldRejectAuthenticationWithMissingCredentials() throws Exception {
+        mockMvc.perform(post("/auth/authenticate")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.businessErrorCode").value(330))
+                .andExpect(jsonPath("$.businessErrorDescription").value("Validation failed"))
+                .andExpect(jsonPath("$.validationErrors", hasItems(
+                        "Username is required",
+                        "Password is required"
+                )));
+
+        verifyNoInteractions(authService);
+    }
+
+    @Test
+    void shouldReturnUnauthorizedWhenCredentialsAreInvalid() throws Exception {
+        when(authService.authenticate(any(AuthenticationRequest.class)))
+                .thenThrow(new BadCredentialsException("Bad credentials"));
+
+        mockMvc.perform(post("/auth/authenticate")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "username": "drift_user",
+                                  "password": "wrong-password"
+                                }
+                                """))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.businessErrorCode").value(304))
+                .andExpect(jsonPath("$.businessErrorDescription").value(
+                        "Invalid username or password"
+                ))
+                .andExpect(jsonPath("$.error").value("Bad credentials"));
+
+        verify(authService).authenticate(any(AuthenticationRequest.class));
+    }
+}

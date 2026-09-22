@@ -1,0 +1,271 @@
+package com.driftify.controller;
+
+import com.driftify.config.filter.JwtFilter;
+import com.driftify.model.User;
+import com.driftify.model.dto.RentalRequestDTO;
+import com.driftify.model.dto.RentalResponseDTO;
+import com.driftify.model.dto.RentalStatusResponseDTO;
+import com.driftify.model.dto.RentalStatusUpdateDTO;
+import com.driftify.model.enumeration.PaymentStatus;
+import com.driftify.model.enumeration.RentalStatus;
+import com.driftify.service.RentalService;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.FilterType;
+import org.springframework.http.MediaType;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+
+import static org.hamcrest.Matchers.hasItems;
+import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@WebMvcTest(
+        controllers = RentalController.class,
+        excludeFilters = @ComponentScan.Filter(
+                type = FilterType.ASSIGNABLE_TYPE,
+                classes = JwtFilter.class
+        )
+)
+@AutoConfigureMockMvc(addFilters = false)
+class RentalControllerTest {
+
+    private static final Long USER_ID = 2L;
+    private static final Long CAR_ID = 10L;
+    private static final Long RENTAL_ID = 100L;
+
+    private static final LocalDate START_DATE =
+            LocalDate.of(2027, 1, 10);
+
+    private static final LocalDate END_DATE =
+            LocalDate.of(2027, 1, 13);
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockitoBean
+    private RentalService rentalService;
+
+    @BeforeEach
+    void setUpAuthentication() {
+        User authenticatedUser = User.builder()
+                .id(USER_ID)
+                .username("drift_user")
+                .roles(List.of())
+                .build();
+
+        UsernamePasswordAuthenticationToken authentication =
+                new UsernamePasswordAuthenticationToken(
+                        authenticatedUser,
+                        null,
+                        authenticatedUser.getAuthorities()
+                );
+
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+    }
+
+    @AfterEach
+    void clearAuthentication() {
+        SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    void shouldCreateRentalFromValidRequest() throws Exception {
+        RentalResponseDTO response = createRentalResponse();
+
+        when(rentalService.createRental(eq(USER_ID), any(RentalRequestDTO.class)))
+                .thenReturn(response);
+
+        mockMvc.perform(post("/rentals")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "startDate": "2027-01-10",
+                                  "endDate": "2027-01-13",
+                                  "carId": 10
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.id").value(RENTAL_ID))
+                .andExpect(jsonPath("$.carId").value(CAR_ID))
+                .andExpect(jsonPath("$.renterId").value(USER_ID))
+                .andExpect(jsonPath("$.startDate").value("2027-01-10"))
+                .andExpect(jsonPath("$.endDate").value("2027-01-13"))
+                .andExpect(jsonPath("$.status").value("PENDING"))
+                .andExpect(jsonPath("$.totalDays").value(3))
+                .andExpect(jsonPath("$.totalPrice").value(300.00));
+
+        ArgumentCaptor<RentalRequestDTO> requestCaptor = ArgumentCaptor.forClass(RentalRequestDTO.class);
+
+        verify(rentalService).createRental(eq(USER_ID), requestCaptor.capture());
+
+        RentalRequestDTO capturedRequest = requestCaptor.getValue();
+
+        assertAll(
+                () -> assertEquals(START_DATE, capturedRequest.getStartDate()),
+                () -> assertEquals(END_DATE, capturedRequest.getEndDate()),
+                () -> assertEquals(CAR_ID, capturedRequest.getCarId())
+        );
+    }
+
+    @Test
+    void shouldRejectRentalRequestWithMissingRequiredFields() throws Exception {
+        mockMvc.perform(post("/rentals")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.businessErrorCode").value(330))
+                .andExpect(jsonPath("$.businessErrorDescription").value("Validation failed"))
+                .andExpect(jsonPath("$.validationErrors", hasItems(
+                        "Start date is required",
+                        "End date is required",
+                        "Car ID is required"
+                )));
+
+        verifyNoInteractions(rentalService);
+    }
+
+    @Test
+    void shouldReturnAuthenticatedUserRentals() throws Exception {
+        RentalResponseDTO response = createRentalResponse();
+
+        when(rentalService.getUserRentals(USER_ID))
+                .thenReturn(List.of(response));
+
+        mockMvc.perform(get("/rentals/user"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$[0].id").value(RENTAL_ID))
+                .andExpect(jsonPath("$[0].renterId").value(USER_ID))
+                .andExpect(jsonPath("$[0].status").value("PENDING"));
+
+        verify(rentalService).getUserRentals(USER_ID);
+    }
+
+    @Test
+    void shouldReturnAuthenticatedOwnerRentals() throws Exception {
+        RentalResponseDTO response = createRentalResponse();
+
+        when(rentalService.getOwnerRentals(USER_ID))
+                .thenReturn(List.of(response));
+
+        mockMvc.perform(get("/rentals/owner"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$[0].id").value(RENTAL_ID))
+                .andExpect(jsonPath("$[0].carId").value(CAR_ID));
+
+        verify(rentalService).getOwnerRentals(USER_ID);
+    }
+
+    @Test
+    void shouldReturnRentalByIdForAuthenticatedUser() throws Exception {
+        RentalResponseDTO response = createRentalResponse();
+
+        when(rentalService.getRentalById(USER_ID, RENTAL_ID))
+                .thenReturn(response);
+
+        mockMvc.perform(get("/rentals/{rentalId}", RENTAL_ID))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.id").value(RENTAL_ID))
+                .andExpect(jsonPath("$.carId").value(CAR_ID))
+                .andExpect(jsonPath("$.renterId").value(USER_ID));
+
+        verify(rentalService).getRentalById(USER_ID, RENTAL_ID);
+    }
+
+    @Test
+    void shouldUpdateRentalStatusFromValidRequest() throws Exception {
+        LocalDateTime updatedAt = LocalDateTime.of(2027, 1, 5, 12, 30);
+
+        RentalStatusResponseDTO response = RentalStatusResponseDTO.builder()
+                .oldStatus(RentalStatus.PENDING)
+                .newStatus(RentalStatus.APPROVED)
+                .updatedAt(updatedAt)
+                .build();
+
+        when(rentalService.updateRentalStatus(eq(RENTAL_ID), eq(USER_ID), any(RentalStatusUpdateDTO.class)))
+                .thenReturn(response);
+
+        mockMvc.perform(patch("/rentals/{rentalId}/status", RENTAL_ID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "status": "APPROVED"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.oldStatus").value("PENDING"))
+                .andExpect(jsonPath("$.newStatus").value("APPROVED"))
+                .andExpect(jsonPath("$.updatedAt").value("2027-01-05T12:30:00"));
+
+        ArgumentCaptor<RentalStatusUpdateDTO> updateCaptor = ArgumentCaptor.forClass(RentalStatusUpdateDTO.class);
+
+        verify(rentalService).updateRentalStatus(eq(RENTAL_ID), eq(USER_ID), updateCaptor.capture());
+
+        assertEquals(RentalStatus.APPROVED, updateCaptor.getValue().getStatus());
+    }
+
+    @Test
+    void shouldRejectUnknownRentalStatus() throws Exception {
+        mockMvc.perform(patch("/rentals/{rentalId}/status", RENTAL_ID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "status": "ACCEPTED"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.businessErrorCode").value(309))
+                .andExpect(jsonPath("$.businessErrorDescription").value("Invalid enum field value"))
+                .andExpect(jsonPath("$.error").value(
+                        "Invalid value provided. Check enum fields such as fuelType, transmission, status, or reason."
+                ));
+
+        verifyNoInteractions(rentalService);
+    }
+
+    private RentalResponseDTO createRentalResponse() {
+        return RentalResponseDTO.builder()
+                .id(RENTAL_ID)
+                .carId(CAR_ID)
+                .renterId(USER_ID)
+                .startDate(START_DATE)
+                .endDate(END_DATE)
+                .status(RentalStatus.PENDING)
+                .dailyRate(new BigDecimal("100.00"))
+                .totalDays(3L)
+                .totalPrice(new BigDecimal("300.00"))
+                .paymentStatus(PaymentStatus.PENDING)
+                .createdAt(LocalDateTime.of(2027, 1, 5, 10, 30))
+                .build();
+    }
+}

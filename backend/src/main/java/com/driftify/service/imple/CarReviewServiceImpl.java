@@ -47,6 +47,8 @@ public class CarReviewServiceImpl implements CarReviewService {
 
         Car carForRatingUpdate = findCarForRatingUpdateOrThrow(rental.getCar().getId());
 
+        validateReviewDoesNotExist(rental.getId(), userId);
+
         CarReview savedCarReview = carReviewRepository.saveAndFlush(buildReview(reviewer, rental, carReviewRequestDTO));
 
         updateCarRatingStatistics(carForRatingUpdate);
@@ -128,7 +130,10 @@ public class CarReviewServiceImpl implements CarReviewService {
         if (rental.getCar().getOwner().getId().equals(userId)) {
             throw new UnauthorizedOperationException("The car owner cannot review their own car");
         }
-        if (carReviewRepository.existsByRentalIdAndReviewerId(rental.getId(), userId)) {
+    }
+
+    private void validateReviewDoesNotExist(Long rentalId, Long reviewerId) {
+        if (carReviewRepository.existsByRentalIdAndReviewerId(rentalId, reviewerId)) {
             throw new DuplicateResourceException("You have already reviewed this car rental");
         }
     }

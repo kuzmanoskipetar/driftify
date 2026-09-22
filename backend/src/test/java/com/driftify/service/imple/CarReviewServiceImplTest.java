@@ -124,6 +124,8 @@ class CarReviewServiceImplTest {
 
         persistenceOrder.verify(carRepository).findByIdForRatingUpdate(CAR_ID);
 
+        persistenceOrder.verify(carReviewRepository).existsByRentalIdAndReviewerId(RENTAL_ID, RENTER_ID);
+
         persistenceOrder.verify(carReviewRepository).saveAndFlush(reviewCaptor.capture());
 
         persistenceOrder.verify(carReviewRepository).findRatingStatsByCarId(CAR_ID);
@@ -185,6 +187,9 @@ class CarReviewServiceImplTest {
         Rental rental = createRental(RentalStatus.COMPLETED);
         prepareReviewLookup(rental, RENTER_ID);
 
+        when(carRepository.findByIdForRatingUpdate(CAR_ID))
+                .thenReturn(Optional.of(rental.getCar()));
+
         when(carReviewRepository.existsByRentalIdAndReviewerId(RENTAL_ID, RENTER_ID))
                 .thenReturn(true);
 
@@ -197,7 +202,8 @@ class CarReviewServiceImplTest {
 
         verify(carReviewRepository, never()).saveAndFlush(any(CarReview.class));
 
-        verifyNoInteractions(carRepository, modelMapper);
+        verify(carRepository).findByIdForRatingUpdate(CAR_ID);
+        verifyNoInteractions(modelMapper);
     }
 
     @Test
@@ -227,9 +233,6 @@ class CarReviewServiceImplTest {
         Rental rental = createRental(RentalStatus.COMPLETED);
         prepareReviewLookup(rental, RENTER_ID);
 
-        when(carReviewRepository.existsByRentalIdAndReviewerId(RENTAL_ID, RENTER_ID))
-                .thenReturn(false);
-
         when(carRepository.findByIdForRatingUpdate(CAR_ID))
                 .thenReturn(Optional.empty());
 
@@ -239,6 +242,8 @@ class CarReviewServiceImplTest {
         );
 
         assertEquals("Car not found", exception.getMessage());
+
+        verify(carReviewRepository, never()).existsByRentalIdAndReviewerId(anyLong(), anyLong());
 
         verify(carReviewRepository, never()).saveAndFlush(any(CarReview.class));
 

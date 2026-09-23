@@ -1,0 +1,388 @@
+package com.driftify.service.imple;
+
+import com.driftify.exception.DateUnavailableException;
+import com.driftify.exception.InvalidOperationException;
+import com.driftify.model.Car;
+import com.driftify.model.CarAvailability;
+import com.driftify.model.dto.CarAvailabilityRequestDTO;
+import com.driftify.model.dto.CarAvailabilityResponseDTO;
+import com.driftify.model.enumeration.RentalStatus;
+import com.driftify.model.enumeration.UnavailabilityReason;
+import com.driftify.repository.CarAvailabilityRepository;
+import com.driftify.repository.RentalRepository;
+import com.driftify.service.CarAvailabilityValidationService;
+import com.driftify.service.CarValidationService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.modelmapper.ModelMapper;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class CarAvailabilityServiceImplTest {
+
+    private static final Long OWNER_ID = 1L;
+    private static final Long CAR_ID = 10L;
+
+    private static final LocalDate START_DATE = LocalDate.of(2099, 6, 1);
+
+    private static final LocalDate END_DATE = LocalDate.of(2099, 6, 3);
+
+    @Mock
+    private CarAvailabilityRepository carAvailabilityRepository;
+
+    @Mock
+    private RentalRepository rentalRepository;
+
+    @Mock
+    private CarValidationService carValidationService;
+
+    @Mock
+    private CarAvailabilityValidationService validationService;
+
+    @Mock
+    private ModelMapper modelMapper;
+
+    private CarAvailabilityServiceImpl availabilityService;
+
+    @BeforeEach
+    void setUp() {
+        availabilityService = new CarAvailabilityServiceImpl(
+                carAvailabilityRepository,
+                rentalRepository,
+                carValidationService,
+                validationService,
+                modelMapper
+        );
+    }
+
+    @Test
+    void shouldBlockEveryDateInHalfOpenPeriodAndClosePendingRequests() {
+        Car car = createCar();
+
+        CarAvailabilityRequestDTO request = availabilityRequest(UnavailabilityReason.MAINTENANCE);
+
+        when(carValidationService.getActiveCarForUpdateAndVerifyOwner(CAR_ID, OWNER_ID))
+                .thenReturn(car);
+
+        when(validationService.isCarAvailable(CAR_ID, START_DATE, END_DATE))
+                .thenReturn(true);
+
+        when(carAvailabilityRepository.saveAll(anyList()))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        when(modelMapper.map(any(CarAvailability.class), eq(CarAvailabilityResponseDTO.class)))
+                .thenAnswer(invocation -> {
+                    CarAvailability availability = invocation.getArgument(0);
+
+                    return CarAvailabilityResponseDTO.builder()
+                            .carId(availability.getCar().getId())
+                            .unavailableDate(availability.getUnavailableDate())
+                            .reason(availability.getReason())
+                            .build();
+                });
+
+        List<CarAvailabilityResponseDTO> response =
+                availabilityService.blockCarDates(
+                        CAR_ID,
+                        OWNER_ID,
+                        request
+                );
+
+        ArgumentCaptor<List<CarAvailability>> availabilityCaptor = availabilityListCaptor();
+
+        verify(carAvailabilityRepository).saveAll(availabilityCaptor.capture());
+
+        List<CarAvailability> savedAvailabilities = availabilityCaptor.getValue();
+
+        assertAll(
+                () -> assertEquals(2, savedAvailabilities.size()),
+                () -> assertSame(
+                        car,
+                        savedAvailabilities.get(0).getCar()
+                ),
+                () -> assertEquals(
+                        START_DATE,
+                        savedAvailabilities.get(0).getUnavailableDate()
+                ),
+                () -> assertEquals(
+                        START_DATE.plusDays(1),
+                        savedAvailabilities.get(1).getUnavailableDate()
+                ),
+                () -> assertEquals(
+                        UnavailabilityReason.MAINTENANCE,
+                        savedAvailabilities.get(0).getReason()
+                ),
+                () -> assertEquals(
+                        UnavailabilityReason.MAINTENANCE,
+                        savedAvailabilities.get(1).getReason()
+                ),
+                () -> assertEquals(2, response.size()),
+                () -> assertEquals(
+                        START_DATE,
+                        response.get(0).getUnavailableDate()
+                ),
+                () -> assertEquals(
+                        START_DATE.plusDays(1),
+                        response.get(1).getUnavailableDate()
+                )
+        );
+
+        verify(rentalRepository).markPendingRentalsAsUnavailableForBlockedPeriod(
+                eq(CAR_ID),
+                eq(START_DATE),
+                eq(END_DATE),
+                eq(RentalStatus.PENDING),
+                eq(RentalStatus.UNAVAILABLE),
+                any(LocalDateTime.class)
+        );
+    }
+
+    @Test
+    void shouldRejectRentedReasonFromOwnerManagedRequest() {
+        Car car = createCar();
+
+        CarAvailabilityRequestDTO request = availabilityRequest(UnavailabilityReason.RENTED);
+
+        when(carValidationService.getActiveCarForUpdateAndVerifyOwner(CAR_ID, OWNER_ID))
+                .thenReturn(car);
+
+        InvalidOperationException exception = assertThrows(
+                InvalidOperationException.class,
+                () -> availabilityService.blockCarDates(CAR_ID, OWNER_ID, request)
+        );
+
+        assertEquals(
+                "RENTED availability can only be managed by the rental system",
+                exception.getMessage()
+        );
+
+        verifyNoInteractions(
+                validationService,
+                carAvailabilityRepository,
+                rentalRepository,
+                modelMapper
+        );
+    }
+
+    @Test
+    void shouldRejectBlockingAlreadyUnavailablePeriod() {
+        Car car = createCar();
+
+        CarAvailabilityRequestDTO request = availabilityRequest(UnavailabilityReason.PERSONAL_USE);
+
+        when(carValidationService.getActiveCarForUpdateAndVerifyOwner(CAR_ID, OWNER_ID))
+                .thenReturn(car);
+
+        when(validationService.isCarAvailable(CAR_ID, START_DATE, END_DATE))
+                .thenReturn(false);
+
+        DateUnavailableException exception = assertThrows(
+                DateUnavailableException.class,
+                () -> availabilityService.blockCarDates(CAR_ID, OWNER_ID, request)
+        );
+
+        assertEquals(
+                "Car is already unavailable in this date range",
+                exception.getMessage()
+        );
+
+        verify(carAvailabilityRepository, never()).saveAll(anyList());
+
+        verifyNoInteractions(rentalRepository, modelMapper);
+    }
+
+    @Test
+    void shouldBlockRentalDatesWithSystemManagedReason() {
+        Car car = createCar();
+
+        when(carValidationService.getCarOrThrow(CAR_ID))
+                .thenReturn(car);
+
+        when(validationService.isCarAvailable(CAR_ID, START_DATE, END_DATE))
+                .thenReturn(true);
+
+        when(carAvailabilityRepository.saveAll(anyList()))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        availabilityService.blockCarDatesForRental(CAR_ID, START_DATE, END_DATE);
+
+        ArgumentCaptor<List<CarAvailability>> availabilityCaptor = availabilityListCaptor();
+
+        verify(carAvailabilityRepository).saveAll(availabilityCaptor.capture());
+
+        List<CarAvailability> savedAvailabilities = availabilityCaptor.getValue();
+
+        assertAll(
+                () -> assertEquals(2, savedAvailabilities.size()),
+                () -> assertEquals(
+                        START_DATE,
+                        savedAvailabilities.get(0).getUnavailableDate()
+                ),
+                () -> assertEquals(
+                        START_DATE.plusDays(1),
+                        savedAvailabilities.get(1).getUnavailableDate()
+                ),
+                () -> assertTrue(
+                        savedAvailabilities.stream()
+                                .allMatch(availability -> availability.getReason() == UnavailabilityReason.RENTED)
+                )
+        );
+
+        verifyNoInteractions(rentalRepository, modelMapper);
+    }
+
+    @Test
+    void shouldUnblockOwnerManagedDates() {
+        when(carValidationService.getActiveCarForUpdateAndVerifyOwner(CAR_ID, OWNER_ID))
+                .thenReturn(createCar());
+
+        when(validationService.isCarAvailable(CAR_ID, START_DATE, END_DATE))
+                .thenReturn(false);
+
+        when(carAvailabilityRepository.existsUnavailableDateForCarInPeriodWithReason(
+                        CAR_ID,
+                        START_DATE,
+                        END_DATE,
+                        UnavailabilityReason.RENTED
+                ))
+                .thenReturn(false);
+
+        availabilityService.unblockCarDates(
+                CAR_ID,
+                OWNER_ID,
+                START_DATE,
+                END_DATE
+        );
+
+        verify(carAvailabilityRepository).deleteUnavailableDatesForCarInPeriodExcludingReason(
+                        CAR_ID,
+                        START_DATE,
+                        END_DATE,
+                        UnavailabilityReason.RENTED
+                );
+    }
+
+    @Test
+    void shouldRejectUnblockingPeriodThatIsAlreadyAvailable() {
+        when(carValidationService.getActiveCarForUpdateAndVerifyOwner(CAR_ID, OWNER_ID))
+                .thenReturn(createCar());
+
+        when(validationService.isCarAvailable(CAR_ID, START_DATE, END_DATE))
+                .thenReturn(true);
+
+        when(carAvailabilityRepository.existsUnavailableDateForCarInPeriodWithReason(CAR_ID, START_DATE, END_DATE, UnavailabilityReason.RENTED))
+                .thenReturn(false);
+
+        DateUnavailableException exception = assertThrows(
+                DateUnavailableException.class,
+                () -> availabilityService.unblockCarDates(
+                        CAR_ID,
+                        OWNER_ID,
+                        START_DATE,
+                        END_DATE
+                )
+        );
+
+        assertEquals(
+                "Car is not unavailable in this date range",
+                exception.getMessage()
+        );
+
+        verify(carAvailabilityRepository, never()).deleteUnavailableDatesForCarInPeriodExcludingReason(
+                        anyLong(),
+                        any(LocalDate.class),
+                        any(LocalDate.class),
+                        any(UnavailabilityReason.class)
+                );
+    }
+
+    @Test
+    void shouldRejectManualUnblockingWhenPeriodContainsRentedDate() {
+        when(carValidationService.getActiveCarForUpdateAndVerifyOwner(CAR_ID, OWNER_ID))
+                .thenReturn(createCar());
+
+        when(validationService.isCarAvailable(CAR_ID, START_DATE, END_DATE))
+                .thenReturn(false);
+
+        when(carAvailabilityRepository.existsUnavailableDateForCarInPeriodWithReason(
+                        CAR_ID,
+                        START_DATE,
+                        END_DATE,
+                        UnavailabilityReason.RENTED
+                )
+        )
+                .thenReturn(true);
+
+        InvalidOperationException exception = assertThrows(
+                InvalidOperationException.class,
+                () -> availabilityService.unblockCarDates(
+                        CAR_ID,
+                        OWNER_ID,
+                        START_DATE,
+                        END_DATE
+                )
+        );
+
+        assertEquals(
+                "Dates reserved by a rental cannot be manually unblocked",
+                exception.getMessage()
+        );
+
+        verify(carAvailabilityRepository, never())
+                .deleteUnavailableDatesForCarInPeriodExcludingReason(
+                        anyLong(),
+                        any(LocalDate.class),
+                        any(LocalDate.class),
+                        any(UnavailabilityReason.class)
+                );
+    }
+
+    @Test
+    void shouldInternallyUnblockOnlyRentedDates() {
+        availabilityService.unblockCarDatesInternal(CAR_ID, START_DATE, END_DATE);
+
+        verify(carAvailabilityRepository).deleteUnavailableDatesForCarInPeriodWithReason(
+                        CAR_ID,
+                        START_DATE,
+                        END_DATE,
+                        UnavailabilityReason.RENTED
+                );
+
+        verifyNoInteractions(
+                carValidationService,
+                validationService,
+                rentalRepository,
+                modelMapper
+        );
+    }
+
+    private Car createCar() {
+        return Car.builder()
+                .id(CAR_ID)
+                .build();
+    }
+
+    private CarAvailabilityRequestDTO availabilityRequest(UnavailabilityReason reason) {
+        return CarAvailabilityRequestDTO.builder()
+                .startDate(START_DATE)
+                .endDate(END_DATE)
+                .reason(reason)
+                .build();
+    }
+
+    @SuppressWarnings("unchecked")
+    private ArgumentCaptor<List<CarAvailability>> availabilityListCaptor() {
+        return ArgumentCaptor.forClass(List.class);
+    }
+}

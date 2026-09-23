@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDate;
 
 @Service
@@ -14,6 +15,7 @@ import java.time.LocalDate;
 public class CarAvailabilityValidationServiceImpl implements CarAvailabilityValidationService {
 
     private final CarAvailabilityRepository carAvailabilityRepository;
+    private final Clock clock;
 
     @Override
     @Transactional(readOnly = true)
@@ -31,7 +33,7 @@ public class CarAvailabilityValidationServiceImpl implements CarAvailabilityVali
             throw new InvalidDateRangeException("End date must be after start date.");
         }
 
-        if (startDate.isBefore(LocalDate.now())) {
+        if (startDate.isBefore(LocalDate.now(clock))) {
             throw new InvalidDateRangeException("Start date cannot be in the past.");
         }
     }

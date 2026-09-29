@@ -7,6 +7,8 @@ import com.driftify.service.UserService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -153,6 +155,32 @@ class UserControllerTest {
                 .andExpect(jsonPath(
                         "$.validationErrors",
                         hasItem("First name must be between 2 and 50 characters")
+                ));
+
+        verifyNoInteractions(userService);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "firstName, First name cannot be blank",
+            "lastName, Last name cannot be blank",
+            "phoneNumber, Phone number cannot be blank"
+    })
+    void shouldRejectProfileUpdateWithWhitespaceOnlyIdentityField(String fieldName, String expectedMessage) throws Exception {
+        mockMvc.perform(patch("/users/me")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                              "%s": "       "
+                            }
+                            """.formatted(fieldName)))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.businessErrorCode").value(330))
+                .andExpect(jsonPath("$.businessErrorDescription").value("Validation failed"))
+                .andExpect(jsonPath(
+                        "$.validationErrors",
+                        hasItem(expectedMessage)
                 ));
 
         verifyNoInteractions(userService);

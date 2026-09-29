@@ -13,6 +13,10 @@ import com.driftify.repository.RentalRepository;
 import com.driftify.service.*;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,7 +25,6 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -68,24 +71,24 @@ public class RentalServiceImpl implements RentalService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<RentalResponseDTO> getUserRentals(Long renterId) {
+    public Page<RentalResponseDTO> getUserRentals(Long renterId, int page, int size) {
         userValidationService.verifyUserExists(renterId);
 
-        return rentalRepository.findByRenterId(renterId)
-                .stream()
-                .map(rental -> modelMapper.map(rental, RentalResponseDTO.class))
-                .toList();
+        Pageable pageable = createRentalHistoryPageable(page, size);
+
+        return rentalRepository.findByRenterId(renterId, pageable)
+                .map(rental -> modelMapper.map(rental, RentalResponseDTO.class));
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<RentalResponseDTO> getOwnerRentals(Long ownerId) {
+    public Page<RentalResponseDTO> getOwnerRentals(Long ownerId, int page, int size) {
         userValidationService.verifyUserExists(ownerId);
 
-        return rentalRepository.findByCarOwnerId(ownerId)
-                .stream()
-                .map(rental -> modelMapper.map(rental, RentalResponseDTO.class))
-                .toList();
+        Pageable pageable = createRentalHistoryPageable(page, size);
+
+        return rentalRepository.findByCarOwnerId(ownerId, pageable)
+                .map(rental -> modelMapper.map(rental, RentalResponseDTO.class));
     }
 
     @Override
@@ -230,6 +233,15 @@ public class RentalServiceImpl implements RentalService {
         }
     }
 
+    private Pageable createRentalHistoryPageable(int page, int size) {
+        Sort rentalHistoryOrder = Sort.by(
+                Sort.Order.desc("createdAt"),
+                Sort.Order.desc("id")
+        );
+
+        return PageRequest.of(page, size, rentalHistoryOrder);
+    }
+
     private Rental applyStatusUpdate(Rental rental, RentalStatus newStatus) {
         LocalDateTime transitionTime = LocalDateTime.now(clock);
 
@@ -246,7 +258,8 @@ public class RentalServiceImpl implements RentalService {
             case PICKED_UP -> rental.setPickedUpAt(transitionTime);
             case RETURNED -> rental.setReturnedAt(transitionTime);
             case COMPLETED -> rental.setCompletedAt(transitionTime);
-            default -> {}
+            default -> {
+            }
         }
     }
 

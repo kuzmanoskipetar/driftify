@@ -7,14 +7,15 @@ import com.driftify.model.dto.RentalStatusResponseDTO;
 import com.driftify.model.dto.RentalStatusUpdateDTO;
 import com.driftify.service.RentalService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/rentals")
@@ -32,17 +33,35 @@ public class RentalController {
     }
 
     @GetMapping("/user")
-    public ResponseEntity<List<RentalResponseDTO>> getUserRentals(
-            @AuthenticationPrincipal User user
+    public ResponseEntity<Page<RentalResponseDTO>> getUserRentals(
+            @AuthenticationPrincipal User user,
+
+            @RequestParam(defaultValue = "0")
+            @Min(value = 0, message = "Page must be zero or greater")
+            int page,
+
+            @RequestParam(defaultValue = "10")
+            @Min(value = 1, message = "Page size must be at least 1")
+            @Max(value = 100, message = "Page size must not exceed 100")
+            int size
     ) {
-        return ResponseEntity.ok(rentalService.getUserRentals(user.getId()));
+        return ResponseEntity.ok(rentalService.getUserRentals(user.getId(), page, size));
     }
 
     @GetMapping("/owner")
-    public ResponseEntity<List<RentalResponseDTO>> getOwnerRentals(
-            @AuthenticationPrincipal User user
+    public ResponseEntity<Page<RentalResponseDTO>> getOwnerRentals(
+            @AuthenticationPrincipal User user,
+
+            @RequestParam(defaultValue = "0")
+            @Min(value = 0, message = "Page must be zero or greater")
+            int page,
+
+            @RequestParam(defaultValue = "10")
+            @Min(value = 1, message = "Page size must be at least 1")
+            @Max(value = 100, message = "Page size must not exceed 100")
+            int size
     ) {
-        return ResponseEntity.ok(rentalService.getOwnerRentals(user.getId()));
+        return ResponseEntity.ok(rentalService.getOwnerRentals(user.getId(), page, size));
     }
 
     @GetMapping("/{rentalId}")

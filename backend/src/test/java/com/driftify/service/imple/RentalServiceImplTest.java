@@ -27,6 +27,10 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.modelmapper.ModelMapper;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 import java.math.BigDecimal;
 import java.time.*;
@@ -905,8 +909,12 @@ class RentalServiceImplTest {
                 .id(102L)
                 .build();
 
-        when(rentalRepository.findByRenterId(RENTER_ID))
-                .thenReturn(List.of(firstRental, secondRental));
+        Page<Rental> rentalPage = new PageImpl<>(
+                List.of(firstRental, secondRental)
+        );
+
+        when(rentalRepository.findByRenterId(eq(RENTER_ID), any(Pageable.class)))
+                .thenReturn(rentalPage);
 
         when(modelMapper.map(firstRental, RentalResponseDTO.class))
                 .thenReturn(firstResponse);
@@ -914,18 +922,42 @@ class RentalServiceImplTest {
         when(modelMapper.map(secondRental, RentalResponseDTO.class))
                 .thenReturn(secondResponse);
 
-        List<RentalResponseDTO> responses = rentalService.getUserRentals(RENTER_ID);
+        Page<RentalResponseDTO> responses = rentalService.getUserRentals(
+                RENTER_ID,
+                0,
+                10
+        );
+
+        ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
 
         assertAll(
-                () -> assertEquals(2, responses.size()),
-                () -> assertSame(firstResponse, responses.get(0)),
-                () -> assertSame(secondResponse, responses.get(1))
+                () -> assertEquals(2, responses.getTotalElements()),
+                () -> assertSame(firstResponse, responses.getContent().get(0)),
+                () -> assertSame(secondResponse, responses.getContent().get(1))
         );
 
         verify(userValidationService).verifyUserExists(RENTER_ID);
-        verify(rentalRepository).findByRenterId(RENTER_ID);
+        verify(rentalRepository).findByRenterId(eq(RENTER_ID), pageableCaptor.capture());
         verify(modelMapper).map(firstRental, RentalResponseDTO.class);
         verify(modelMapper).map(secondRental, RentalResponseDTO.class);
+
+        Pageable capturedPageable = pageableCaptor.getValue();
+
+        Sort.Order createdAtOrder = capturedPageable.getSort()
+                .getOrderFor("createdAt");
+
+        Sort.Order idOrder = capturedPageable.getSort()
+                .getOrderFor("id");
+
+        assertNotNull(createdAtOrder);
+        assertNotNull(idOrder);
+
+        assertAll(
+                () -> assertEquals(0, capturedPageable.getPageNumber()),
+                () -> assertEquals(10, capturedPageable.getPageSize()),
+                () -> assertEquals(Sort.Direction.DESC, createdAtOrder.getDirection()),
+                () -> assertEquals(Sort.Direction.DESC, idOrder.getDirection())
+        );
     }
 
     @Test
@@ -952,8 +984,12 @@ class RentalServiceImplTest {
                 .id(102L)
                 .build();
 
-        when(rentalRepository.findByCarOwnerId(OWNER_ID))
-                .thenReturn(List.of(firstRental, secondRental));
+        Page<Rental> rentalPage = new PageImpl<>(
+                List.of(firstRental, secondRental)
+        );
+
+        when(rentalRepository.findByCarOwnerId(eq(OWNER_ID), any(Pageable.class)))
+                .thenReturn(rentalPage);
 
         when(modelMapper.map(firstRental, RentalResponseDTO.class))
                 .thenReturn(firstResponse);
@@ -961,18 +997,42 @@ class RentalServiceImplTest {
         when(modelMapper.map(secondRental, RentalResponseDTO.class))
                 .thenReturn(secondResponse);
 
-        List<RentalResponseDTO> responses = rentalService.getOwnerRentals(OWNER_ID);
+        Page<RentalResponseDTO> responses = rentalService.getOwnerRentals(
+                OWNER_ID,
+                1,
+                5
+        );
+
+        ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
 
         assertAll(
-                () -> assertEquals(2, responses.size()),
-                () -> assertSame(firstResponse, responses.get(0)),
-                () -> assertSame(secondResponse, responses.get(1))
+                () -> assertEquals(2, responses.getTotalElements()),
+                () -> assertSame(firstResponse, responses.getContent().get(0)),
+                () -> assertSame(secondResponse, responses.getContent().get(1))
         );
 
         verify(userValidationService).verifyUserExists(OWNER_ID);
-        verify(rentalRepository).findByCarOwnerId(OWNER_ID);
+        verify(rentalRepository).findByCarOwnerId(eq(OWNER_ID), pageableCaptor.capture());
         verify(modelMapper).map(firstRental, RentalResponseDTO.class);
         verify(modelMapper).map(secondRental, RentalResponseDTO.class);
+
+        Pageable capturedPageable = pageableCaptor.getValue();
+
+        Sort.Order createdAtOrder = capturedPageable.getSort()
+                .getOrderFor("createdAt");
+
+        Sort.Order idOrder = capturedPageable.getSort()
+                .getOrderFor("id");
+
+        assertNotNull(createdAtOrder);
+        assertNotNull(idOrder);
+
+        assertAll(
+                () -> assertEquals(1, capturedPageable.getPageNumber()),
+                () -> assertEquals(5, capturedPageable.getPageSize()),
+                () -> assertEquals(Sort.Direction.DESC, createdAtOrder.getDirection()),
+                () -> assertEquals(Sort.Direction.DESC, idOrder.getDirection())
+        );
     }
 
     @ParameterizedTest

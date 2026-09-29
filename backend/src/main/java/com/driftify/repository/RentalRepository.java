@@ -3,6 +3,8 @@ package com.driftify.repository;
 import com.driftify.model.Rental;
 import com.driftify.model.enumeration.RentalStatus;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -10,17 +12,16 @@ import org.springframework.stereotype.Repository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.Optional;
 
 @Repository
 public interface RentalRepository extends JpaRepository<Rental, Long> {
 
     @EntityGraph(attributePaths = {"car", "renter"})
-    List<Rental> findByRenterId(Long userId);
+    Page<Rental> findByRenterId(Long renterId, Pageable pageable);
 
     @EntityGraph(attributePaths = {"car", "renter"})
-    List<Rental> findByCarOwnerId(Long ownerId);
+    Page<Rental> findByCarOwnerId(Long ownerId, Pageable pageable);
 
     long countByCarOwnerIdAndStatus(Long ownerId, RentalStatus status);
 
@@ -115,10 +116,10 @@ public interface RentalRepository extends JpaRepository<Rental, Long> {
     );
 
     @Query("""
-        SELECT rental.car.id
-        FROM Rental rental
-        WHERE rental.id = :rentalId
-        """)
+            SELECT rental.car.id
+            FROM Rental rental
+            WHERE rental.id = :rentalId
+            """)
     Optional<Long> findCarIdByRentalId(@Param("rentalId") Long rentalId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

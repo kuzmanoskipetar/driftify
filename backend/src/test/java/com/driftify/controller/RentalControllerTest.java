@@ -18,6 +18,8 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -32,16 +34,11 @@ import java.util.List;
 import static org.hamcrest.Matchers.hasItems;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(
         controllers = RentalController.class,
@@ -154,33 +151,55 @@ class RentalControllerTest {
     void shouldReturnAuthenticatedUserRentals() throws Exception {
         RentalResponseDTO response = createRentalResponse();
 
-        when(rentalService.getUserRentals(USER_ID))
-                .thenReturn(List.of(response));
+        PageImpl<RentalResponseDTO> rentalPage = new PageImpl<>(
+                List.of(response),
+                PageRequest.of(1, 5),
+                6
+        );
 
-        mockMvc.perform(get("/rentals/user"))
+        when(rentalService.getUserRentals(USER_ID, 1, 5))
+                .thenReturn(rentalPage);
+
+        mockMvc.perform(get("/rentals/user")
+                        .param("page", "1")
+                        .param("size", "5"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$[0].id").value(RENTAL_ID))
-                .andExpect(jsonPath("$[0].renterId").value(USER_ID))
-                .andExpect(jsonPath("$[0].status").value("PENDING"));
+                .andExpect(jsonPath("$.content[0].id").value(RENTAL_ID))
+                .andExpect(jsonPath("$.content[0].renterId").value(USER_ID))
+                .andExpect(jsonPath("$.content[0].status").value("PENDING"))
+                .andExpect(jsonPath("$.page.number").value(1))
+                .andExpect(jsonPath("$.page.size").value(5))
+                .andExpect(jsonPath("$.page.totalElements").value(6))
+                .andExpect(jsonPath("$.page.totalPages").value(2));
 
-        verify(rentalService).getUserRentals(USER_ID);
+        verify(rentalService).getUserRentals(USER_ID, 1, 5);
     }
 
     @Test
     void shouldReturnAuthenticatedOwnerRentals() throws Exception {
         RentalResponseDTO response = createRentalResponse();
 
-        when(rentalService.getOwnerRentals(USER_ID))
-                .thenReturn(List.of(response));
+        PageImpl<RentalResponseDTO> rentalPage = new PageImpl<>(
+                List.of(response),
+                PageRequest.of(0, 10),
+                1
+        );
+
+        when(rentalService.getOwnerRentals(USER_ID, 0, 10))
+                .thenReturn(rentalPage);
 
         mockMvc.perform(get("/rentals/owner"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$[0].id").value(RENTAL_ID))
-                .andExpect(jsonPath("$[0].carId").value(CAR_ID));
+                .andExpect(jsonPath("$.content[0].id").value(RENTAL_ID))
+                .andExpect(jsonPath("$.content[0].carId").value(CAR_ID))
+                .andExpect(jsonPath("$.page.number").value(0))
+                .andExpect(jsonPath("$.page.size").value(10))
+                .andExpect(jsonPath("$.page.totalElements").value(1))
+                .andExpect(jsonPath("$.page.totalPages").value(1));
 
-        verify(rentalService).getOwnerRentals(USER_ID);
+        verify(rentalService).getOwnerRentals(USER_ID, 0, 10);
     }
 
     @Test

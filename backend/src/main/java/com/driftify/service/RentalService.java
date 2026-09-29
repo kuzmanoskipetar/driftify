@@ -4,15 +4,14 @@ import com.driftify.model.dto.RentalRequestDTO;
 import com.driftify.model.dto.RentalResponseDTO;
 import com.driftify.model.dto.RentalStatusResponseDTO;
 import com.driftify.model.dto.RentalStatusUpdateDTO;
-
-import java.util.List;
+import org.springframework.data.domain.Page;
 
 public interface RentalService {
     RentalResponseDTO createRental(Long renterId, RentalRequestDTO rentalRequestDTO);
 
-    List<RentalResponseDTO> getUserRentals(Long userId);
+    Page<RentalResponseDTO> getUserRentals(Long renterId, int page, int size);
 
-    List<RentalResponseDTO> getOwnerRentals(Long ownerId);
+    Page<RentalResponseDTO> getOwnerRentals(Long ownerId, int page, int size);
 
     RentalResponseDTO getRentalById(Long userId, Long rentalId);
 

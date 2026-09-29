@@ -20,8 +20,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.modelmapper.ModelMapper;
 
-import java.time.LocalDate;
-import java.time.LocalDateTime;
+import java.time.*;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -37,6 +36,20 @@ class CarAvailabilityServiceImplTest {
     private static final LocalDate START_DATE = LocalDate.of(2099, 6, 1);
 
     private static final LocalDate END_DATE = LocalDate.of(2099, 6, 3);
+
+    private static final Clock FIXED_CLOCK = Clock.fixed(
+            Instant.parse("2026-09-29T10:15:30Z"),
+            ZoneId.of("Europe/Skopje")
+    );
+
+    private static final LocalDateTime BLOCKED_AT = LocalDateTime.of(
+            2026,
+            9,
+            29,
+            12,
+            15,
+            30
+    );
 
     @Mock
     private CarAvailabilityRepository carAvailabilityRepository;
@@ -62,7 +75,8 @@ class CarAvailabilityServiceImplTest {
                 rentalRepository,
                 carValidationService,
                 validationService,
-                modelMapper
+                modelMapper,
+                FIXED_CLOCK
         );
     }
 
@@ -139,12 +153,12 @@ class CarAvailabilityServiceImplTest {
         );
 
         verify(rentalRepository).markPendingRentalsAsUnavailableForBlockedPeriod(
-                eq(CAR_ID),
-                eq(START_DATE),
-                eq(END_DATE),
-                eq(RentalStatus.PENDING),
-                eq(RentalStatus.UNAVAILABLE),
-                any(LocalDateTime.class)
+                CAR_ID,
+                START_DATE,
+                END_DATE,
+                RentalStatus.PENDING,
+                RentalStatus.UNAVAILABLE,
+                BLOCKED_AT
         );
     }
 
@@ -251,11 +265,11 @@ class CarAvailabilityServiceImplTest {
                 .thenReturn(false);
 
         when(carAvailabilityRepository.existsUnavailableDateForCarInPeriodWithReason(
-                        CAR_ID,
-                        START_DATE,
-                        END_DATE,
-                        UnavailabilityReason.RENTED
-                ))
+                CAR_ID,
+                START_DATE,
+                END_DATE,
+                UnavailabilityReason.RENTED
+        ))
                 .thenReturn(false);
 
         availabilityService.unblockCarDates(
@@ -266,11 +280,11 @@ class CarAvailabilityServiceImplTest {
         );
 
         verify(carAvailabilityRepository).deleteUnavailableDatesForCarInPeriodExcludingReason(
-                        CAR_ID,
-                        START_DATE,
-                        END_DATE,
-                        UnavailabilityReason.RENTED
-                );
+                CAR_ID,
+                START_DATE,
+                END_DATE,
+                UnavailabilityReason.RENTED
+        );
     }
 
     @Test
@@ -300,11 +314,11 @@ class CarAvailabilityServiceImplTest {
         );
 
         verify(carAvailabilityRepository, never()).deleteUnavailableDatesForCarInPeriodExcludingReason(
-                        anyLong(),
-                        any(LocalDate.class),
-                        any(LocalDate.class),
-                        any(UnavailabilityReason.class)
-                );
+                anyLong(),
+                any(LocalDate.class),
+                any(LocalDate.class),
+                any(UnavailabilityReason.class)
+        );
     }
 
     @Test
@@ -353,11 +367,11 @@ class CarAvailabilityServiceImplTest {
         availabilityService.unblockCarDatesInternal(CAR_ID, START_DATE, END_DATE);
 
         verify(carAvailabilityRepository).deleteUnavailableDatesForCarInPeriodWithReason(
-                        CAR_ID,
-                        START_DATE,
-                        END_DATE,
-                        UnavailabilityReason.RENTED
-                );
+                CAR_ID,
+                START_DATE,
+                END_DATE,
+                UnavailabilityReason.RENTED
+        );
 
         verifyNoInteractions(
                 carValidationService,

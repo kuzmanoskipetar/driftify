@@ -18,6 +18,7 @@ import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -33,6 +34,7 @@ public class CarAvailabilityServiceImpl implements CarAvailabilityService {
     private final CarValidationService carValidationService;
     private final CarAvailabilityValidationService validationService;
     private final ModelMapper modelMapper;
+    private final Clock clock;
 
     @Override
     public List<CarAvailabilityResponseDTO> blockCarDates(Long carId, Long userId, CarAvailabilityRequestDTO requestDTO) {
@@ -92,7 +94,7 @@ public class CarAvailabilityServiceImpl implements CarAvailabilityService {
                 endDate,
                 RentalStatus.PENDING,
                 RentalStatus.UNAVAILABLE,
-                LocalDateTime.now()
+                LocalDateTime.now(clock)
         );
     }
 

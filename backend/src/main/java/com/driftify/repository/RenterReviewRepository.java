@@ -10,7 +10,6 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -19,13 +18,10 @@ public interface RenterReviewRepository extends JpaRepository<RenterReview, Long
     boolean existsByRentalId(Long rentalId);
 
     @EntityGraph(attributePaths = {"rental.renter", "reviewer"})
-    List<RenterReview> findByRentalRenterId(Long renterId);
-
-    @EntityGraph(attributePaths = {"rental.renter", "reviewer"})
     Page<RenterReview> findByRentalRenterId(Long renterId, Pageable pageable);
 
     @EntityGraph(attributePaths = {"rental.renter", "reviewer"})
-    List<RenterReview> findByReviewerId(Long reviewerId);
+    Page<RenterReview> findByReviewerId(Long reviewerId, Pageable pageable);
 
     @EntityGraph(attributePaths = {"rental.renter", "reviewer"})
     Optional<RenterReview> findByRentalIdAndReviewerId(Long rentalId, Long reviewerId);

@@ -21,8 +21,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
-
 @RestController
 @RequestMapping("/renter-reviews")
 @RequiredArgsConstructor
@@ -41,12 +39,7 @@ public class RenterReviewController {
     }
 
     @GetMapping("/renter/{renterId}")
-    public ResponseEntity<List<RenterReviewResponseDTO>> getReviewsByRenter(@PathVariable Long renterId) {
-        return ResponseEntity.ok(renterReviewService.getReviewsByRenter(renterId));
-    }
-
-    @GetMapping("/renter/{renterId}/paginated")
-    public ResponseEntity<Page<RenterReviewResponseDTO>> getReviewsByRenterPaginated(
+    public ResponseEntity<Page<RenterReviewResponseDTO>> getReviewsByRenter(
             @PathVariable Long renterId,
 
             @RequestParam(defaultValue = "0")
@@ -58,20 +51,27 @@ public class RenterReviewController {
             @Max(value = 100, message = "Page size must not exceed 100")
             int size
     ) {
-        return ResponseEntity.ok(
-                renterReviewService.getReviewsByRenterPaginated(renterId, page, size)
-        );
+        return ResponseEntity.ok(renterReviewService.getReviewsByRenter(renterId, page, size));
     }
 
     @GetMapping("/my-reviews")
-    public ResponseEntity<List<RenterReviewResponseDTO>> getMyWrittenReviews(@AuthenticationPrincipal User user) {
-        return ResponseEntity.ok(renterReviewService.getReviewsWrittenByOwner(user.getId()));
+    public ResponseEntity<Page<RenterReviewResponseDTO>> getMyWrittenReviews(
+            @AuthenticationPrincipal User user,
+
+            @RequestParam(defaultValue = "0")
+            @Min(value = 0, message = "Page must be zero or greater")
+            int page,
+
+            @RequestParam(defaultValue = "10")
+            @Min(value = 1, message = "Page size must be at least 1")
+            @Max(value = 100, message = "Page size must not exceed 100")
+            int size
+    ) {
+        return ResponseEntity.ok(renterReviewService.getReviewsWrittenByOwner(user.getId(), page, size));
     }
 
     @GetMapping("/my-reviews/{rentalId}")
     public ResponseEntity<RenterReviewResponseDTO> getMyReviewForRental(@PathVariable Long rentalId, @AuthenticationPrincipal User user) {
-        return ResponseEntity.ok(
-                renterReviewService.getOwnerReviewForRental(rentalId, user.getId())
-        );
+        return ResponseEntity.ok(renterReviewService.getOwnerReviewForRental(rentalId, user.getId()));
     }
 }

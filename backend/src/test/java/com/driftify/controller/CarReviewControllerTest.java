@@ -16,6 +16,7 @@ import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -30,14 +31,10 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(
         controllers = CarReviewController.class,
@@ -145,45 +142,37 @@ class CarReviewControllerTest {
     }
 
     @Test
-    void shouldReturnReviewsForCar() throws Exception {
+    void shouldReturnPaginatedReviewsForCar() throws Exception {
         CarReviewResponseDTO response = createReviewResponse();
 
-        when(carReviewService.getReviewsByCar(CAR_ID))
-                .thenReturn(List.of(response));
+        Page<CarReviewResponseDTO> resultPage = new PageImpl<>(
+                List.of(response),
+                PageRequest.of(2, 5),
+                11
+        );
 
-        mockMvc.perform(get("/reviews/car/{carId}", CAR_ID))
-                .andExpect(status().isOk())
-                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$[0].id").value(REVIEW_ID))
-                .andExpect(jsonPath("$[0].carId").value(CAR_ID))
-                .andExpect(jsonPath("$[0].rating").value(5));
-
-        verify(carReviewService).getReviewsByCar(CAR_ID);
-    }
-
-    @Test
-    void shouldPassPaginationParametersToReviewService() throws Exception {
-        CarReviewResponseDTO response = createReviewResponse();
-        Page<CarReviewResponseDTO> resultPage = new PageImpl<>(List.of(response));
-
-        when(carReviewService.getReviewsByCarPaginated(CAR_ID, 2, 5))
+        when(carReviewService.getReviewsByCar(CAR_ID, 2, 5))
                 .thenReturn(resultPage);
 
-        mockMvc.perform(get("/reviews/car/{carId}/paginated", CAR_ID)
+        mockMvc.perform(get("/reviews/car/{carId}", CAR_ID)
                         .param("page", "2")
                         .param("size", "5"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.content[0].id").value(REVIEW_ID))
-                .andExpect(jsonPath("$.content[0].rating").value(5));
+                .andExpect(jsonPath("$.content[0].carId").value(CAR_ID))
+                .andExpect(jsonPath("$.content[0].rating").value(5))
+                .andExpect(jsonPath("$.page.number").value(2))
+                .andExpect(jsonPath("$.page.size").value(5))
+                .andExpect(jsonPath("$.page.totalElements").value(11))
+                .andExpect(jsonPath("$.page.totalPages").value(3));
 
-        verify(carReviewService).getReviewsByCarPaginated(CAR_ID, 2, 5);
+        verify(carReviewService).getReviewsByCar(CAR_ID, 2, 5);
     }
 
     @Test
     void shouldRejectNegativeReviewPageNumber() throws Exception {
-        mockMvc.perform(get(
-                "/reviews/car/{carId}/paginated", CAR_ID)
+        mockMvc.perform(get("/reviews/car/{carId}", CAR_ID)
                         .param("page", "-1")
                         .param("size", "10"))
                 .andExpect(status().isBadRequest())
@@ -199,19 +188,28 @@ class CarReviewControllerTest {
     }
 
     @Test
-    void shouldReturnReviewsWrittenByAuthenticatedUser() throws Exception {
+    void shouldReturnPaginatedReviewsWrittenByAuthenticatedUser() throws Exception {
         CarReviewResponseDTO response = createReviewResponse();
 
-        when(carReviewService.getReviewsByReviewer(REVIEWER_ID))
-                .thenReturn(List.of(response));
+        Page<CarReviewResponseDTO> resultPage = new PageImpl<>(
+                List.of(response),
+                PageRequest.of(0, 10),
+                1
+        );
+
+        when(carReviewService.getReviewsByReviewer(REVIEWER_ID, 0, 10))
+                .thenReturn(resultPage);
 
         mockMvc.perform(get("/reviews/my-reviews"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$[0].id").value(REVIEW_ID))
-                .andExpect(jsonPath("$[0].reviewerId").value(REVIEWER_ID));
+                .andExpect(jsonPath("$.content[0].id").value(REVIEW_ID))
+                .andExpect(jsonPath("$.content[0].reviewerId").value(REVIEWER_ID))
+                .andExpect(jsonPath("$.page.number").value(0))
+                .andExpect(jsonPath("$.page.size").value(10))
+                .andExpect(jsonPath("$.page.totalElements").value(1));
 
-        verify(carReviewService).getReviewsByReviewer(REVIEWER_ID);
+        verify(carReviewService).getReviewsByReviewer(REVIEWER_ID, 0, 10);
     }
 
     @Test
@@ -222,7 +220,7 @@ class CarReviewControllerTest {
                 .thenReturn(response);
 
         mockMvc.perform(get(
-                "/reviews/my-reviews/{rentalId}", RENTAL_ID))
+                        "/reviews/my-reviews/{rentalId}", RENTAL_ID))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.id").value(REVIEW_ID))

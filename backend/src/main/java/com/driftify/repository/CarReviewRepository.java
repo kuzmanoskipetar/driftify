@@ -10,19 +10,15 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.util.List;
 import java.util.Optional;
 
 @Repository
 public interface CarReviewRepository extends JpaRepository<CarReview, Long> {
     @EntityGraph(attributePaths = {"rental.car", "reviewer"})
-    List<CarReview> findByRentalCarId(Long carId);
-
-    @EntityGraph(attributePaths = {"rental.car", "reviewer"})
     Page<CarReview> findByRentalCarId(Long carId, Pageable pageable);
 
     @EntityGraph(attributePaths = {"rental.car", "reviewer"})
-    List<CarReview> findByReviewerId(Long reviewerId);
+    Page<CarReview> findByReviewerId(Long reviewerId, Pageable pageable);
 
     @EntityGraph(attributePaths = {"rental.car", "reviewer"})
     Optional<CarReview> findByRentalIdAndReviewerId(Long rentalId, Long userId);

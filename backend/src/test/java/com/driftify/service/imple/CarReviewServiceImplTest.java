@@ -91,10 +91,10 @@ class CarReviewServiceImplTest {
                 .build();
 
         CarReviewResponseDTO expectedResponse = CarReviewResponseDTO.builder()
-                        .rentalId(RENTAL_ID)
-                        .rating(request.getRating())
-                        .comment(request.getComment())
-                        .build();
+                .rentalId(RENTAL_ID)
+                .rating(request.getRating())
+                .comment(request.getComment())
+                .build();
 
         when(carReviewRepository.existsByRentalIdAndReviewerId(RENTAL_ID, RENTER_ID))
                 .thenReturn(false);
@@ -303,18 +303,22 @@ class CarReviewServiceImplTest {
         when(modelMapper.map(secondReview, CarReviewResponseDTO.class))
                 .thenReturn(secondResponse);
 
-        Page<CarReviewResponseDTO> responsePage = carReviewService.getReviewsByCarPaginated(CAR_ID, 1, 2);
-
+        Page<CarReviewResponseDTO> responsePage = carReviewService.getReviewsByCar(CAR_ID, 1, 2);
         ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
 
         verify(carReviewRepository).findByRentalCarId(eq(CAR_ID), pageableCaptor.capture());
 
         Pageable requestedPage = pageableCaptor.getValue();
 
+        Sort expectedSort = Sort.by(
+                Sort.Order.desc("createdAt"),
+                Sort.Order.desc("id")
+        );
+
         assertAll(
                 () -> assertEquals(1, requestedPage.getPageNumber()),
                 () -> assertEquals(2, requestedPage.getPageSize()),
-                () -> assertEquals(Sort.by("createdAt").descending(), requestedPage.getSort()),
+                () -> assertEquals(expectedSort, requestedPage.getSort()),
                 () -> assertEquals(1, responsePage.getNumber()),
                 () -> assertEquals(2, responsePage.getSize()),
                 () -> assertEquals(5L, responsePage.getTotalElements()),
@@ -326,46 +330,55 @@ class CarReviewServiceImplTest {
     }
 
     @Test
-    void shouldReturnReviewsForRequestedCar() {
+    void shouldReturnPaginatedReviewsWrittenByRequestedReviewer() {
         CarReview review = createReview(201L, RENTAL_ID);
 
         CarReviewResponseDTO expectedResponse = CarReviewResponseDTO.builder()
                 .id(201L)
                 .build();
 
-        when(carValidationService.getCarOrThrow(CAR_ID))
-                .thenReturn(review.getRental().getCar());
+        Page<CarReview> repositoryPage = new PageImpl<>(
+                List.of(review),
+                PageRequest.of(0, 10),
+                1
+        );
 
-        when(carReviewRepository.findByRentalCarId(CAR_ID))
-                .thenReturn(List.of(review));
-
-        when(modelMapper.map(review, CarReviewResponseDTO.class))
-                .thenReturn(expectedResponse);
-
-        List<CarReviewResponseDTO> responses = carReviewService.getReviewsByCar(CAR_ID);
-
-        assertEquals(List.of(expectedResponse), responses);
-    }
-
-    @Test
-    void shouldReturnReviewsWrittenByRequestedReviewer() {
-        CarReview review = createReview(201L, RENTAL_ID);
-
-        CarReviewResponseDTO expectedResponse = CarReviewResponseDTO.builder()
-                .id(201L)
-                .build();
-
-        when(carReviewRepository.findByReviewerId(RENTER_ID))
-                .thenReturn(List.of(review));
+        when(carReviewRepository.findByReviewerId(eq(RENTER_ID), any(Pageable.class)))
+                .thenReturn(repositoryPage);
 
         when(modelMapper.map(review, CarReviewResponseDTO.class))
                 .thenReturn(expectedResponse);
 
-        List<CarReviewResponseDTO> responses = carReviewService.getReviewsByReviewer(RENTER_ID);
+        Page<CarReviewResponseDTO> responses = carReviewService.getReviewsByReviewer(
+                RENTER_ID,
+                0,
+                10
+        );
 
-        assertEquals(List.of(expectedResponse), responses);
+        ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
 
         verify(userValidationService).verifyUserExists(RENTER_ID);
+        verify(carReviewRepository).findByReviewerId(
+                eq(RENTER_ID),
+                pageableCaptor.capture()
+        );
+
+        Pageable capturedPageable = pageableCaptor.getValue();
+
+        Sort expectedSort = Sort.by(
+                Sort.Order.desc("createdAt"),
+                Sort.Order.desc("id")
+        );
+
+        assertAll(
+                () -> assertEquals(1, responses.getTotalElements()),
+                () -> assertSame(expectedResponse, responses.getContent().get(0)),
+                () -> assertEquals(0, capturedPageable.getPageNumber()),
+                () -> assertEquals(10, capturedPageable.getPageSize()),
+                () -> assertEquals(expectedSort, capturedPageable.getSort())
+        );
+
+        verify(modelMapper).map(review, CarReviewResponseDTO.class);
     }
 
     @Test

@@ -24,8 +24,6 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
-
 @Service
 @RequiredArgsConstructor
 @Transactional
@@ -51,39 +49,24 @@ public class RenterReviewServiceImpl implements RenterReviewService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<RenterReviewResponseDTO> getReviewsByRenter(Long renterId) {
+    public Page<RenterReviewResponseDTO> getReviewsByRenter(Long renterId, int page, int size) {
         userValidationService.verifyUserExists(renterId);
 
-        return renterReviewRepository
-                .findByRentalRenterId(renterId)
-                .stream()
-                .map(review -> modelMapper.map(review, RenterReviewResponseDTO.class))
-                .toList();
-    }
+        Pageable pageable = createReviewHistoryPageable(page, size);
 
-    @Override
-    @Transactional(readOnly = true)
-    public Page<RenterReviewResponseDTO>
-    getReviewsByRenterPaginated(Long renterId, int page, int size) {
-        userValidationService.verifyUserExists(renterId);
-
-        Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
-
-        return renterReviewRepository
-                .findByRentalRenterId(renterId, pageable)
+        return renterReviewRepository.findByRentalRenterId(renterId, pageable)
                 .map(review -> modelMapper.map(review, RenterReviewResponseDTO.class));
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<RenterReviewResponseDTO> getReviewsWrittenByOwner(Long ownerId) {
+    public Page<RenterReviewResponseDTO> getReviewsWrittenByOwner(Long ownerId, int page, int size) {
         userValidationService.verifyUserExists(ownerId);
 
-        return renterReviewRepository
-                .findByReviewerId(ownerId)
-                .stream()
-                .map(review -> modelMapper.map(review, RenterReviewResponseDTO.class))
-                .toList();
+        Pageable pageable = createReviewHistoryPageable(page, size);
+
+        return renterReviewRepository.findByReviewerId(ownerId, pageable)
+                .map(review -> modelMapper.map(review, RenterReviewResponseDTO.class));
     }
 
     @Override
@@ -116,6 +99,15 @@ public class RenterReviewServiceImpl implements RenterReviewService {
                 .rating(requestDTO.getRating())
                 .comment(requestDTO.getComment())
                 .build();
+    }
+
+    private Pageable createReviewHistoryPageable(int page, int size) {
+        Sort reviewHistoryOrder = Sort.by(
+                Sort.Order.desc("createdAt"),
+                Sort.Order.desc("id")
+        );
+
+        return PageRequest.of(page, size, reviewHistoryOrder);
     }
 
     private Rental findRentalOrThrow(Long rentalId) {

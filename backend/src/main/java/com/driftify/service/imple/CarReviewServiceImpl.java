@@ -24,7 +24,6 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -58,35 +57,24 @@ public class CarReviewServiceImpl implements CarReviewService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<CarReviewResponseDTO> getReviewsByCar(Long carId) {
+    public Page<CarReviewResponseDTO> getReviewsByCar(Long carId, int page, int size) {
         carValidationService.getCarOrThrow(carId);
 
-        return carReviewRepository.findByRentalCarId(carId)
-                .stream()
-                .map(carReview -> modelMapper.map(carReview, CarReviewResponseDTO.class))
-                .toList();
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public Page<CarReviewResponseDTO> getReviewsByCarPaginated(Long carId, int page, int size) {
-        carValidationService.getCarOrThrow(carId);
-
-        Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
+        Pageable pageable = createReviewHistoryPageable(page, size);
 
         return carReviewRepository.findByRentalCarId(carId, pageable)
-                .map(carReview -> modelMapper.map(carReview, CarReviewResponseDTO.class));
+                .map(review -> modelMapper.map(review, CarReviewResponseDTO.class));
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<CarReviewResponseDTO> getReviewsByReviewer(Long reviewerId) {
+    public Page<CarReviewResponseDTO> getReviewsByReviewer(Long reviewerId, int page, int size) {
         userValidationService.verifyUserExists(reviewerId);
 
-        return carReviewRepository.findByReviewerId(reviewerId)
-                .stream()
-                .map(carReview -> modelMapper.map(carReview, CarReviewResponseDTO.class))
-                .toList();
+        Pageable pageable = createReviewHistoryPageable(page, size);
+
+        return carReviewRepository.findByReviewerId(reviewerId, pageable)
+                .map(review -> modelMapper.map(review, CarReviewResponseDTO.class));
     }
 
     @Override
@@ -110,6 +98,15 @@ public class CarReviewServiceImpl implements CarReviewService {
 
         car.setAverageRating(averageRating);
         car.setReviewCount(ratingStats.getReviewCount());
+    }
+
+    private Pageable createReviewHistoryPageable(int page, int size) {
+        Sort reviewHistoryOrder = Sort.by(
+                Sort.Order.desc("createdAt"),
+                Sort.Order.desc("id")
+        );
+
+        return PageRequest.of(page, size, reviewHistoryOrder);
     }
 
     private RatingStats calculateRatingStats(Long carId) {

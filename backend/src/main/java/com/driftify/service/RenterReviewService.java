@@ -4,17 +4,13 @@ import com.driftify.model.dto.RenterReviewRequestDTO;
 import com.driftify.model.dto.RenterReviewResponseDTO;
 import org.springframework.data.domain.Page;
 
-import java.util.List;
-
 public interface RenterReviewService {
 
     RenterReviewResponseDTO createReview(Long ownerId, RenterReviewRequestDTO requestDTO);
 
-    List<RenterReviewResponseDTO> getReviewsByRenter(Long renterId);
+    Page<RenterReviewResponseDTO> getReviewsByRenter(Long renterId, int page, int size);
 
-    Page<RenterReviewResponseDTO> getReviewsByRenterPaginated(Long renterId, int page, int size);
-
-    List<RenterReviewResponseDTO> getReviewsWrittenByOwner(Long ownerId);
+    Page<RenterReviewResponseDTO> getReviewsWrittenByOwner(Long ownerId, int page, int size);
 
     RenterReviewResponseDTO getOwnerReviewForRental(Long rentalId, Long ownerId);
 }

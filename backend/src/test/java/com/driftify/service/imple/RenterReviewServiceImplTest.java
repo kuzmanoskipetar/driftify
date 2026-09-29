@@ -211,7 +211,7 @@ class RenterReviewServiceImplTest {
         when(modelMapper.map(secondReview, RenterReviewResponseDTO.class))
                 .thenReturn(secondResponse);
 
-        Page<RenterReviewResponseDTO> responsePage = renterReviewService.getReviewsByRenterPaginated(RENTER_ID, 1, 2);
+        Page<RenterReviewResponseDTO> responsePage = renterReviewService.getReviewsByRenter(RENTER_ID, 1, 2);
 
         ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
 
@@ -219,10 +219,15 @@ class RenterReviewServiceImplTest {
 
         Pageable requestedPage = pageableCaptor.getValue();
 
+        Sort expectedSort = Sort.by(
+                Sort.Order.desc("createdAt"),
+                Sort.Order.desc("id")
+        );
+
         assertAll(
                 () -> assertEquals(1, requestedPage.getPageNumber()),
                 () -> assertEquals(2, requestedPage.getPageSize()),
-                () -> assertEquals(Sort.by("createdAt").descending(), requestedPage.getSort()),
+                () -> assertEquals(expectedSort, requestedPage.getSort()),
                 () -> assertEquals(1, responsePage.getNumber()),
                 () -> assertEquals(2, responsePage.getSize()),
                 () -> assertEquals(5L, responsePage.getTotalElements()),
@@ -236,45 +241,55 @@ class RenterReviewServiceImplTest {
     }
 
     @Test
-    void shouldReturnReviewsAboutRequestedRenter() {
+    void shouldReturnPaginatedRenterReviewsWrittenByRequestedOwner() {
         RenterReview review = createReview(201L, RENTAL_ID);
 
         RenterReviewResponseDTO expectedResponse = RenterReviewResponseDTO.builder()
                 .id(201L)
                 .build();
 
-        when(renterReviewRepository.findByRentalRenterId(RENTER_ID))
-                .thenReturn(List.of(review));
+        Page<RenterReview> repositoryPage = new PageImpl<>(
+                List.of(review),
+                PageRequest.of(0, 10),
+                1
+        );
+
+        when(renterReviewRepository.findByReviewerId(eq(OWNER_ID), any(Pageable.class)))
+                .thenReturn(repositoryPage);
 
         when(modelMapper.map(review, RenterReviewResponseDTO.class))
                 .thenReturn(expectedResponse);
 
-        List<RenterReviewResponseDTO> responses = renterReviewService.getReviewsByRenter(RENTER_ID);
+        Page<RenterReviewResponseDTO> responses = renterReviewService.getReviewsWrittenByOwner(
+                OWNER_ID,
+                0,
+                10
+        );
 
-        assertEquals(List.of(expectedResponse), responses);
-
-        verify(userValidationService).verifyUserExists(RENTER_ID);
-    }
-
-    @Test
-    void shouldReturnRenterReviewsWrittenByRequestedOwner() {
-        RenterReview review = createReview(201L, RENTAL_ID);
-
-        RenterReviewResponseDTO expectedResponse = RenterReviewResponseDTO.builder()
-                .id(201L)
-                .build();
-
-        when(renterReviewRepository.findByReviewerId(OWNER_ID))
-                .thenReturn(List.of(review));
-
-        when(modelMapper.map(review, RenterReviewResponseDTO.class))
-                .thenReturn(expectedResponse);
-
-        List<RenterReviewResponseDTO> responses = renterReviewService.getReviewsWrittenByOwner(OWNER_ID);
-
-        assertEquals(List.of(expectedResponse), responses);
+        ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
 
         verify(userValidationService).verifyUserExists(OWNER_ID);
+        verify(renterReviewRepository).findByReviewerId(
+                eq(OWNER_ID),
+                pageableCaptor.capture()
+        );
+
+        Pageable capturedPageable = pageableCaptor.getValue();
+
+        Sort expectedSort = Sort.by(
+                Sort.Order.desc("createdAt"),
+                Sort.Order.desc("id")
+        );
+
+        assertAll(
+                () -> assertEquals(1, responses.getTotalElements()),
+                () -> assertSame(expectedResponse, responses.getContent().get(0)),
+                () -> assertEquals(0, capturedPageable.getPageNumber()),
+                () -> assertEquals(10, capturedPageable.getPageSize()),
+                () -> assertEquals(expectedSort, capturedPageable.getSort())
+        );
+
+        verify(modelMapper).map(review, RenterReviewResponseDTO.class);
     }
 
     @Test

@@ -16,8 +16,6 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-
 @RestController
 @RequestMapping("/reviews")
 @RequiredArgsConstructor
@@ -35,12 +33,7 @@ public class CarReviewController {
     }
 
     @GetMapping("/car/{carId}")
-    public ResponseEntity<List<CarReviewResponseDTO>> getReviewsByCar(@PathVariable Long carId) {
-        return ResponseEntity.ok(carReviewService.getReviewsByCar(carId));
-    }
-
-    @GetMapping("/car/{carId}/paginated")
-    public ResponseEntity<Page<CarReviewResponseDTO>> getReviewsByCarPaginated(
+    public ResponseEntity<Page<CarReviewResponseDTO>> getReviewsByCar(
             @PathVariable Long carId,
 
             @RequestParam(defaultValue = "0")
@@ -52,20 +45,40 @@ public class CarReviewController {
             @Max(value = 100, message = "Page size must not exceed 100")
             int size
     ) {
-        return ResponseEntity.ok(carReviewService.getReviewsByCarPaginated(carId, page, size));
+        return ResponseEntity.ok(carReviewService.getReviewsByCar(carId, page, size));
     }
 
     @GetMapping("/user/{reviewerId}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<List<CarReviewResponseDTO>> getReviewsByReviewer(@PathVariable Long reviewerId) {
-        return ResponseEntity.ok(carReviewService.getReviewsByReviewer(reviewerId));
+    public ResponseEntity<Page<CarReviewResponseDTO>> getReviewsByReviewer(
+            @PathVariable Long reviewerId,
+
+            @RequestParam(defaultValue = "0")
+            @Min(value = 0, message = "Page must be zero or greater")
+            int page,
+
+            @RequestParam(defaultValue = "10")
+            @Min(value = 1, message = "Page size must be at least 1")
+            @Max(value = 100, message = "Page size must not exceed 100")
+            int size
+    ) {
+        return ResponseEntity.ok(carReviewService.getReviewsByReviewer(reviewerId, page, size));
     }
 
     @GetMapping("/my-reviews")
-    public ResponseEntity<List<CarReviewResponseDTO>> getMyReviews(
-            @AuthenticationPrincipal User user
+    public ResponseEntity<Page<CarReviewResponseDTO>> getMyReviews(
+            @AuthenticationPrincipal User user,
+
+            @RequestParam(defaultValue = "0")
+            @Min(value = 0, message = "Page must be zero or greater")
+            int page,
+
+            @RequestParam(defaultValue = "10")
+            @Min(value = 1, message = "Page size must be at least 1")
+            @Max(value = 100, message = "Page size must not exceed 100")
+            int size
     ) {
-        return ResponseEntity.ok(carReviewService.getReviewsByReviewer(user.getId()));
+        return ResponseEntity.ok(carReviewService.getReviewsByReviewer(user.getId(), page, size));
     }
 
     @GetMapping("/my-reviews/{rentalId}")

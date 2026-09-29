@@ -21,6 +21,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.Objects;
 import java.util.stream.Stream;
@@ -36,6 +37,7 @@ public class CarServiceImpl implements CarService {
     private final CarValidationService carValidationService;
     private final ModelMapper modelMapper;
     private final CarResponseMapper carResponseMapper;
+    private final Clock clock;
 
     @Override
     public CarResponseDTO createCar(Long ownerId, CarRequestDTO carRequestDTO) {
@@ -50,7 +52,7 @@ public class CarServiceImpl implements CarService {
     public void deleteCar(Long userId, Long carId) {
         Car car = carValidationService.getActiveCarForUpdateAndVerifyOwner(carId, userId);
 
-        LocalDateTime deletedAt = LocalDateTime.now();
+        LocalDateTime deletedAt = LocalDateTime.now(clock);
 
         car.setDeletedAt(deletedAt);
 

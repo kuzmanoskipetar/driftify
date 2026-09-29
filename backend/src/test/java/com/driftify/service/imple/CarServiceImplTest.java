@@ -29,8 +29,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
+import java.time.*;
 import java.util.List;
 import java.util.Map;
 
@@ -45,6 +44,20 @@ class CarServiceImplTest {
     private static final Long CAR_ID = 10L;
 
     private static final BigDecimal DAILY_RATE = new BigDecimal("100.00");
+
+    private static final Clock FIXED_CLOCK = Clock.fixed(
+            Instant.parse("2026-09-29T10:15:30Z"),
+            ZoneId.of("Europe/Skopje")
+    );
+
+    private static final LocalDateTime DELETION_TIME = LocalDateTime.of(
+            2026,
+            9,
+            29,
+            12,
+            15,
+            30
+    );
 
     @Mock
     private CarRepository carRepository;
@@ -74,7 +87,8 @@ class CarServiceImplTest {
                 userValidationService,
                 carValidationService,
                 modelMapper,
-                carResponseMapper
+                carResponseMapper,
+                FIXED_CLOCK
         );
     }
 
@@ -156,15 +170,13 @@ class CarServiceImplTest {
 
         carService.deleteCar(OWNER_ID, CAR_ID);
 
-        LocalDateTime deletionTimestamp = car.getDeletedAt();
-
-        assertNotNull(deletionTimestamp);
+        assertEquals(DELETION_TIME, car.getDeletedAt());
 
         verify(rentalRepository).markPendingRentalsAsUnavailableForDeactivatedCar(
                 CAR_ID,
                 RentalStatus.PENDING,
                 RentalStatus.UNAVAILABLE,
-                deletionTimestamp
+                DELETION_TIME
         );
 
         verify(carRepository, never()).delete(any(Car.class));

@@ -1,9 +1,17 @@
 package com.driftify.controller;
 
+import com.driftify.exception.handler.ExceptionResponse;
 import com.driftify.model.dto.AuthenticationRequest;
 import com.driftify.model.dto.AuthenticationResponse;
 import com.driftify.model.dto.RegistrationRequest;
 import com.driftify.service.AuthService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.headers.Header;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -18,10 +26,45 @@ import java.net.URI;
 @RestController
 @RequestMapping("/auth")
 @RequiredArgsConstructor
+@Tag(
+        name = "Authentication",
+        description = "User registration and authentication operations."
+)
 public class AuthenticationController {
 
     private final AuthService authService;
 
+    @Operation(
+            summary = "Register a user",
+            description = "Creates a new user account and returns the URI of the created public profile."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "201",
+                    description = "User registered successfully",
+                    headers = @Header(
+                            name = "Location",
+                            description = "URI of the created user's public profile"
+                    ),
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Request validation failed",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ExceptionResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "409",
+                    description = "Username, email, or phone number is already in use",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ExceptionResponse.class)
+                    )
+            )
+    })
     @PostMapping("/register")
     public ResponseEntity<Void> register(@RequestBody @Valid RegistrationRequest request) {
         Long createdUserId = authService.register(request);
@@ -37,6 +80,36 @@ public class AuthenticationController {
                 .build();
     }
 
+    @Operation(
+            summary = "Authenticate a user",
+            description = "Validates user credentials and returns a JWT access token."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Authentication successful",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = AuthenticationResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Request validation failed",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ExceptionResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "Credentials are invalid or the account cannot authenticate",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ExceptionResponse.class)
+                    )
+            )
+    })
     @PostMapping("/authenticate")
     public ResponseEntity<AuthenticationResponse> authenticate(@RequestBody @Valid AuthenticationRequest request) {
         return ResponseEntity.ok(authService.authenticate(request));

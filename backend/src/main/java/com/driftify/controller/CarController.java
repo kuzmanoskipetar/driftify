@@ -1,5 +1,6 @@
 package com.driftify.controller;
 
+import com.driftify.exception.handler.ExceptionResponse;
 import com.driftify.model.User;
 import com.driftify.model.dto.CarRequestDTO;
 import com.driftify.model.dto.CarResponseDTO;
@@ -7,6 +8,13 @@ import com.driftify.model.dto.CarUpdateDTO;
 import com.driftify.model.enumeration.SortField;
 import com.driftify.service.CarService;
 import com.driftify.util.PageableFactory;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -23,14 +31,51 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
 
+import static com.driftify.config.OpenApiConfig.BEARER_AUTH_SCHEME;
+
 @RestController
 @RequestMapping("/cars")
 @RequiredArgsConstructor
 @Validated
+@Tag(
+        name = "Cars",
+        description = "Car listing creation, retrieval, modification, and deletion operations."
+)
 public class CarController {
 
     private final CarService carService;
 
+    @Operation(
+            summary = "Create a car listing",
+            description = "Creates a new car listing owned by the authenticated user."
+    )
+    @SecurityRequirement(name = BEARER_AUTH_SCHEME)
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "201",
+                    description = "Car listing created successfully",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = CarResponseDTO.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Request validation failed",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ExceptionResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "Authentication is required",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ExceptionResponse.class)
+                    )
+            )
+    })
     @PostMapping
     public ResponseEntity<CarResponseDTO> createCar(
             @RequestBody @Valid CarRequestDTO carRequestDTO,
@@ -49,6 +94,41 @@ public class CarController {
                 .body(createdCar);
     }
 
+    @Operation(
+            summary = "Delete a car listing",
+            description = "Soft-deletes a car listing owned by the authenticated user."
+    )
+    @SecurityRequirement(name = BEARER_AUTH_SCHEME)
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "204",
+                    description = "Car listing deleted successfully"
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "Authentication is required",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ExceptionResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "The authenticated user does not own the car",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ExceptionResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "Active car listing was not found",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ExceptionResponse.class)
+                    )
+            )
+    })
     @DeleteMapping("/{carId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteCar(
@@ -58,6 +138,24 @@ public class CarController {
         carService.deleteCar(user.getId(), carId);
     }
 
+    @Operation(
+            summary = "Get active car listings",
+            description = "Returns a paginated and sorted collection of active car listings."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Car listings retrieved successfully"
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Pagination or sorting parameter is invalid",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ExceptionResponse.class)
+                    )
+            )
+    })
     @GetMapping
     public ResponseEntity<Page<CarResponseDTO>> getAllCars(
             @RequestParam(name = "page", defaultValue = "0")
@@ -77,11 +175,80 @@ public class CarController {
         return ResponseEntity.ok(carService.getAllCars(pageable));
     }
 
+    @Operation(
+            summary = "Get a car listing",
+            description = "Returns one active car listing by its identifier."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Car listing retrieved successfully",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = CarResponseDTO.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "Active car listing was not found",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ExceptionResponse.class)
+                    )
+            )
+    })
     @GetMapping("/{carId}")
     public ResponseEntity<CarResponseDTO> getCarById(@PathVariable Long carId) {
         return ResponseEntity.ok(carService.getCarById(carId));
     }
 
+    @Operation(
+            summary = "Update a car listing",
+            description = "Partially updates an active car listing owned by the authenticated user."
+    )
+    @SecurityRequirement(name = BEARER_AUTH_SCHEME)
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Car listing updated successfully",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = CarResponseDTO.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Request validation failed or no update fields were provided",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ExceptionResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "Authentication is required",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ExceptionResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "The authenticated user does not own the car",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ExceptionResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "Active car listing was not found",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ExceptionResponse.class)
+                    )
+            )
+    })
     @PatchMapping("/{carId}")
     public ResponseEntity<CarResponseDTO> updateCar(
             @PathVariable Long carId,

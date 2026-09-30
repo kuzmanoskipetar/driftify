@@ -9,12 +9,14 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+
+import java.net.URI;
 
 @RestController
 @RequestMapping("/reviews")
@@ -28,8 +30,17 @@ public class CarReviewController {
             @Valid @RequestBody CarReviewRequestDTO carReviewRequestDTO,
             @AuthenticationPrincipal User user
     ) {
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(carReviewService.createReview(user.getId(), carReviewRequestDTO));
+        CarReviewResponseDTO createdReview = carReviewService.createReview(user.getId(), carReviewRequestDTO);
+
+        URI createdReviewLocation = ServletUriComponentsBuilder
+                .fromCurrentRequest()
+                .path("/my-reviews/{rentalId}")
+                .buildAndExpand(createdReview.getRentalId())
+                .toUri();
+
+        return ResponseEntity
+                .created(createdReviewLocation)
+                .body(createdReview);
     }
 
     @GetMapping("/car/{carId}")

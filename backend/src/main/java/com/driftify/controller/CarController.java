@@ -19,6 +19,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+
+import java.net.URI;
 
 @RestController
 @RequestMapping("/cars")
@@ -33,10 +36,17 @@ public class CarController {
             @RequestBody @Valid CarRequestDTO carRequestDTO,
             @AuthenticationPrincipal User user
     ) {
-        return new ResponseEntity<>(
-                carService.createCar(user.getId(), carRequestDTO),
-                HttpStatus.CREATED
-        );
+        CarResponseDTO createdCar = carService.createCar(user.getId(), carRequestDTO);
+
+        URI createdCarLocation = ServletUriComponentsBuilder
+                .fromCurrentRequest()
+                .path("/{carId}")
+                .buildAndExpand(createdCar.getId())
+                .toUri();
+
+        return ResponseEntity
+                .created(createdCarLocation)
+                .body(createdCar);
     }
 
     @DeleteMapping("/{carId}")

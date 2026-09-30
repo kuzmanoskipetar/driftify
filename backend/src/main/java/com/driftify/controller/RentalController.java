@@ -11,11 +11,13 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+
+import java.net.URI;
 
 @RestController
 @RequestMapping("/rentals")
@@ -27,9 +29,19 @@ public class RentalController {
     @PostMapping
     public ResponseEntity<RentalResponseDTO> createRental(
             @RequestBody @Valid RentalRequestDTO rentalRequestDTO,
-            @AuthenticationPrincipal User user) {
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(rentalService.createRental(user.getId(), rentalRequestDTO));
+            @AuthenticationPrincipal User user
+    ) {
+        RentalResponseDTO createdRental = rentalService.createRental(user.getId(), rentalRequestDTO);
+
+        URI createdRentalLocation = ServletUriComponentsBuilder
+                .fromCurrentRequest()
+                .path("/{rentalId}")
+                .buildAndExpand(createdRental.getId())
+                .toUri();
+
+        return ResponseEntity
+                .created(createdRentalLocation)
+                .body(createdRental);
     }
 
     @GetMapping("/user")

@@ -14,12 +14,13 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.LockedException;
 import org.springframework.validation.FieldError;
+import org.springframework.validation.ObjectError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Optional;
 import java.util.Set;
 
@@ -121,7 +122,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(ConstraintViolationException.class)
     public ResponseEntity<ExceptionResponse> handleConstraintViolation(ConstraintViolationException ex) {
-        Set<String> errors = new HashSet<>();
+        Set<String> errors = new LinkedHashSet<>();
         ex.getConstraintViolations()
                 .forEach(constraintViolation -> {
                     String path = constraintViolation.getPropertyPath().toString();
@@ -479,11 +480,11 @@ public class GlobalExceptionHandler {
             }
         }
 
-        Set<String> errors = new HashSet<>();
+        Set<String> errors = new LinkedHashSet<>();
 
         ex.getBindingResult()
                 .getAllErrors()
-                .forEach(error -> errors.add(error.getDefaultMessage()));
+                .forEach(error -> errors.add(formatValidationError(error)));
 
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(ExceptionResponse.builder()
@@ -517,6 +518,14 @@ public class GlobalExceptionHandler {
     private Optional<String> findDatabaseConstraintName(DataIntegrityViolationException exception) {
         return findCause(exception, org.hibernate.exception.ConstraintViolationException.class)
                 .map(org.hibernate.exception.ConstraintViolationException::getConstraintName);
+    }
+
+    private String formatValidationError(ObjectError error) {
+        if (error instanceof FieldError fieldError) {
+            return fieldError.getField() + ": " + fieldError.getDefaultMessage();
+        }
+
+        return error.getDefaultMessage();
     }
 
     private ResponseEntity<ExceptionResponse> buildGenericDataConflictResponse() {

@@ -32,6 +32,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
+import static org.hamcrest.Matchers.hasItem;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -178,8 +179,9 @@ class CarControllerTest {
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.businessErrorCode").value(330))
                 .andExpect(jsonPath("$.businessErrorDescription").value("Validation failed"))
-                .andExpect(jsonPath("$.validationErrors[0]").value(
-                        "Mileage cannot be negative"
+                .andExpect(jsonPath(
+                        "$.validationErrors",
+                        hasItem("mileage: Mileage cannot be negative")
                 ));
 
         verifyNoInteractions(carService);
@@ -332,8 +334,9 @@ class CarControllerTest {
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.businessErrorCode").value(330))
                 .andExpect(jsonPath("$.businessErrorDescription").value("Validation failed"))
-                .andExpect(jsonPath("$.validationErrors[0]").value(
-                        "Brand must not be blank"
+                .andExpect(jsonPath(
+                        "$.validationErrors",
+                        hasItem("brand: Brand must not be blank")
                 ));
 
         verifyNoInteractions(carService);

@@ -144,9 +144,9 @@ class RentalControllerTest {
                 .andExpect(jsonPath("$.businessErrorCode").value(330))
                 .andExpect(jsonPath("$.businessErrorDescription").value("Validation failed"))
                 .andExpect(jsonPath("$.validationErrors", hasItems(
-                        "Start date is required",
-                        "End date is required",
-                        "Car ID is required"
+                        "startDate: Start date is required",
+                        "endDate: End date is required",
+                        "carId: Car ID is required"
                 )));
 
         verifyNoInteractions(rentalService);

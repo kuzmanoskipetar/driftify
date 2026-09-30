@@ -147,15 +147,15 @@ class CarAvailabilityControllerTest {
                 .andExpect(jsonPath("$.businessErrorDescription").value("Validation failed"))
                 .andExpect(jsonPath(
                         "$.validationErrors",
-                        hasItem("Start date is required")
+                        hasItem("startDate: Start date is required")
                 ))
                 .andExpect(jsonPath(
                         "$.validationErrors",
-                        hasItem("End date is required")
+                        hasItem("endDate: End date is required")
                 ))
                 .andExpect(jsonPath(
                         "$.validationErrors",
-                        hasItem("Reason is required")
+                        hasItem("reason: Reason is required")
                 ));
 
         verifyNoInteractions(availabilityService);

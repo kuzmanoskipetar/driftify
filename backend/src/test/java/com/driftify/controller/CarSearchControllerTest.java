@@ -201,7 +201,7 @@ class CarSearchControllerTest {
                 .andExpect(jsonPath("$.businessErrorDescription").value("Validation failed"))
                 .andExpect(jsonPath(
                         "$.validationErrors",
-                        hasItem("Start date and end date must be provided together.")
+                        hasItem("endDate: Start date and end date must be provided together.")
                 ));
 
         verifyNoInteractions(carSearchService);
@@ -218,7 +218,7 @@ class CarSearchControllerTest {
                 .andExpect(jsonPath("$.businessErrorDescription").value("Validation failed"))
                 .andExpect(jsonPath(
                         "$.validationErrors",
-                        hasItem("End date must be after start date.")
+                        hasItem("endDate: End date must be after start date.")
                 ));
 
         verifyNoInteractions(carSearchService);
@@ -235,7 +235,7 @@ class CarSearchControllerTest {
                 .andExpect(jsonPath("$.businessErrorDescription").value("Validation failed"))
                 .andExpect(jsonPath(
                         "$.validationErrors",
-                        hasItem("Minimum price cannot exceed maximum price")
+                        hasItem("maxPrice: Minimum price cannot exceed maximum price")
                 ));
 
         verifyNoInteractions(carSearchService);

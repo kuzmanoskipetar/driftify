@@ -117,12 +117,12 @@ class AuthenticationControllerTest {
                 .andExpect(jsonPath("$.businessErrorCode").value(330))
                 .andExpect(jsonPath("$.businessErrorDescription").value("Validation failed"))
                 .andExpect(jsonPath("$.validationErrors", hasItems(
-                        "Username is required",
-                        "First name is required",
-                        "Last name is required",
-                        "Password is required",
-                        "Email is required",
-                        "Phone number is required"
+                        "username: Username is required",
+                        "firstName: First name is required",
+                        "lastName: Last name is required",
+                        "password: Password is required",
+                        "email: Email is required",
+                        "phoneNumber: Phone number is required"
                 )));
 
         verifyNoInteractions(authService);
@@ -177,8 +177,8 @@ class AuthenticationControllerTest {
                 .andExpect(jsonPath("$.businessErrorCode").value(330))
                 .andExpect(jsonPath("$.businessErrorDescription").value("Validation failed"))
                 .andExpect(jsonPath("$.validationErrors", hasItems(
-                        "Username is required",
-                        "Password is required"
+                        "username: Username is required",
+                        "password: Password is required"
                 )));
 
         verifyNoInteractions(authService);

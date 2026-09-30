@@ -154,7 +154,7 @@ class UserControllerTest {
                 .andExpect(jsonPath("$.businessErrorDescription").value("Validation failed"))
                 .andExpect(jsonPath(
                         "$.validationErrors",
-                        hasItem("First name must be between 2 and 50 characters")
+                        hasItem("firstName: First name must be between 2 and 50 characters")
                 ));
 
         verifyNoInteractions(userService);
@@ -162,9 +162,9 @@ class UserControllerTest {
 
     @ParameterizedTest
     @CsvSource({
-            "firstName, First name cannot be blank",
-            "lastName, Last name cannot be blank",
-            "phoneNumber, Phone number cannot be blank"
+            "firstName, 'firstName: First name cannot be blank'",
+            "lastName, 'lastName: Last name cannot be blank'",
+            "phoneNumber, 'phoneNumber: Phone number cannot be blank'"
     })
     void shouldRejectProfileUpdateWithWhitespaceOnlyIdentityField(String fieldName, String expectedMessage) throws Exception {
         mockMvc.perform(patch("/users/me")

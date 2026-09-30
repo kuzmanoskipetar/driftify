@@ -140,7 +140,7 @@ class CarReviewControllerTest {
                 .andExpect(jsonPath("$.businessErrorDescription").value("Validation failed"))
                 .andExpect(jsonPath(
                         "$.validationErrors",
-                        hasItem("Rating must be between 1 and 5")
+                        hasItem("rating: Rating must be between 1 and 5")
                 ));
 
         verifyNoInteractions(carReviewService);

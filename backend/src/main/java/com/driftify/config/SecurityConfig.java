@@ -31,11 +31,15 @@ public class SecurityConfig {
         http.cors(Customizer.withDefaults())
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(req -> req
+                        .requestMatchers(
+                                "/v3/api-docs/**",
+                                "/swagger-ui/**",
+                                "/swagger-ui.html"
+                        ).permitAll()
                         .requestMatchers("/users/me").authenticated()
                         .requestMatchers("/users/me/**").authenticated()
                         .requestMatchers("/auth/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/cars/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/cars/search").permitAll()
                         .requestMatchers(HttpMethod.GET, "/reviews/car/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/users/{userId}").permitAll()
                         .anyRequest().authenticated()

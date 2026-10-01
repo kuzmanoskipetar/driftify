@@ -39,8 +39,18 @@ public class SecurityConfig {
                         .requestMatchers("/users/me").authenticated()
                         .requestMatchers("/users/me/**").authenticated()
                         .requestMatchers("/auth/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/cars/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/reviews/car/**").permitAll()
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/cars",
+                                "/cars/search",
+                                "/cars/{carId}",
+                                "/cars/{carId}/images",
+                                "/cars/{carId}/images/{imageId}"
+                        ).permitAll()
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/reviews/car/{carId}"
+                        ).permitAll()
                         .requestMatchers(HttpMethod.GET, "/users/{userId}").permitAll()
                         .anyRequest().authenticated()
                 )

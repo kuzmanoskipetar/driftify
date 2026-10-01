@@ -51,9 +51,20 @@ class SecurityFilterChainIntegrationTest {
 
     @Test
     void shouldAllowPublicCarGetRequestWithoutAuthentication() throws Exception {
-        mockMvc.perform(get("/cars/test-public"))
+        mockMvc.perform(get("/cars/42"))
                 .andExpect(status().isOk())
                 .andExpect(content().string("public"));
+
+        verifyNoInteractions(jwtService, userDetailsService);
+    }
+
+    @Test
+    void shouldProtectUnlistedNestedCarGetRequest() throws Exception {
+        mockMvc.perform(get("/cars/42/private-owner-statistics"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.businessErrorCode").value(333))
+                .andExpect(jsonPath("$.businessErrorDescription").value("Authentication is required"))
+                .andExpect(jsonPath("$.error").value("Authentication is required"));
 
         verifyNoInteractions(jwtService, userDetailsService);
     }
@@ -139,9 +150,14 @@ class SecurityFilterChainIntegrationTest {
     @RestController
     public static class SecurityTestController {
 
-        @GetMapping("/cars/test-public")
+        @GetMapping("/cars/{carId}")
         String publicEndpoint() {
             return "public";
+        }
+
+        @GetMapping("/cars/{carId}/private-owner-statistics")
+        String privateCarEndpoint() {
+            return "private";
         }
 
         @GetMapping("/test/protected")

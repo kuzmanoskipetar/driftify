@@ -1,5 +1,6 @@
 package com.driftify.model.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
@@ -12,14 +13,29 @@ import lombok.*;
 @NoArgsConstructor
 @Builder
 public class CarReviewRequestDTO {
+    @Schema(
+            description = "Identifier of the completed rental being reviewed",
+            example = "108"
+    )
     @NotNull(message = "Rental ID is required")
     private Long rentalId;
 
+    @Schema(
+            description = "Overall car rating from 1 to 5",
+            example = "5",
+            minimum = "1",
+            maximum = "5"
+    )
     @NotNull(message = "Rating is required")
     @Min(value = 1, message = "Rating must be between 1 and 5")
     @Max(value = 5, message = "Rating must be between 1 and 5")
     private Integer rating;
 
+    @Schema(
+            description = "Optional written review with at most 2000 characters",
+            example = "Clean, comfortable, and exactly as described.",
+            maxLength = 2000
+    )
     @Size(
             max = 2000,
             message = "Review comment must not exceed 2000 characters"

@@ -29,8 +29,14 @@ public class CarImage {
     private Car car;
 
     @Lob
-    @Column(nullable = false)
+    @Column
     private byte[] data;
+
+    @Column(name = "storage_key", length = 512)
+    private String storageKey;
+
+    @Column(name = "url", columnDefinition = "TEXT")
+    private String url;
 
     @NotBlank(message = "Image content type cannot be blank")
     @Column(nullable = false)

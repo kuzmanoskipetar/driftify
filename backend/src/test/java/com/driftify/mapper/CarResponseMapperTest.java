@@ -31,6 +31,7 @@ class CarResponseMapperTest {
     private static final Long FIRST_CAR_ID = 10L;
     private static final Long SECOND_CAR_ID = 20L;
     private static final Long FIRST_IMAGE_ID = 100L;
+    private static final String FIRST_IMAGE_URL = "https://res.cloudinary.com/test/image/upload/first-image.jpg";
 
     @Mock
     private ModelMapper modelMapper;
@@ -49,15 +50,23 @@ class CarResponseMapperTest {
     }
 
     @Test
-    void shouldMapSingleCarWithPrimaryImageId() {
+    void shouldMapSingleCarWithPrimaryImageMetadata() {
         Car car = createCar(FIRST_CAR_ID);
 
         CarResponseDTO mappedResponse = CarResponseDTO.builder()
                 .id(FIRST_CAR_ID)
                 .build();
 
-        when(carImageRepository.findPrimaryImageIdByCarId(FIRST_CAR_ID))
-                .thenReturn(Optional.of(FIRST_IMAGE_ID));
+        CarPrimaryImageProjection primaryImage = mock(CarPrimaryImageProjection.class);
+
+        when(primaryImage.getImageId())
+                .thenReturn(FIRST_IMAGE_ID);
+
+        when(primaryImage.getImageUrl())
+                .thenReturn(FIRST_IMAGE_URL);
+
+        when(carImageRepository.findPrimaryImageByCarId(FIRST_CAR_ID))
+                .thenReturn(Optional.of(primaryImage));
 
         when(modelMapper.map(car, CarResponseDTO.class))
                 .thenReturn(mappedResponse);
@@ -66,10 +75,17 @@ class CarResponseMapperTest {
 
         assertAll(
                 () -> assertSame(mappedResponse, response),
-                () -> assertEquals(FIRST_IMAGE_ID, response.getPrimaryImageId())
+                () -> assertEquals(
+                        FIRST_IMAGE_ID,
+                        response.getPrimaryImageId()
+                ),
+                () -> assertEquals(
+                        FIRST_IMAGE_URL,
+                        response.getPrimaryImageUrl()
+                )
         );
 
-        verify(carImageRepository).findPrimaryImageIdByCarId(FIRST_CAR_ID);
+        verify(carImageRepository).findPrimaryImageByCarId(FIRST_CAR_ID);
         verify(modelMapper).map(car, CarResponseDTO.class);
     }
 
@@ -80,9 +96,10 @@ class CarResponseMapperTest {
         CarResponseDTO mappedResponse = CarResponseDTO.builder()
                 .id(FIRST_CAR_ID)
                 .primaryImageId(999L)
+                .primaryImageUrl("stale-url")
                 .build();
 
-        when(carImageRepository.findPrimaryImageIdByCarId(FIRST_CAR_ID))
+        when(carImageRepository.findPrimaryImageByCarId(FIRST_CAR_ID))
                 .thenReturn(Optional.empty());
 
         when(modelMapper.map(car, CarResponseDTO.class))
@@ -92,10 +109,11 @@ class CarResponseMapperTest {
 
         assertAll(
                 () -> assertSame(mappedResponse, response),
-                () -> assertNull(response.getPrimaryImageId())
+                () -> assertNull(response.getPrimaryImageId()),
+                () -> assertNull(response.getPrimaryImageUrl())
         );
 
-        verify(carImageRepository).findPrimaryImageIdByCarId(FIRST_CAR_ID);
+        verify(carImageRepository).findPrimaryImageByCarId(FIRST_CAR_ID);
     }
 
     @Test
@@ -125,10 +143,11 @@ class CarResponseMapperTest {
 
         CarPrimaryImageProjection firstImageProjection = createPrimaryImageProjection(
                 FIRST_CAR_ID,
-                FIRST_IMAGE_ID
+                FIRST_IMAGE_ID,
+                FIRST_IMAGE_URL
         );
 
-        when(carImageRepository.findPrimaryImageIdsByCarIds(anyCollection()))
+        when(carImageRepository.findPrimaryImagesByCarIds(anyCollection()))
                 .thenReturn(List.of(firstImageProjection));
 
         when(modelMapper.map(firstCar, CarResponseDTO.class))
@@ -142,7 +161,7 @@ class CarResponseMapperTest {
         @SuppressWarnings("unchecked")
         ArgumentCaptor<Collection<Long>> carIdsCaptor = ArgumentCaptor.forClass(Collection.class);
 
-        verify(carImageRepository).findPrimaryImageIdsByCarIds(carIdsCaptor.capture());
+        verify(carImageRepository).findPrimaryImagesByCarIds(carIdsCaptor.capture());
 
         Collection<Long> requestedCarIds = carIdsCaptor.getValue();
 
@@ -161,16 +180,23 @@ class CarResponseMapperTest {
                         FIRST_IMAGE_ID,
                         response.getContent().get(0).getPrimaryImageId()
                 ),
+                () -> assertEquals(
+                        FIRST_IMAGE_URL,
+                        response.getContent().get(0).getPrimaryImageUrl()
+                ),
                 () -> assertNull(
                         response.getContent().get(1).getPrimaryImageId()
+                ),
+                () -> assertNull(
+                        response.getContent().get(1).getPrimaryImageUrl()
                 ),
                 () -> assertEquals(1, response.getNumber()),
                 () -> assertEquals(2, response.getSize()),
                 () -> assertEquals(5, response.getTotalElements())
         );
 
-        verify(carImageRepository, never()).findPrimaryImageIdByCarId(anyLong());
-        verify(carImageRepository, times(1)).findPrimaryImageIdsByCarIds(anyCollection());
+        verify(carImageRepository, never()).findPrimaryImageByCarId(anyLong());
+        verify(carImageRepository, times(1)).findPrimaryImagesByCarIds(anyCollection());
 
         verify(modelMapper).map(firstCar, CarResponseDTO.class);
         verify(modelMapper).map(secondCar, CarResponseDTO.class);
@@ -204,7 +230,8 @@ class CarResponseMapperTest {
 
     private CarPrimaryImageProjection createPrimaryImageProjection(
             Long carId,
-            Long imageId
+            Long imageId,
+            String imageUrl
     ) {
         CarPrimaryImageProjection projection = mock(CarPrimaryImageProjection.class);
 
@@ -213,6 +240,9 @@ class CarResponseMapperTest {
 
         when(projection.getImageId())
                 .thenReturn(imageId);
+
+        when(projection.getImageUrl())
+                .thenReturn(imageUrl);
 
         return projection;
     }

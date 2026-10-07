@@ -6,6 +6,8 @@ public interface CarImageMetadataProjection {
 
     Long getId();
 
+    String getUrl();
+
     String getContentType();
 
     Long getSize();

@@ -37,6 +37,7 @@ class CarImageServiceImplTest {
     private static final Long CAR_ID = 10L;
     private static final Long IMAGE_ID = 100L;
     private static final Long REPLACEMENT_IMAGE_ID = 101L;
+    private static final String IMAGE_URL = "https://res.cloudinary.com/test/image/upload/car-image.jpg";
 
     @Mock
     private CarImageRepository carImageRepository;
@@ -416,6 +417,9 @@ class CarImageServiceImplTest {
         when(metadata.getId())
                 .thenReturn(IMAGE_ID);
 
+        when(metadata.getUrl())
+                .thenReturn(IMAGE_URL);
+
         when(metadata.getContentType())
                 .thenReturn(MediaType.IMAGE_JPEG_VALUE);
 
@@ -436,6 +440,10 @@ class CarImageServiceImplTest {
         assertAll(
                 () -> assertEquals(1, response.size()),
                 () -> assertEquals(IMAGE_ID, response.get(0).getId()),
+                () -> assertEquals(
+                        IMAGE_URL,
+                        response.get(0).getUrl()
+                ),
                 () -> assertEquals(
                         MediaType.IMAGE_JPEG_VALUE,
                         response.get(0).getContentType()

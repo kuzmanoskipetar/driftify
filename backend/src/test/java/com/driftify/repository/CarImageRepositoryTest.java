@@ -61,23 +61,39 @@ class CarImageRepositoryTest {
     }
 
     @Test
-    void shouldReturnPrimaryImageIdsForSingleCarAndCarCollection() {
+    void shouldReturnPrimaryImageMetadataForSingleCarAndCarCollection() {
         User owner = saveUser("primary_image_owner", "primary-image-owner@driftify.com", "+38970000201");
 
         Car firstCar = saveCar(owner, "First image car");
         Car secondCar = saveCar(owner, "Second image car");
         Car carWithoutPrimaryImage = saveCar(owner, "Car without primary image");
 
-        CarImage firstCarPrimaryImage = saveImage(firstCar, true, 101);
+        CarImage firstCarPrimaryImage = saveExternalImage(
+                firstCar,
+                true,
+                101,
+                "first-primary-key",
+                "https://res.cloudinary.com/test/image/upload/first.jpg"
+        );
+
         saveImage(firstCar, false, 102);
 
-        CarImage secondCarPrimaryImage = saveImage(secondCar, true, 201);
+        CarImage secondCarPrimaryImage = saveExternalImage(
+                secondCar,
+                true,
+                201,
+                "second-primary-key",
+                "https://res.cloudinary.com/test/image/upload/second.jpg"
+        );
 
         saveImage(carWithoutPrimaryImage, false, 301);
 
-        Long singlePrimaryImageId = carImageRepository.findPrimaryImageIdByCarId(firstCar.getId()).orElseThrow();
+        CarPrimaryImageProjection singlePrimaryImage = carImageRepository
+                .findPrimaryImageByCarId(firstCar.getId())
+                .orElseThrow();
 
-        List<CarPrimaryImageProjection> primaryImageProjections = carImageRepository.findPrimaryImageIdsByCarIds(
+        List<CarPrimaryImageProjection> primaryImageProjections = carImageRepository
+                .findPrimaryImagesByCarIds(
                         List.of(
                                 firstCar.getId(),
                                 secondCar.getId(),
@@ -85,18 +101,51 @@ class CarImageRepositoryTest {
                         )
                 );
 
-        Map<Long, Long> primaryImageIdsByCar = primaryImageProjections.stream()
-                        .collect(Collectors.toMap(
-                                CarPrimaryImageProjection::getCarId,
-                                CarPrimaryImageProjection::getImageId
-                        ));
+        Map<Long, CarPrimaryImageProjection> primaryImagesByCar = primaryImageProjections.stream()
+                .collect(Collectors.toMap(
+                        CarPrimaryImageProjection::getCarId,
+                        primaryImage -> primaryImage
+                ));
 
         assertAll(
-                () -> assertEquals(firstCarPrimaryImage.getId(), singlePrimaryImageId),
-                () -> assertEquals(firstCarPrimaryImage.getId(), primaryImageIdsByCar.get(firstCar.getId())),
-                () -> assertEquals(secondCarPrimaryImage.getId(), primaryImageIdsByCar.get(secondCar.getId())),
-                () -> assertFalse(primaryImageIdsByCar.containsKey(carWithoutPrimaryImage.getId())),
-                () -> assertEquals(2, primaryImageIdsByCar.size())
+                () -> assertEquals(
+                        firstCarPrimaryImage.getId(),
+                        singlePrimaryImage.getImageId()
+                ),
+                () -> assertEquals(
+                        firstCarPrimaryImage.getUrl(),
+                        singlePrimaryImage.getImageUrl()
+                ),
+                () -> assertEquals(
+                        firstCarPrimaryImage.getId(),
+                        primaryImagesByCar
+                                .get(firstCar.getId())
+                                .getImageId()
+                ),
+                () -> assertEquals(
+                        firstCarPrimaryImage.getUrl(),
+                        primaryImagesByCar
+                                .get(firstCar.getId())
+                                .getImageUrl()
+                ),
+                () -> assertEquals(
+                        secondCarPrimaryImage.getId(),
+                        primaryImagesByCar
+                                .get(secondCar.getId())
+                                .getImageId()
+                ),
+                () -> assertEquals(
+                        secondCarPrimaryImage.getUrl(),
+                        primaryImagesByCar
+                                .get(secondCar.getId())
+                                .getImageUrl()
+                ),
+                () -> assertFalse(
+                        primaryImagesByCar.containsKey(
+                                carWithoutPrimaryImage.getId()
+                        )
+                ),
+                () -> assertEquals(2, primaryImagesByCar.size())
         );
     }
 
@@ -112,26 +161,29 @@ class CarImageRepositoryTest {
 
         entityManager.clear();
 
-        assertTrue(carImageRepository.findPrimaryImageIdByCarId(car.getId()).isEmpty());
+        assertTrue(
+                carImageRepository
+                        .findPrimaryImageByCarId(car.getId())
+                        .isEmpty()
+        );
 
         carImageRepository.promoteImageToPrimary(car.getId(), replacementImage.getId());
 
         entityManager.clear();
 
-        Long promotedImageId = carImageRepository.findPrimaryImageIdByCarId(car.getId()).orElseThrow();
+        Long promotedImageId = carImageRepository
+                .findPrimaryImageByCarId(car.getId())
+                .orElseThrow()
+                .getImageId();
 
         assertAll(
                 () -> assertEquals(replacementImage.getId(), promotedImageId),
-                () -> assertFalse(carImageRepository.findById(
-                        originalPrimary.getId())
-                                .orElseThrow()
-                                .isPrimaryImage()
-                ),
-                () -> assertTrue(carImageRepository.findById(
-                        replacementImage.getId())
-                                .orElseThrow()
-                                .isPrimaryImage()
-                )
+                () -> assertFalse(carImageRepository.findById(originalPrimary.getId())
+                        .orElseThrow()
+                        .isPrimaryImage()),
+                () -> assertTrue(carImageRepository.findById(replacementImage.getId())
+                        .orElseThrow()
+                        .isPrimaryImage())
         );
     }
 
@@ -155,7 +207,13 @@ class CarImageRepositoryTest {
         Car car = saveCar(owner, "Metadata car");
 
         CarImage firstSecondaryImage = saveImage(car, false, 101);
-        CarImage primaryImage = saveImage(car, true, 102);
+        CarImage primaryImage = saveExternalImage(
+                car,
+                true,
+                102,
+                "metadata-primary-key",
+                "https://res.cloudinary.com/test/image/upload/metadata.jpg"
+        );
         CarImage secondSecondaryImage = saveImage(car, false, 103);
 
         List<CarImageMetadataProjection> metadata = carImageRepository.findImageMetadataByCarId(car.getId());
@@ -168,6 +226,7 @@ class CarImageRepositoryTest {
                 () -> assertFalse(metadata.get(1).isPrimaryImage()),
                 () -> assertEquals(secondSecondaryImage.getId(), metadata.get(2).getId()),
                 () -> assertFalse(metadata.get(2).isPrimaryImage()),
+                () -> assertEquals(primaryImage.getUrl(), metadata.get(0).getUrl()),
                 () -> assertEquals("image/jpeg", metadata.get(0).getContentType()),
                 () -> assertEquals(102L, metadata.get(0).getSize()),
                 () -> assertNotNull(metadata.get(0).getCreatedAt())
@@ -228,6 +287,25 @@ class CarImageRepositoryTest {
 
     private CarImage saveImage(Car car, boolean primaryImage, long size) {
         return entityManager.persistAndFlush(buildImage(car, primaryImage, size));
+    }
+
+    private CarImage saveExternalImage(
+            Car car,
+            boolean primaryImage,
+            long size,
+            String storageKey,
+            String url
+    ) {
+        CarImage image = CarImage.builder()
+                .car(car)
+                .storageKey(storageKey)
+                .url(url)
+                .contentType("image/jpeg")
+                .size(size)
+                .primaryImage(primaryImage)
+                .build();
+
+        return entityManager.persistAndFlush(image);
     }
 
     private CarImage buildImage(Car car, boolean primaryImage, long size) {

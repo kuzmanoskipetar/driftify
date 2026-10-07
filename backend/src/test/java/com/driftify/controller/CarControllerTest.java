@@ -52,6 +52,7 @@ class CarControllerTest {
 
     private static final Long OWNER_ID = 1L;
     private static final Long CAR_ID = 10L;
+    private static final String PRIMARY_IMAGE_URL = "https://res.cloudinary.com/test/image/upload/primary-image.jpg";
 
     @Autowired
     private MockMvc mockMvc;
@@ -208,7 +209,9 @@ class CarControllerTest {
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.id").value(CAR_ID))
                 .andExpect(jsonPath("$.brand").value("BMW"))
-                .andExpect(jsonPath("$.model").value("M3"));
+                .andExpect(jsonPath("$.model").value("M3"))
+                .andExpect(jsonPath("$.primaryImageId").value(50))
+                .andExpect(jsonPath("$.primaryImageUrl").value(PRIMARY_IMAGE_URL));
 
         verify(carService).getCarById(CAR_ID);
     }
@@ -374,6 +377,7 @@ class CarControllerTest {
                 .averageRating(4.8)
                 .reviewCount(10L)
                 .primaryImageId(50L)
+                .primaryImageUrl(PRIMARY_IMAGE_URL)
                 .build();
     }
 }

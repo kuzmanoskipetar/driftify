@@ -5,4 +5,6 @@ public interface CarPrimaryImageProjection {
     Long getCarId();
 
     Long getImageId();
+
+    String getImageUrl();
 }

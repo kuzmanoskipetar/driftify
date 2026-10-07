@@ -22,11 +22,11 @@ public class CarResponseMapper {
     private final CarImageRepository carImageRepository;
 
     public CarResponseDTO toResponse(Car car) {
-        Long primaryImageId = carImageRepository
-                .findPrimaryImageIdByCarId(car.getId())
+        CarPrimaryImageProjection primaryImage = carImageRepository
+                .findPrimaryImageByCarId(car.getId())
                 .orElse(null);
 
-        return mapToResponseDTO(car, primaryImageId);
+        return mapToResponseDTO(car, primaryImage);
     }
 
     public Page<CarResponseDTO> toResponse(Page<Car> cars) {
@@ -35,30 +35,38 @@ public class CarResponseMapper {
                 .map(Car::getId)
                 .collect(Collectors.toSet());
 
-        Map<Long, Long> primaryImageIds = loadPrimaryImageIds(carIds);
+        Map<Long, CarPrimaryImageProjection> primaryImages = loadPrimaryImages(carIds);
 
-        return cars.map(car -> mapToResponseDTO(car, primaryImageIds.get(car.getId())));
+        return cars.map(car -> mapToResponseDTO(car, primaryImages.get(car.getId())));
     }
 
-    private CarResponseDTO mapToResponseDTO(Car car, Long primaryImageId) {
+    private CarResponseDTO mapToResponseDTO(Car car, CarPrimaryImageProjection primaryImage) {
         CarResponseDTO responseDTO = modelMapper.map(car, CarResponseDTO.class);
 
-        responseDTO.setPrimaryImageId(primaryImageId);
+        if (primaryImage == null) {
+            responseDTO.setPrimaryImageId(null);
+            responseDTO.setPrimaryImageUrl(null);
+
+            return responseDTO;
+        }
+
+        responseDTO.setPrimaryImageId(primaryImage.getImageId());
+        responseDTO.setPrimaryImageUrl(primaryImage.getImageUrl());
 
         return responseDTO;
     }
 
-    private Map<Long, Long> loadPrimaryImageIds(Collection<Long> carIds) {
+    private Map<Long, CarPrimaryImageProjection> loadPrimaryImages(Collection<Long> carIds) {
         if (carIds.isEmpty()) {
             return Map.of();
         }
 
         return carImageRepository
-                .findPrimaryImageIdsByCarIds(carIds)
+                .findPrimaryImagesByCarIds(carIds)
                 .stream()
                 .collect(Collectors.toMap(
                         CarPrimaryImageProjection::getCarId,
-                        CarPrimaryImageProjection::getImageId
+                        primaryImage -> primaryImage
                 ));
     }
 }

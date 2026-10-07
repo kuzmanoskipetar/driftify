@@ -33,6 +33,7 @@ public class CarResponseDTO {
     private Double averageRating;
     private Long reviewCount;
     private Long primaryImageId;
+    private String primaryImageUrl;
     private AddressDTO location;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

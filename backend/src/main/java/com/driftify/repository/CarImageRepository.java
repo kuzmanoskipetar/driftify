@@ -18,20 +18,24 @@ public interface CarImageRepository extends JpaRepository<CarImage, Long> {
     int countByCarId(Long carId);
 
     @Query("""
-            SELECT image.id
+            SELECT image.car.id AS carId,
+                   image.id AS imageId,
+                   image.url AS imageUrl
             FROM CarImage image
             WHERE image.primaryImage = true
               AND image.car.id = :carId
             """)
-    Optional<Long> findPrimaryImageIdByCarId(@Param("carId") Long carId);
+    Optional<CarPrimaryImageProjection> findPrimaryImageByCarId(@Param("carId") Long carId);
 
     @Query("""
-            SELECT image.car.id AS carId, image.id AS imageId
+            SELECT image.car.id AS carId,
+                   image.id AS imageId,
+                   image.url AS imageUrl
             FROM CarImage image
             WHERE image.primaryImage = true
               AND image.car.id IN :carIds
             """)
-    List<CarPrimaryImageProjection> findPrimaryImageIdsByCarIds(@Param("carIds") Collection<Long> carIds);
+    List<CarPrimaryImageProjection> findPrimaryImagesByCarIds(@Param("carIds") Collection<Long> carIds);
 
     @Modifying(flushAutomatically = true)
     @Query("""
@@ -61,6 +65,7 @@ public interface CarImageRepository extends JpaRepository<CarImage, Long> {
 
     @Query("""
             SELECT image.id AS id,
+                   image.url AS url,
                    image.contentType AS contentType,
                    image.size AS size,
                    image.primaryImage AS primaryImage,

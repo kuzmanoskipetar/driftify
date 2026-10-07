@@ -50,6 +50,7 @@ class CarImageControllerTest {
     private static final Long OWNER_ID = 1L;
     private static final Long CAR_ID = 10L;
     private static final Long IMAGE_ID = 100L;
+    private static final String IMAGE_URL = "https://res.cloudinary.com/test/image/upload/car-image";
 
     private static final byte[] IMAGE_DATA = {1, 2, 3, 4};
 
@@ -125,6 +126,7 @@ class CarImageControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.images[0].id").value(IMAGE_ID))
+                .andExpect(jsonPath("$.images[0].url").value(IMAGE_URL + "-" + IMAGE_ID + ".jpg"))
                 .andExpect(jsonPath("$.images[0].contentType").value(MediaType.IMAGE_JPEG_VALUE))
                 .andExpect(jsonPath("$.images[0].size").value(4))
                 .andExpect(jsonPath("$.images[0].primaryImage").value(true))
@@ -197,6 +199,7 @@ class CarImageControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$[0].id").value(IMAGE_ID))
+                .andExpect(jsonPath("$[0].url").value(IMAGE_URL + "-" + IMAGE_ID + ".jpg"))
                 .andExpect(jsonPath("$[0].primaryImage").value(true))
                 .andExpect(jsonPath("$[1].id").value(IMAGE_ID + 1))
                 .andExpect(jsonPath("$[1].primaryImage").value(false));
@@ -230,6 +233,7 @@ class CarImageControllerTest {
     ) {
         return CarImageResponseDTO.builder()
                 .id(imageId)
+                .url(IMAGE_URL + "-" + imageId + ".jpg")
                 .contentType(contentType)
                 .size(size)
                 .primaryImage(primaryImage)

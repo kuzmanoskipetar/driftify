@@ -11,6 +11,7 @@ import java.time.LocalDateTime;
 @Builder
 public class CarImageResponseDTO {
     private Long id;
+    private String url;
     private String contentType;
     private Long size;
     private boolean primaryImage;

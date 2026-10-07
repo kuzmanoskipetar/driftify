@@ -135,6 +135,7 @@ public class CarImageServiceImpl implements CarImageService {
     private CarImageResponseDTO mapImageMetadata(CarImageMetadataProjection imageMetadata) {
         return CarImageResponseDTO.builder()
                 .id(imageMetadata.getId())
+                .url(imageMetadata.getUrl())
                 .contentType(imageMetadata.getContentType())
                 .size(imageMetadata.getSize())
                 .primaryImage(imageMetadata.isPrimaryImage())

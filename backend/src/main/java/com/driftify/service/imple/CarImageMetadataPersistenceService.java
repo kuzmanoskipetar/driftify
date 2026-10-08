@@ -4,6 +4,7 @@ import com.driftify.exception.ImageLimitExceededException;
 import com.driftify.model.Car;
 import com.driftify.model.CarImage;
 import com.driftify.repository.CarImageRepository;
+import com.driftify.service.CarImageValidationService;
 import com.driftify.service.CarValidationService;
 import com.driftify.service.storage.StoredImage;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +22,7 @@ public class CarImageMetadataPersistenceService {
 
     private final CarImageRepository carImageRepository;
     private final CarValidationService carValidationService;
+    private final CarImageValidationService carImageValidationService;
 
     @Transactional
     public List<CarImage> saveUploadedImages(Long carId, Long userId, List<StoredImage> storedImages) {
@@ -37,6 +39,29 @@ public class CarImageMetadataPersistenceService {
         List<CarImage> imagesToSave = buildCarImages(car, existingImageCount, storedImages);
 
         return carImageRepository.saveAllAndFlush(imagesToSave);
+    }
+
+    @Transactional
+    public void deleteImageMetadata(Long carId, Long imageId, Long userId) {
+        carValidationService.getActiveCarForUpdateAndVerifyOwner(carId, userId);
+
+        CarImage image = carImageValidationService.getImageAndVerifyBelongsToCar(carId, imageId);
+
+        if (!image.isPrimaryImage()) {
+            carImageRepository.delete(image);
+            return;
+        }
+
+        Long replacementImageId = carImageRepository
+                .findReplacementImageId(carId, imageId)
+                .orElse(null);
+
+        carImageRepository.delete(image);
+        carImageRepository.flush();
+
+        if (replacementImageId != null) {
+            carImageRepository.promoteImageToPrimary(carId, replacementImageId);
+        }
     }
 
     private List<CarImage> buildCarImages(Car car, int existingImageCount, List<StoredImage> storedImages) {

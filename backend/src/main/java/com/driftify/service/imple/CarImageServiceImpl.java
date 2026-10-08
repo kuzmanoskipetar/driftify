@@ -1,7 +1,6 @@
 package com.driftify.service.imple;
 
 import com.driftify.exception.ImageLimitExceededException;
-import com.driftify.exception.ImageNotFoundException;
 import com.driftify.exception.ImageStorageException;
 import com.driftify.exception.InvalidImageException;
 import com.driftify.model.CarImage;
@@ -10,6 +9,7 @@ import com.driftify.model.dto.CarImageUploadResponseDTO;
 import com.driftify.repository.CarImageRepository;
 import com.driftify.repository.projection.CarImageMetadataProjection;
 import com.driftify.service.CarImageService;
+import com.driftify.service.CarImageValidationService;
 import com.driftify.service.CarValidationService;
 import com.driftify.service.storage.ImageStorageService;
 import com.driftify.service.storage.ImageUpload;
@@ -30,6 +30,7 @@ import java.util.Optional;
 public class CarImageServiceImpl implements CarImageService {
     private final CarImageRepository carImageRepository;
     private final CarValidationService carValidationService;
+    private final CarImageValidationService carImageValidationService;
     private final CarImageMetadataPersistenceService metadataPersistenceService;
     private final ImageStorageService imageStorageService;
     private final ModelMapper modelMapper;
@@ -71,14 +72,7 @@ public class CarImageServiceImpl implements CarImageService {
     public CarImage getImage(Long carId, Long imageId) {
         carValidationService.getCarOrThrow(carId);
 
-        CarImage image = carImageRepository.findById(imageId)
-                .orElseThrow(() -> new ImageNotFoundException("Image not found"));
-
-        if (!image.getCar().getId().equals(carId)) {
-            throw new ImageNotFoundException("Image does not belong to the specified car");
-        }
-
-        return image;
+        return carImageValidationService.getImageAndVerifyBelongsToCar(carId, imageId);
     }
 
     @Override
@@ -98,7 +92,7 @@ public class CarImageServiceImpl implements CarImageService {
     public void setPrimaryImage(Long carId, Long imageId, Long userId) {
         carValidationService.getActiveCarForUpdateAndVerifyOwner(carId, userId);
 
-        CarImage image = getImageAndVerifyBelongsToCar(carId, imageId);
+        CarImage image = carImageValidationService.getImageAndVerifyBelongsToCar(carId, imageId);
 
         if (image.isPrimaryImage()) {
             return;
@@ -111,27 +105,14 @@ public class CarImageServiceImpl implements CarImageService {
     }
 
     @Override
-    @Transactional
     public void deleteImage(Long carId, Long imageId, Long userId) {
-        carValidationService.getActiveCarForUpdateAndVerifyOwner(carId, userId);
+        carValidationService.getActiveCarAndVerifyOwner(carId, userId);
 
-        CarImage image = getImageAndVerifyBelongsToCar(carId, imageId);
+        CarImage image = carImageValidationService.getImageAndVerifyBelongsToCar(carId, imageId);
 
-        if (!image.isPrimaryImage()) {
-            carImageRepository.delete(image);
-            return;
-        }
+        deleteFromExternalStorage(image);
 
-        Long replacementImageId = carImageRepository
-                .findReplacementImageId(carId, imageId)
-                .orElse(null);
-
-        carImageRepository.delete(image);
-        carImageRepository.flush();
-
-        if (replacementImageId != null) {
-            carImageRepository.promoteImageToPrimary(carId, replacementImageId);
-        }
+        metadataPersistenceService.deleteImageMetadata(carId, imageId, userId);
     }
 
     private CarImageResponseDTO mapImageMetadata(CarImageMetadataProjection imageMetadata) {
@@ -205,7 +186,7 @@ public class CarImageServiceImpl implements CarImageService {
         List<StoredImage> storedImages = new ArrayList<>();
 
         preparedImages.forEach(preparedImage -> tryUploadImage(preparedImage, uploadErrors)
-                        .ifPresent(storedImages::add));
+                .ifPresent(storedImages::add));
 
         return storedImages;
     }
@@ -240,6 +221,14 @@ public class CarImageServiceImpl implements CarImageService {
         });
     }
 
+    private void deleteFromExternalStorage(CarImage image) {
+        if (image.getStorageKey() == null) {
+            return;
+        }
+
+        imageStorageService.delete(image.getStorageKey());
+    }
+
     private CarImageUploadResponseDTO buildUploadResponse(List<CarImage> savedImages, List<String> errors) {
         List<CarImageResponseDTO> responseDTOs = savedImages
                 .stream()
@@ -254,17 +243,6 @@ public class CarImageServiceImpl implements CarImageService {
                 .images(responseDTOs)
                 .message(message)
                 .build();
-    }
-
-    private CarImage getImageAndVerifyBelongsToCar(Long carId, Long imageId) {
-        CarImage image = carImageRepository.findById(imageId)
-                .orElseThrow(() -> new ImageNotFoundException("Image not found"));
-
-        if (!image.getCar().getId().equals(carId)) {
-            throw new ImageNotFoundException("Image does not belong to the specified car");
-        }
-
-        return image;
     }
 
     private void demoteCurrentPrimaryImage(Long carId) {

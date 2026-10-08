@@ -1,7 +1,6 @@
 package com.driftify.service.imple;
 
 import com.driftify.exception.ImageLimitExceededException;
-import com.driftify.exception.ImageNotFoundException;
 import com.driftify.exception.ImageStorageException;
 import com.driftify.exception.InvalidImageException;
 import com.driftify.model.Car;
@@ -10,6 +9,7 @@ import com.driftify.model.dto.CarImageResponseDTO;
 import com.driftify.model.dto.CarImageUploadResponseDTO;
 import com.driftify.repository.CarImageRepository;
 import com.driftify.repository.projection.CarImageMetadataProjection;
+import com.driftify.service.CarImageValidationService;
 import com.driftify.service.CarValidationService;
 import com.driftify.service.storage.ImageStorageService;
 import com.driftify.service.storage.ImageUpload;
@@ -18,6 +18,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.modelmapper.ModelMapper;
@@ -28,7 +29,6 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -40,7 +40,6 @@ class CarImageServiceImplTest {
     private static final Long OWNER_ID = 1L;
     private static final Long CAR_ID = 10L;
     private static final Long IMAGE_ID = 100L;
-    private static final Long REPLACEMENT_IMAGE_ID = 101L;
     private static final String IMAGE_URL = "https://res.cloudinary.com/test/image/upload/car-image.jpg";
     private static final String FIRST_STORAGE_KEY = "driftify/cars/first-image";
     private static final String SECOND_STORAGE_KEY = "driftify/cars/second-image";
@@ -51,6 +50,9 @@ class CarImageServiceImplTest {
 
     @Mock
     private CarValidationService carValidationService;
+
+    @Mock
+    private CarImageValidationService carImageValidationService;
 
     @Mock
     private CarImageMetadataPersistenceService metadataPersistenceService;
@@ -68,6 +70,7 @@ class CarImageServiceImplTest {
         carImageService = new CarImageServiceImpl(
                 carImageRepository,
                 carValidationService,
+                carImageValidationService,
                 metadataPersistenceService,
                 imageStorageService,
                 modelMapper
@@ -363,6 +366,7 @@ class CarImageServiceImplTest {
 
         verifyNoInteractions(
                 carValidationService,
+                carImageValidationService,
                 carImageRepository,
                 imageStorageService,
                 metadataPersistenceService,
@@ -619,37 +623,15 @@ class CarImageServiceImplTest {
     void shouldReturnImageWhenItBelongsToRequestedCar() {
         CarImage image = createCarImage(IMAGE_ID, true);
 
-        when(carImageRepository.findById(IMAGE_ID))
-                .thenReturn(Optional.of(image));
+        when(carImageValidationService.getImageAndVerifyBelongsToCar(CAR_ID, IMAGE_ID))
+                .thenReturn(image);
 
         CarImage result = carImageService.getImage(CAR_ID, IMAGE_ID);
 
         assertSame(image, result);
 
         verify(carValidationService).getCarOrThrow(CAR_ID);
-    }
-
-    @Test
-    void shouldRejectImageBelongingToDifferentCar() {
-        CarImage image = CarImage.builder()
-                .id(IMAGE_ID)
-                .car(Car.builder()
-                        .id(999L)
-                        .build())
-                .build();
-
-        when(carImageRepository.findById(IMAGE_ID))
-                .thenReturn(Optional.of(image));
-
-        ImageNotFoundException exception = assertThrows(
-                ImageNotFoundException.class,
-                () -> carImageService.getImage(CAR_ID, IMAGE_ID)
-        );
-
-        assertEquals(
-                "Image does not belong to the specified car",
-                exception.getMessage()
-        );
+        verify(carImageValidationService).getImageAndVerifyBelongsToCar(CAR_ID, IMAGE_ID);
     }
 
     @Test
@@ -722,8 +704,8 @@ class CarImageServiceImplTest {
     void shouldReplaceCurrentPrimaryImage() {
         CarImage image = createCarImage(IMAGE_ID, false);
 
-        when(carImageRepository.findById(IMAGE_ID))
-                .thenReturn(Optional.of(image));
+        when(carImageValidationService.getImageAndVerifyBelongsToCar(CAR_ID, IMAGE_ID))
+                .thenReturn(image);
 
         carImageService.setPrimaryImage(CAR_ID, IMAGE_ID, OWNER_ID);
 
@@ -739,8 +721,8 @@ class CarImageServiceImplTest {
     void shouldDoNothingWhenSelectedImageIsAlreadyPrimary() {
         CarImage image = createCarImage(IMAGE_ID, true);
 
-        when(carImageRepository.findById(IMAGE_ID))
-                .thenReturn(Optional.of(image));
+        when(carImageValidationService.getImageAndVerifyBelongsToCar(CAR_ID, IMAGE_ID))
+                .thenReturn(image);
 
         carImageService.setPrimaryImage(CAR_ID, IMAGE_ID, OWNER_ID);
 
@@ -749,53 +731,66 @@ class CarImageServiceImplTest {
     }
 
     @Test
-    void shouldDeleteSecondaryImageWithoutSelectingReplacement() {
-        CarImage image = createCarImage(IMAGE_ID, false);
+    void shouldDeleteExternalImageBeforeDeletingMetadata() {
+        CarImage image = createExternalCarImage(
+                IMAGE_ID,
+                createStoredImage(FIRST_STORAGE_KEY, IMAGE_URL, MediaType.IMAGE_JPEG_VALUE, 3L),
+                true
+        );
 
-        when(carImageRepository.findById(IMAGE_ID))
-                .thenReturn(Optional.of(image));
+        when(carImageValidationService.getImageAndVerifyBelongsToCar(CAR_ID, IMAGE_ID))
+                .thenReturn(image);
 
         carImageService.deleteImage(CAR_ID, IMAGE_ID, OWNER_ID);
 
-        verify(carImageRepository).delete(image);
-        verify(carImageRepository, never()).findReplacementImageId(anyLong(), anyLong());
-        verify(carImageRepository, never()).flush();
-        verify(carImageRepository, never()).promoteImageToPrimary(anyLong(), anyLong());
+        InOrder deletionOrder = inOrder(imageStorageService, metadataPersistenceService);
+
+        deletionOrder.verify(imageStorageService).delete(FIRST_STORAGE_KEY);
+        deletionOrder.verify(metadataPersistenceService).deleteImageMetadata(CAR_ID, IMAGE_ID, OWNER_ID);
+
+        verify(carValidationService).getActiveCarAndVerifyOwner(CAR_ID, OWNER_ID);
+        verify(carValidationService, never()).getActiveCarForUpdateAndVerifyOwner(anyLong(), anyLong());
     }
 
     @Test
-    void shouldPromoteReplacementAfterDeletingPrimaryImage() {
-        CarImage primaryImage = createCarImage(IMAGE_ID, true);
+    void shouldSkipExternalStorageWhenDeletingLegacyImage() {
+        CarImage legacyImage = createCarImage(IMAGE_ID, false);
 
-        when(carImageRepository.findById(IMAGE_ID))
-                .thenReturn(Optional.of(primaryImage));
-
-        when(carImageRepository.findReplacementImageId(CAR_ID, IMAGE_ID))
-                .thenReturn(Optional.of(REPLACEMENT_IMAGE_ID));
+        when(carImageValidationService.getImageAndVerifyBelongsToCar(CAR_ID, IMAGE_ID))
+                .thenReturn(legacyImage);
 
         carImageService.deleteImage(CAR_ID, IMAGE_ID, OWNER_ID);
 
-        verify(carImageRepository).delete(primaryImage);
-        verify(carImageRepository).flush();
+        verifyNoInteractions(imageStorageService);
 
-        verify(carImageRepository).promoteImageToPrimary(CAR_ID, REPLACEMENT_IMAGE_ID);
+        verify(metadataPersistenceService).deleteImageMetadata(CAR_ID, IMAGE_ID, OWNER_ID);
     }
 
     @Test
-    void shouldDeleteLastPrimaryImageWithoutPromotingReplacement() {
-        CarImage primaryImage = createCarImage(IMAGE_ID, true);
+    void shouldKeepMetadataWhenExternalImageDeletionFails() {
+        CarImage image = createExternalCarImage(
+                IMAGE_ID,
+                createStoredImage(FIRST_STORAGE_KEY, IMAGE_URL, MediaType.IMAGE_JPEG_VALUE, 3L),
+                true
+        );
 
-        when(carImageRepository.findById(IMAGE_ID))
-                .thenReturn(Optional.of(primaryImage));
+        ImageStorageException storageException = new ImageStorageException("Storage deletion failed");
 
-        when(carImageRepository.findReplacementImageId(CAR_ID, IMAGE_ID))
-                .thenReturn(Optional.empty());
+        when(carImageValidationService.getImageAndVerifyBelongsToCar(CAR_ID, IMAGE_ID))
+                .thenReturn(image);
 
-        carImageService.deleteImage(CAR_ID, IMAGE_ID, OWNER_ID);
+        doThrow(storageException)
+                .when(imageStorageService)
+                .delete(FIRST_STORAGE_KEY);
 
-        verify(carImageRepository).delete(primaryImage);
-        verify(carImageRepository).flush();
-        verify(carImageRepository, never()).promoteImageToPrimary(anyLong(), anyLong());
+        ImageStorageException thrownException = assertThrows(
+                ImageStorageException.class,
+                () -> carImageService.deleteImage(CAR_ID, IMAGE_ID, OWNER_ID)
+        );
+
+        assertSame(storageException, thrownException);
+
+        verify(metadataPersistenceService, never()).deleteImageMetadata(anyLong(), anyLong(), anyLong());
     }
 
     private Car createCar() {

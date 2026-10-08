@@ -4,6 +4,7 @@ import com.driftify.exception.ImageLimitExceededException;
 import com.driftify.model.Car;
 import com.driftify.model.CarImage;
 import com.driftify.repository.CarImageRepository;
+import com.driftify.service.CarImageValidationService;
 import com.driftify.service.CarValidationService;
 import com.driftify.service.storage.StoredImage;
 import org.junit.jupiter.api.BeforeEach;
@@ -15,6 +16,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
 
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -25,6 +27,8 @@ class CarImageMetadataPersistenceServiceTest {
 
     private static final Long OWNER_ID = 1L;
     private static final Long CAR_ID = 10L;
+    private static final Long IMAGE_ID = 100L;
+    private static final Long REPLACEMENT_IMAGE_ID = 101L;
     private static final String FIRST_STORAGE_KEY = "driftify/cars/first-image";
     private static final String SECOND_STORAGE_KEY = "driftify/cars/second-image";
     private static final String FIRST_IMAGE_URL = "https://res.cloudinary.com/test/image/upload/first-image.jpg";
@@ -36,13 +40,17 @@ class CarImageMetadataPersistenceServiceTest {
     @Mock
     private CarValidationService carValidationService;
 
+    @Mock
+    private CarImageValidationService carImageValidationService;
+
     private CarImageMetadataPersistenceService metadataPersistenceService;
 
     @BeforeEach
     void setUp() {
         metadataPersistenceService = new CarImageMetadataPersistenceService(
                 carImageRepository,
-                carValidationService
+                carValidationService,
+                carImageValidationService
         );
     }
 
@@ -56,7 +64,11 @@ class CarImageMetadataPersistenceServiceTest {
 
         assertTrue(savedImages.isEmpty());
 
-        verifyNoInteractions(carValidationService, carImageRepository);
+        verifyNoInteractions(
+                carValidationService,
+                carImageValidationService,
+                carImageRepository
+        );
     }
 
     @Test
@@ -212,9 +224,91 @@ class CarImageMetadataPersistenceServiceTest {
         verify(carImageRepository, never()).saveAllAndFlush(anyList());
     }
 
+    @Test
+    void shouldDeleteSecondaryImageWithoutSelectingReplacement() {
+        CarImage image = createCarImage(false);
+
+        when(carImageValidationService.getImageAndVerifyBelongsToCar(CAR_ID, IMAGE_ID))
+                .thenReturn(image);
+
+        metadataPersistenceService.deleteImageMetadata(CAR_ID, IMAGE_ID, OWNER_ID);
+
+        verify(carValidationService).getActiveCarForUpdateAndVerifyOwner(CAR_ID, OWNER_ID);
+        verify(carImageValidationService).getImageAndVerifyBelongsToCar(CAR_ID, IMAGE_ID);
+
+        verify(carImageRepository).delete(image);
+        verify(carImageRepository, never()).findReplacementImageId(anyLong(), anyLong());
+        verify(carImageRepository, never()).flush();
+        verify(carImageRepository, never()).promoteImageToPrimary(anyLong(), anyLong());
+    }
+
+    @Test
+    void shouldPromoteReplacementAfterDeletingPrimaryImage() {
+        CarImage primaryImage = createCarImage(true);
+
+        when(carImageValidationService.getImageAndVerifyBelongsToCar(CAR_ID, IMAGE_ID))
+                .thenReturn(primaryImage);
+
+        when(carImageRepository.findReplacementImageId(CAR_ID, IMAGE_ID))
+                .thenReturn(Optional.of(REPLACEMENT_IMAGE_ID));
+
+        metadataPersistenceService.deleteImageMetadata(CAR_ID, IMAGE_ID, OWNER_ID);
+
+        verify(carValidationService).getActiveCarForUpdateAndVerifyOwner(CAR_ID, OWNER_ID);
+
+        verify(carImageRepository).delete(primaryImage);
+        verify(carImageRepository).flush();
+        verify(carImageRepository).promoteImageToPrimary(CAR_ID, REPLACEMENT_IMAGE_ID);
+    }
+
+    @Test
+    void shouldDeleteLastPrimaryImageWithoutPromotingReplacement() {
+        CarImage primaryImage = createCarImage(true);
+
+        when(carImageValidationService.getImageAndVerifyBelongsToCar(CAR_ID, IMAGE_ID))
+                .thenReturn(primaryImage);
+
+        when(carImageRepository.findReplacementImageId(CAR_ID, IMAGE_ID))
+                .thenReturn(Optional.empty());
+
+        metadataPersistenceService.deleteImageMetadata(CAR_ID, IMAGE_ID, OWNER_ID);
+
+        verify(carImageRepository).delete(primaryImage);
+        verify(carImageRepository).flush();
+        verify(carImageRepository, never()).promoteImageToPrimary(anyLong(), anyLong());
+    }
+
+    @Test
+    void shouldStopMetadataDeletionWhenLockedCarValidationFails() {
+        RuntimeException validationException = new RuntimeException("Car validation failed");
+
+        when(carValidationService.getActiveCarForUpdateAndVerifyOwner(CAR_ID, OWNER_ID))
+                .thenThrow(validationException);
+
+        RuntimeException thrownException = assertThrows(
+                RuntimeException.class,
+                () -> metadataPersistenceService.deleteImageMetadata(CAR_ID, IMAGE_ID, OWNER_ID)
+        );
+
+        assertSame(validationException, thrownException);
+
+        verifyNoInteractions(
+                carImageValidationService,
+                carImageRepository
+        );
+    }
+
     private Car createCar() {
         return Car.builder()
                 .id(CAR_ID)
+                .build();
+    }
+
+    private CarImage createCarImage(boolean primaryImage) {
+        return CarImage.builder()
+                .id(IMAGE_ID)
+                .car(createCar())
+                .primaryImage(primaryImage)
                 .build();
     }
 

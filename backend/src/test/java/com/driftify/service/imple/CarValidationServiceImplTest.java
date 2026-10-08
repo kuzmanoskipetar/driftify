@@ -64,6 +64,42 @@ class CarValidationServiceImplTest {
     }
 
     @Test
+    void shouldReturnActiveCarWhenUserIsOwner() {
+        Car expectedCar = createCar();
+
+        when(carRepository.findByIdAndDeletedAtIsNull(CAR_ID))
+                .thenReturn(Optional.of(expectedCar));
+
+        Car actualCar = carValidationService.getActiveCarAndVerifyOwner(CAR_ID, OWNER_ID);
+
+        assertSame(expectedCar, actualCar);
+
+        verify(carRepository).findByIdAndDeletedAtIsNull(CAR_ID);
+        verify(carRepository, never()).findActiveCarByIdForUpdate(anyLong());
+    }
+
+    @Test
+    void shouldRejectActiveCarWhenUserIsNotOwner() {
+        Car car = createCar();
+
+        when(carRepository.findByIdAndDeletedAtIsNull(CAR_ID))
+                .thenReturn(Optional.of(car));
+
+        UnauthorizedOperationException exception = assertThrows(
+                UnauthorizedOperationException.class,
+                () -> carValidationService.getActiveCarAndVerifyOwner(CAR_ID, DIFFERENT_USER_ID)
+        );
+
+        assertEquals(
+                "You do not own this car",
+                exception.getMessage()
+        );
+
+        verify(carRepository).findByIdAndDeletedAtIsNull(CAR_ID);
+        verify(carRepository, never()).findActiveCarByIdForUpdate(anyLong());
+    }
+
+    @Test
     void shouldReturnLockedActiveCarForUpdate() {
         Car expectedCar = createCar();
 

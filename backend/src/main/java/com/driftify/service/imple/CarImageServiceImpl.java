@@ -2,8 +2,8 @@ package com.driftify.service.imple;
 
 import com.driftify.exception.ImageLimitExceededException;
 import com.driftify.exception.ImageNotFoundException;
+import com.driftify.exception.ImageStorageException;
 import com.driftify.exception.InvalidImageException;
-import com.driftify.model.Car;
 import com.driftify.model.CarImage;
 import com.driftify.model.dto.CarImageResponseDTO;
 import com.driftify.model.dto.CarImageUploadResponseDTO;
@@ -11,6 +11,9 @@ import com.driftify.repository.CarImageRepository;
 import com.driftify.repository.projection.CarImageMetadataProjection;
 import com.driftify.service.CarImageService;
 import com.driftify.service.CarValidationService;
+import com.driftify.service.storage.ImageStorageService;
+import com.driftify.service.storage.ImageUpload;
+import com.driftify.service.storage.StoredImage;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Service;
@@ -24,10 +27,11 @@ import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
-@Transactional
 public class CarImageServiceImpl implements CarImageService {
     private final CarImageRepository carImageRepository;
     private final CarValidationService carValidationService;
+    private final CarImageMetadataPersistenceService metadataPersistenceService;
+    private final ImageStorageService imageStorageService;
     private final ModelMapper modelMapper;
 
     private static final long MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -40,28 +44,24 @@ public class CarImageServiceImpl implements CarImageService {
 
     @Override
     public CarImageUploadResponseDTO uploadImages(Long carId, Long userId, List<MultipartFile> files) {
-        Car car = carValidationService.getActiveCarForUpdateAndVerifyOwner(carId, userId);
-
         validateUploadRequest(files);
+
+        carValidationService.getActiveCarAndVerifyOwner(carId, userId);
 
         int existingImageCount = carImageRepository.countByCarId(carId);
 
-        List<CarImage> imagesToSave = new ArrayList<>();
         List<String> uploadErrors = new ArrayList<>();
+        List<ImageUpload> preparedImages = prepareImages(files, uploadErrors);
 
-        for (MultipartFile file : files) {
-            boolean setAsPrimary = (existingImageCount == 0) && imagesToSave.isEmpty();
+        validateImageCountLimit(existingImageCount, preparedImages.size());
 
-            tryBuildCarImage(file, car, setAsPrimary, uploadErrors)
-                    .ifPresent(imagesToSave::add);
+        List<StoredImage> storedImages = uploadPreparedImages(preparedImages, uploadErrors);
+
+        if (storedImages.isEmpty()) {
+            return buildUploadResponse(List.of(), uploadErrors);
         }
 
-        validateImageCountLimit(existingImageCount, imagesToSave.size());
-
-        List<CarImage> savedImages = List.of();
-        if (!imagesToSave.isEmpty()) {
-            savedImages = carImageRepository.saveAllAndFlush(imagesToSave);
-        }
+        List<CarImage> savedImages = persistImageMetadata(carId, userId, storedImages);
 
         return buildUploadResponse(savedImages, uploadErrors);
     }
@@ -94,6 +94,7 @@ public class CarImageServiceImpl implements CarImageService {
     }
 
     @Override
+    @Transactional
     public void setPrimaryImage(Long carId, Long imageId, Long userId) {
         carValidationService.getActiveCarForUpdateAndVerifyOwner(carId, userId);
 
@@ -110,6 +111,7 @@ public class CarImageServiceImpl implements CarImageService {
     }
 
     @Override
+    @Transactional
     public void deleteImage(Long carId, Long imageId, Long userId) {
         carValidationService.getActiveCarForUpdateAndVerifyOwner(carId, userId);
 
@@ -176,25 +178,20 @@ public class CarImageServiceImpl implements CarImageService {
         }
     }
 
-    private Optional<CarImage> tryBuildCarImage(
-            MultipartFile file,
-            Car car,
-            boolean setAsPrimary,
-            List<String> uploadErrors
-    ) {
+    private List<ImageUpload> prepareImages(List<MultipartFile> files, List<String> uploadErrors) {
+        List<ImageUpload> preparedImages = new ArrayList<>();
+
+        files.forEach(file -> tryPrepareImage(file, uploadErrors)
+                .ifPresent(preparedImages::add));
+
+        return preparedImages;
+    }
+
+    private Optional<ImageUpload> tryPrepareImage(MultipartFile file, List<String> uploadErrors) {
         try {
             validateImage(file);
 
-            CarImage image = CarImage.builder()
-                    .car(car)
-                    .data(file.getBytes())
-                    .contentType(file.getContentType())
-                    .size(file.getSize())
-                    .primaryImage(setAsPrimary)
-                    .build();
-
-            return Optional.of(image);
-
+            return Optional.of(new ImageUpload(file.getBytes(), file.getOriginalFilename(), file.getContentType()));
         } catch (InvalidImageException exception) {
             uploadErrors.add(exception.getMessage() + ": " + file.getOriginalFilename());
         } catch (IOException exception) {
@@ -202,6 +199,45 @@ public class CarImageServiceImpl implements CarImageService {
         }
 
         return Optional.empty();
+    }
+
+    private List<StoredImage> uploadPreparedImages(List<ImageUpload> preparedImages, List<String> uploadErrors) {
+        List<StoredImage> storedImages = new ArrayList<>();
+
+        preparedImages.forEach(preparedImage -> tryUploadImage(preparedImage, uploadErrors)
+                        .ifPresent(storedImages::add));
+
+        return storedImages;
+    }
+
+    private Optional<StoredImage> tryUploadImage(ImageUpload preparedImage, List<String> uploadErrors) {
+        try {
+            return Optional.of(imageStorageService.upload(preparedImage));
+        } catch (ImageStorageException exception) {
+            uploadErrors.add("Failed to store image: " + preparedImage.originalFilename());
+
+            return Optional.empty();
+        }
+    }
+
+    private List<CarImage> persistImageMetadata(Long carId, Long userId, List<StoredImage> storedImages) {
+        try {
+            return metadataPersistenceService.saveUploadedImages(carId, userId, storedImages);
+        } catch (RuntimeException persistenceException) {
+            deleteStoredImagesAfterPersistenceFailure(storedImages, persistenceException);
+
+            throw persistenceException;
+        }
+    }
+
+    private void deleteStoredImagesAfterPersistenceFailure(List<StoredImage> storedImages, RuntimeException persistenceException) {
+        storedImages.forEach(storedImage -> {
+            try {
+                imageStorageService.delete(storedImage.storageKey());
+            } catch (RuntimeException cleanupException) {
+                persistenceException.addSuppressed(cleanupException);
+            }
+        });
     }
 
     private CarImageUploadResponseDTO buildUploadResponse(List<CarImage> savedImages, List<String> errors) {

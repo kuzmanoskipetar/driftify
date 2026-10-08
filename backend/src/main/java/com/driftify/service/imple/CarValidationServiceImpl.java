@@ -25,6 +25,16 @@ public class CarValidationServiceImpl implements CarValidationService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Car getActiveCarAndVerifyOwner(Long carId, Long userId) {
+        Car car = getCarOrThrow(carId);
+
+        verifyCarOwnership(car, userId);
+
+        return car;
+    }
+
+    @Override
     @Transactional
     public Car getActiveCarForUpdateOrThrow(Long carId) {
         return carRepository.findActiveCarByIdForUpdate(carId)

@@ -2,6 +2,7 @@ package com.driftify.service.imple;
 
 import com.driftify.exception.ImageLimitExceededException;
 import com.driftify.exception.ImageNotFoundException;
+import com.driftify.exception.ImageStorageException;
 import com.driftify.exception.InvalidImageException;
 import com.driftify.model.Car;
 import com.driftify.model.CarImage;
@@ -10,6 +11,9 @@ import com.driftify.model.dto.CarImageUploadResponseDTO;
 import com.driftify.repository.CarImageRepository;
 import com.driftify.repository.projection.CarImageMetadataProjection;
 import com.driftify.service.CarValidationService;
+import com.driftify.service.storage.ImageStorageService;
+import com.driftify.service.storage.ImageUpload;
+import com.driftify.service.storage.StoredImage;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -38,12 +42,21 @@ class CarImageServiceImplTest {
     private static final Long IMAGE_ID = 100L;
     private static final Long REPLACEMENT_IMAGE_ID = 101L;
     private static final String IMAGE_URL = "https://res.cloudinary.com/test/image/upload/car-image.jpg";
+    private static final String FIRST_STORAGE_KEY = "driftify/cars/first-image";
+    private static final String SECOND_STORAGE_KEY = "driftify/cars/second-image";
+    private static final String SECOND_IMAGE_URL = "https://res.cloudinary.com/test/image/upload/second-image.jpg";
 
     @Mock
     private CarImageRepository carImageRepository;
 
     @Mock
     private CarValidationService carValidationService;
+
+    @Mock
+    private CarImageMetadataPersistenceService metadataPersistenceService;
+
+    @Mock
+    private ImageStorageService imageStorageService;
 
     @Mock
     private ModelMapper modelMapper;
@@ -55,12 +68,14 @@ class CarImageServiceImplTest {
         carImageService = new CarImageServiceImpl(
                 carImageRepository,
                 carValidationService,
+                metadataPersistenceService,
+                imageStorageService,
                 modelMapper
         );
     }
 
     @Test
-    void shouldUploadValidImagesAndMakeFirstImagePrimary() {
+    void shouldUploadValidImagesAndPersistExternalMetadata() {
         Car car = createCar();
 
         MockMultipartFile firstImage = createImage(
@@ -75,20 +90,44 @@ class CarImageServiceImplTest {
                 new byte[]{4, 5}
         );
 
-        when(carValidationService.getActiveCarForUpdateAndVerifyOwner(CAR_ID, OWNER_ID))
+        StoredImage firstStoredImage = createStoredImage(
+                FIRST_STORAGE_KEY,
+                IMAGE_URL,
+                MediaType.IMAGE_JPEG_VALUE,
+                3L
+        );
+
+        StoredImage secondStoredImage = createStoredImage(
+                SECOND_STORAGE_KEY,
+                SECOND_IMAGE_URL,
+                MediaType.IMAGE_PNG_VALUE,
+                2L
+        );
+
+        List<CarImage> savedImages = List.of(
+                createExternalCarImage(IMAGE_ID, firstStoredImage, true),
+                createExternalCarImage(IMAGE_ID + 1, secondStoredImage, false)
+        );
+
+        when(carValidationService.getActiveCarAndVerifyOwner(CAR_ID, OWNER_ID))
                 .thenReturn(car);
 
         when(carImageRepository.countByCarId(CAR_ID))
                 .thenReturn(0);
 
-        when(carImageRepository.saveAllAndFlush(anyList()))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(imageStorageService.upload(any(ImageUpload.class)))
+                .thenReturn(firstStoredImage, secondStoredImage);
+
+        when(metadataPersistenceService.saveUploadedImages(eq(CAR_ID), eq(OWNER_ID), anyList()))
+                .thenReturn(savedImages);
 
         when(modelMapper.map(any(CarImage.class), eq(CarImageResponseDTO.class)))
                 .thenAnswer(invocation -> {
                     CarImage image = invocation.getArgument(0);
 
                     return CarImageResponseDTO.builder()
+                            .id(image.getId())
+                            .url(image.getUrl())
                             .contentType(image.getContentType())
                             .size(image.getSize())
                             .primaryImage(image.isPrimaryImage())
@@ -98,79 +137,73 @@ class CarImageServiceImplTest {
         CarImageUploadResponseDTO response = carImageService.uploadImages(
                 CAR_ID,
                 OWNER_ID,
-                List.of(
-                        firstImage,
-                        secondImage
-                )
+                List.of(firstImage, secondImage)
         );
 
-        ArgumentCaptor<List<CarImage>> imagesCaptor = carImagesCaptor();
+        ArgumentCaptor<ImageUpload> imageUploadCaptor = ArgumentCaptor.forClass(ImageUpload.class);
 
-        verify(carImageRepository).saveAllAndFlush(imagesCaptor.capture());
+        verify(imageStorageService, times(2)).upload(imageUploadCaptor.capture());
 
-        List<CarImage> savedImages = imagesCaptor.getValue();
+        ArgumentCaptor<List<StoredImage>> storedImagesCaptor = storedImagesCaptor();
+
+        verify(metadataPersistenceService).saveUploadedImages(eq(CAR_ID), eq(OWNER_ID), storedImagesCaptor.capture());
+
+        List<ImageUpload> uploadedImages = imageUploadCaptor.getAllValues();
+        List<StoredImage> persistedMetadata = storedImagesCaptor.getValue();
 
         assertAll(
-                () -> assertEquals(2, savedImages.size()),
-                () -> assertSame(car, savedImages.get(0).getCar()),
+                () -> assertEquals(
+                        2,
+                        uploadedImages.size()
+                ),
                 () -> assertArrayEquals(
                         new byte[]{1, 2, 3},
-                        savedImages.get(0).getData()
+                        uploadedImages.get(0).data()
+                ),
+                () -> assertEquals(
+                        "front.jpg",
+                        uploadedImages.get(0).originalFilename()
                 ),
                 () -> assertEquals(
                         MediaType.IMAGE_JPEG_VALUE,
-                        savedImages.get(0).getContentType()
+                        uploadedImages.get(0).contentType()
                 ),
-                () -> assertEquals(3L, savedImages.get(0).getSize()),
-                () -> assertTrue(savedImages.get(0).isPrimaryImage()),
-                () -> assertFalse(savedImages.get(1).isPrimaryImage()),
-                () -> assertEquals(2, response.getImages().size()),
+                () -> assertArrayEquals(
+                        new byte[]{4, 5},
+                        uploadedImages.get(1).data()
+                ),
+                () -> assertEquals(
+                        "side.png",
+                        uploadedImages.get(1).originalFilename()
+                ),
+                () -> assertEquals(
+                        List.of(firstStoredImage, secondStoredImage),
+                        persistedMetadata
+                ),
+                () -> assertEquals(
+                        2,
+                        response.getImages().size()
+                ),
+                () -> assertEquals(
+                        IMAGE_URL,
+                        response.getImages().get(0).getUrl()
+                ),
+                () -> assertEquals(
+                        SECOND_IMAGE_URL,
+                        response.getImages().get(1).getUrl()
+                ),
                 () -> assertEquals(
                         "All images uploaded successfully",
                         response.getMessage()
                 )
         );
+
+        verify(carValidationService).getActiveCarAndVerifyOwner(CAR_ID, OWNER_ID);
+        verify(carValidationService, never()).getActiveCarForUpdateAndVerifyOwner(anyLong(), anyLong());
     }
 
     @Test
-    void shouldNotMakeUploadedImagePrimaryWhenCarAlreadyHasImages() {
-        Car car = createCar();
-
-        MockMultipartFile image = createImage(
-                "new-image.jpg",
-                MediaType.IMAGE_JPEG_VALUE,
-                new byte[]{1, 2, 3}
-        );
-
-        when(carValidationService.getActiveCarForUpdateAndVerifyOwner(CAR_ID, OWNER_ID))
-                .thenReturn(car);
-
-        when(carImageRepository.countByCarId(CAR_ID))
-                .thenReturn(2);
-
-        when(carImageRepository.saveAllAndFlush(anyList()))
-                .thenAnswer(invocation -> invocation.getArgument(0));
-
-        when(modelMapper.map(any(CarImage.class), eq(CarImageResponseDTO.class)))
-                .thenReturn(CarImageResponseDTO.builder()
-                        .primaryImage(false)
-                        .build());
-
-        carImageService.uploadImages(
-                CAR_ID,
-                OWNER_ID,
-                List.of(image)
-        );
-
-        ArgumentCaptor<List<CarImage>> imagesCaptor = carImagesCaptor();
-
-        verify(carImageRepository).saveAllAndFlush(imagesCaptor.capture());
-
-        assertFalse(imagesCaptor.getValue().get(0).isPrimaryImage());
-    }
-
-    @Test
-    void shouldSaveValidImagesAndReportInvalidImages() {
+    void shouldUploadValidImagesAndReportInvalidFiles() {
         Car car = createCar();
 
         MockMultipartFile validImage = createImage(
@@ -185,57 +218,72 @@ class CarImageServiceImplTest {
                 new byte[]{4, 5}
         );
 
-        when(carValidationService.getActiveCarForUpdateAndVerifyOwner(CAR_ID, OWNER_ID))
+        StoredImage storedImage = createStoredImage(
+                FIRST_STORAGE_KEY,
+                IMAGE_URL,
+                MediaType.IMAGE_JPEG_VALUE,
+                3L
+        );
+
+        CarImage savedImage = createExternalCarImage(
+                IMAGE_ID,
+                storedImage,
+                true
+        );
+
+        when(carValidationService.getActiveCarAndVerifyOwner(CAR_ID, OWNER_ID))
                 .thenReturn(car);
 
         when(carImageRepository.countByCarId(CAR_ID))
                 .thenReturn(0);
 
-        when(carImageRepository.saveAllAndFlush(anyList()))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(imageStorageService.upload(any(ImageUpload.class)))
+                .thenReturn(storedImage);
 
-        when(modelMapper.map(any(CarImage.class), eq(CarImageResponseDTO.class)))
-                .thenReturn(CarImageResponseDTO.builder()
-                        .contentType(MediaType.IMAGE_JPEG_VALUE)
-                        .primaryImage(true)
-                        .build());
+        when(metadataPersistenceService.saveUploadedImages(CAR_ID, OWNER_ID, List.of(storedImage)))
+                .thenReturn(List.of(savedImage));
+
+        when(modelMapper.map(savedImage, CarImageResponseDTO.class))
+                .thenReturn(
+                        CarImageResponseDTO.builder()
+                                .id(IMAGE_ID)
+                                .url(IMAGE_URL)
+                                .build()
+                );
 
         CarImageUploadResponseDTO response = carImageService.uploadImages(
                 CAR_ID,
                 OWNER_ID,
-                List.of(
-                        validImage,
-                        invalidFile
-                )
+                List.of(validImage, invalidFile)
         );
-
-        ArgumentCaptor<List<CarImage>> imagesCaptor = carImagesCaptor();
-
-        verify(carImageRepository).saveAllAndFlush(imagesCaptor.capture());
 
         assertAll(
-                () -> assertEquals(1, imagesCaptor.getValue().size()),
-                () -> assertEquals(1, response.getImages().size()),
-                () -> assertTrue(
-                        response.getMessage().contains(
-                                "File must be an image: document.txt"
-                        )
-                )
+                () -> assertEquals(
+                        1,
+                        response.getImages().size()
+                ),
+                () -> assertEquals(
+                        IMAGE_URL,
+                        response.getImages().get(0).getUrl()
+                ),
+                () -> assertTrue(response.getMessage().contains("File must be an image: document.txt"))
         );
+
+        verify(imageStorageService, times(1)).upload(any(ImageUpload.class));
+
+        verify(metadataPersistenceService).saveUploadedImages(CAR_ID, OWNER_ID, List.of(storedImage));
     }
 
     @Test
-    void shouldSkipDatabaseSaveWhenEveryImageIsInvalid() {
-        Car car = createCar();
-
+    void shouldSkipStorageAndPersistenceWhenEveryImageIsInvalid() {
         MockMultipartFile invalidFile = createImage(
                 "document.txt",
                 MediaType.TEXT_PLAIN_VALUE,
                 new byte[]{1, 2, 3}
         );
 
-        when(carValidationService.getActiveCarForUpdateAndVerifyOwner(CAR_ID, OWNER_ID))
-                .thenReturn(car);
+        when(carValidationService.getActiveCarAndVerifyOwner(CAR_ID, OWNER_ID))
+                .thenReturn(createCar());
 
         when(carImageRepository.countByCarId(CAR_ID))
                 .thenReturn(0);
@@ -248,26 +296,22 @@ class CarImageServiceImplTest {
 
         assertAll(
                 () -> assertTrue(response.getImages().isEmpty()),
-                () -> assertTrue(
-                        response.getMessage().contains(
-                                "File must be an image: document.txt"
-                        )
-                )
+                () -> assertTrue(response.getMessage().contains("File must be an image: document.txt"))
         );
 
-        verify(carImageRepository, never()).saveAllAndFlush(anyList());
-
-        verifyNoInteractions(modelMapper);
+        verifyNoInteractions(
+                imageStorageService,
+                metadataPersistenceService,
+                modelMapper
+        );
     }
 
     @Test
     void shouldReportImageProcessingFailureWhenFileCannotBeRead() throws IOException {
-        Car car = createCar();
-
         MultipartFile unreadableImage = mock(MultipartFile.class);
 
-        when(carValidationService.getActiveCarForUpdateAndVerifyOwner(CAR_ID, OWNER_ID))
-                .thenReturn(car);
+        when(carValidationService.getActiveCarAndVerifyOwner(CAR_ID, OWNER_ID))
+                .thenReturn(createCar());
 
         when(carImageRepository.countByCarId(CAR_ID))
                 .thenReturn(0);
@@ -295,28 +339,21 @@ class CarImageServiceImplTest {
 
         assertAll(
                 () -> assertTrue(response.getImages().isEmpty()),
-                () -> assertTrue(
-                        response.getMessage().contains(
-                                "Failed to process image: broken.jpg"
-                        )
-                )
+                () -> assertTrue(response.getMessage().contains("Failed to process image: broken.jpg"))
         );
 
-        verify(carImageRepository, never()).saveAllAndFlush(anyList());
+        verifyNoInteractions(
+                imageStorageService,
+                metadataPersistenceService,
+                modelMapper
+        );
     }
 
     @Test
     void shouldRejectEmptyUploadRequest() {
-        when(carValidationService.getActiveCarForUpdateAndVerifyOwner(CAR_ID, OWNER_ID))
-                .thenReturn(createCar());
-
         InvalidImageException exception = assertThrows(
                 InvalidImageException.class,
-                () -> carImageService.uploadImages(
-                        CAR_ID,
-                        OWNER_ID,
-                        List.of()
-                )
+                () -> carImageService.uploadImages(CAR_ID, OWNER_ID, List.of())
         );
 
         assertEquals(
@@ -324,35 +361,32 @@ class CarImageServiceImplTest {
                 exception.getMessage()
         );
 
-        verify(carImageRepository, never()).countByCarId(anyLong());
-        verify(carImageRepository, never()).saveAllAndFlush(anyList());
-
-        verifyNoInteractions(modelMapper);
+        verifyNoInteractions(
+                carValidationService,
+                carImageRepository,
+                imageStorageService,
+                metadataPersistenceService,
+                modelMapper
+        );
     }
 
     @Test
-    void shouldRejectUploadExceedingMaximumImageCount() {
-        Car car = createCar();
-
+    void shouldRejectUploadExceedingMaximumImageCountBeforeExternalStorage() {
         MockMultipartFile image = createImage(
                 "extra.jpg",
                 MediaType.IMAGE_JPEG_VALUE,
                 new byte[]{1, 2, 3}
         );
 
-        when(carValidationService.getActiveCarForUpdateAndVerifyOwner(CAR_ID, OWNER_ID))
-                .thenReturn(car);
+        when(carValidationService.getActiveCarAndVerifyOwner(CAR_ID, OWNER_ID))
+                .thenReturn(createCar());
 
         when(carImageRepository.countByCarId(CAR_ID))
                 .thenReturn(16);
 
         ImageLimitExceededException exception = assertThrows(
                 ImageLimitExceededException.class,
-                () -> carImageService.uploadImages(
-                        CAR_ID,
-                        OWNER_ID,
-                        List.of(image)
-                )
+                () -> carImageService.uploadImages(CAR_ID, OWNER_ID, List.of(image))
         );
 
         assertEquals(
@@ -360,9 +394,225 @@ class CarImageServiceImplTest {
                 exception.getMessage()
         );
 
-        verify(carImageRepository, never()).saveAllAndFlush(anyList());
+        verifyNoInteractions(
+                imageStorageService,
+                metadataPersistenceService,
+                modelMapper
+        );
+    }
+
+    @Test
+    void shouldPersistSuccessfulImagesAndReportStorageFailures() {
+        MockMultipartFile firstImage = createImage(
+                "failed.jpg",
+                MediaType.IMAGE_JPEG_VALUE,
+                new byte[]{1, 2, 3}
+        );
+
+        MockMultipartFile secondImage = createImage(
+                "successful.jpg",
+                MediaType.IMAGE_JPEG_VALUE,
+                new byte[]{4, 5, 6}
+        );
+
+        StoredImage storedImage = createStoredImage(
+                FIRST_STORAGE_KEY,
+                IMAGE_URL,
+                MediaType.IMAGE_JPEG_VALUE,
+                3L
+        );
+
+        CarImage savedImage = createExternalCarImage(
+                IMAGE_ID,
+                storedImage,
+                true
+        );
+
+        when(carValidationService.getActiveCarAndVerifyOwner(CAR_ID, OWNER_ID))
+                .thenReturn(createCar());
+
+        when(carImageRepository.countByCarId(CAR_ID))
+                .thenReturn(0);
+
+        when(imageStorageService.upload(any(ImageUpload.class)))
+                .thenThrow(new ImageStorageException("Storage unavailable"))
+                .thenReturn(storedImage);
+
+        when(metadataPersistenceService.saveUploadedImages(CAR_ID, OWNER_ID, List.of(storedImage)))
+                .thenReturn(List.of(savedImage));
+
+        when(modelMapper.map(savedImage, CarImageResponseDTO.class))
+                .thenReturn(
+                        CarImageResponseDTO.builder()
+                                .id(IMAGE_ID)
+                                .url(IMAGE_URL)
+                                .build()
+                );
+
+        CarImageUploadResponseDTO response = carImageService.uploadImages(
+                CAR_ID,
+                OWNER_ID,
+                List.of(firstImage, secondImage)
+        );
+
+        assertAll(
+                () -> assertEquals(
+                        1,
+                        response.getImages().size()
+                ),
+                () -> assertTrue(response.getMessage().contains("Failed to store image: failed.jpg"))
+        );
+
+        verify(imageStorageService, times(2)).upload(any(ImageUpload.class));
+
+        verify(metadataPersistenceService).saveUploadedImages(CAR_ID, OWNER_ID, List.of(storedImage));
+    }
+
+    @Test
+    void shouldSkipMetadataPersistenceWhenEveryStorageUploadFails() {
+        MockMultipartFile image = createImage(
+                "failed.jpg",
+                MediaType.IMAGE_JPEG_VALUE,
+                new byte[]{1, 2, 3}
+        );
+
+        when(carValidationService.getActiveCarAndVerifyOwner(CAR_ID, OWNER_ID))
+                .thenReturn(createCar());
+
+        when(carImageRepository.countByCarId(CAR_ID))
+                .thenReturn(0);
+
+        when(imageStorageService.upload(any(ImageUpload.class)))
+                .thenThrow(new ImageStorageException("Storage unavailable"));
+
+        CarImageUploadResponseDTO response = carImageService.uploadImages(CAR_ID, OWNER_ID, List.of(image));
+
+        assertAll(
+                () -> assertTrue(response.getImages().isEmpty()),
+                () -> assertTrue(response.getMessage().contains("Failed to store image: failed.jpg"))
+        );
+
+        verifyNoInteractions(metadataPersistenceService, modelMapper);
+    }
+
+    @Test
+    void shouldDeleteStoredImagesWhenMetadataPersistenceFails() {
+        MockMultipartFile firstImage = createImage(
+                "front.jpg",
+                MediaType.IMAGE_JPEG_VALUE,
+                new byte[]{1, 2, 3}
+        );
+
+        MockMultipartFile secondImage = createImage(
+                "side.jpg",
+                MediaType.IMAGE_JPEG_VALUE,
+                new byte[]{4, 5, 6}
+        );
+
+        StoredImage firstStoredImage = createStoredImage(
+                FIRST_STORAGE_KEY,
+                IMAGE_URL,
+                MediaType.IMAGE_JPEG_VALUE,
+                3L
+        );
+
+        StoredImage secondStoredImage = createStoredImage(
+                SECOND_STORAGE_KEY,
+                SECOND_IMAGE_URL,
+                MediaType.IMAGE_JPEG_VALUE,
+                3L
+        );
+
+        RuntimeException persistenceException = new RuntimeException("Database persistence failed");
+
+        when(carValidationService.getActiveCarAndVerifyOwner(CAR_ID, OWNER_ID))
+                .thenReturn(createCar());
+
+        when(carImageRepository.countByCarId(CAR_ID))
+                .thenReturn(0);
+
+        when(imageStorageService.upload(any(ImageUpload.class)))
+                .thenReturn(firstStoredImage, secondStoredImage);
+
+        when(metadataPersistenceService.saveUploadedImages(
+                CAR_ID,
+                OWNER_ID,
+                List.of(firstStoredImage, secondStoredImage))
+        ).thenThrow(persistenceException);
+
+        RuntimeException thrownException = assertThrows(
+                RuntimeException.class,
+                () -> carImageService.uploadImages(
+                        CAR_ID,
+                        OWNER_ID,
+                        List.of(firstImage, secondImage)
+                )
+        );
+
+        assertSame(persistenceException, thrownException);
+
+        verify(imageStorageService).delete(FIRST_STORAGE_KEY);
+        verify(imageStorageService).delete(SECOND_STORAGE_KEY);
 
         verifyNoInteractions(modelMapper);
+    }
+
+    @Test
+    void shouldPreservePersistenceFailureWhenStorageCleanupAlsoFails() {
+        MockMultipartFile image = createImage(
+                "front.jpg",
+                MediaType.IMAGE_JPEG_VALUE,
+                new byte[]{1, 2, 3}
+        );
+
+        StoredImage storedImage = createStoredImage(
+                FIRST_STORAGE_KEY,
+                IMAGE_URL,
+                MediaType.IMAGE_JPEG_VALUE,
+                3L
+        );
+
+        RuntimeException persistenceException = new RuntimeException("Database persistence failed");
+        ImageStorageException cleanupException = new ImageStorageException("Storage cleanup failed");
+
+        when(carValidationService.getActiveCarAndVerifyOwner(CAR_ID, OWNER_ID))
+                .thenReturn(createCar());
+
+        when(carImageRepository.countByCarId(CAR_ID))
+                .thenReturn(0);
+
+        when(imageStorageService.upload(any(ImageUpload.class)))
+                .thenReturn(storedImage);
+
+        when(metadataPersistenceService.saveUploadedImages(
+                CAR_ID,
+                OWNER_ID,
+                List.of(storedImage)
+        )).thenThrow(persistenceException);
+
+        doThrow(cleanupException)
+                .when(imageStorageService)
+                .delete(FIRST_STORAGE_KEY);
+
+        RuntimeException thrownException = assertThrows(
+                RuntimeException.class,
+                () -> carImageService.uploadImages(
+                        CAR_ID,
+                        OWNER_ID,
+                        List.of(image)
+                )
+        );
+
+        assertAll(
+                () -> assertSame(
+                        persistenceException,
+                        thrownException
+                ),
+                () -> assertArrayEquals(
+                        new Throwable[]{cleanupException},
+                        thrownException.getSuppressed()
+                )
+        );
     }
 
     @Test
@@ -438,8 +688,14 @@ class CarImageServiceImplTest {
         List<CarImageResponseDTO> response = carImageService.getCarImages(CAR_ID);
 
         assertAll(
-                () -> assertEquals(1, response.size()),
-                () -> assertEquals(IMAGE_ID, response.get(0).getId()),
+                () -> assertEquals(
+                        1,
+                        response.size()
+                ),
+                () -> assertEquals(
+                        IMAGE_ID,
+                        response.get(0).getId()
+                ),
                 () -> assertEquals(
                         IMAGE_URL,
                         response.get(0).getUrl()
@@ -448,9 +704,15 @@ class CarImageServiceImplTest {
                         MediaType.IMAGE_JPEG_VALUE,
                         response.get(0).getContentType()
                 ),
-                () -> assertEquals(3L, response.get(0).getSize()),
+                () -> assertEquals(
+                        3L,
+                        response.get(0).getSize()
+                ),
                 () -> assertTrue(response.get(0).isPrimaryImage()),
-                () -> assertEquals(createdAt, response.get(0).getCreatedAt())
+                () -> assertEquals(
+                        createdAt,
+                        response.get(0).getCreatedAt()
+                )
         );
 
         verify(carValidationService).getCarOrThrow(CAR_ID);
@@ -542,6 +804,27 @@ class CarImageServiceImplTest {
                 .build();
     }
 
+    private StoredImage createStoredImage(String storageKey, String url, String contentType, long size) {
+        return new StoredImage(
+                storageKey,
+                url,
+                contentType,
+                size
+        );
+    }
+
+    private CarImage createExternalCarImage(Long imageId, StoredImage storedImage, boolean primaryImage) {
+        return CarImage.builder()
+                .id(imageId)
+                .car(createCar())
+                .storageKey(storedImage.storageKey())
+                .url(storedImage.url())
+                .contentType(storedImage.contentType())
+                .size(storedImage.size())
+                .primaryImage(primaryImage)
+                .build();
+    }
+
     private CarImage createCarImage(Long imageId, boolean primaryImage) {
         return CarImage.builder()
                 .id(imageId)
@@ -567,7 +850,7 @@ class CarImageServiceImplTest {
     }
 
     @SuppressWarnings("unchecked")
-    private ArgumentCaptor<List<CarImage>> carImagesCaptor() {
+    private ArgumentCaptor<List<StoredImage>> storedImagesCaptor() {
         return ArgumentCaptor.forClass(List.class);
     }
 }

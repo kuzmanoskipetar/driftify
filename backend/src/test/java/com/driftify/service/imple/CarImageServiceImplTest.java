@@ -620,21 +620,6 @@ class CarImageServiceImplTest {
     }
 
     @Test
-    void shouldReturnImageWhenItBelongsToRequestedCar() {
-        CarImage image = createCarImage(IMAGE_ID, true);
-
-        when(carImageValidationService.getImageAndVerifyBelongsToCar(CAR_ID, IMAGE_ID))
-                .thenReturn(image);
-
-        CarImage result = carImageService.getImage(CAR_ID, IMAGE_ID);
-
-        assertSame(image, result);
-
-        verify(carValidationService).getCarOrThrow(CAR_ID);
-        verify(carImageValidationService).getImageAndVerifyBelongsToCar(CAR_ID, IMAGE_ID);
-    }
-
-    @Test
     void shouldReturnCarImageMetadata() {
         LocalDateTime createdAt = LocalDateTime.of(
                 2026,

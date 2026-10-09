@@ -69,14 +69,6 @@ public class CarImageServiceImpl implements CarImageService {
 
     @Override
     @Transactional(readOnly = true)
-    public CarImage getImage(Long carId, Long imageId) {
-        carValidationService.getCarOrThrow(carId);
-
-        return carImageValidationService.getImageAndVerifyBelongsToCar(carId, imageId);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
     public List<CarImageResponseDTO> getCarImages(Long carId) {
         carValidationService.getCarOrThrow(carId);
 

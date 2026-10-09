@@ -153,27 +153,6 @@ class CarImageControllerTest {
     }
 
     @Test
-    void shouldReturnImageDataWithStoredContentType() throws Exception {
-        CarImage image = CarImage.builder()
-                .id(IMAGE_ID)
-                .data(IMAGE_DATA)
-                .contentType(MediaType.IMAGE_JPEG_VALUE)
-                .size(4L)
-                .primaryImage(true)
-                .build();
-
-        when(carImageService.getImage(CAR_ID, IMAGE_ID))
-                .thenReturn(image);
-
-        mockMvc.perform(get("/cars/{carId}/images/{imageId}", CAR_ID, IMAGE_ID))
-                .andExpect(status().isOk())
-                .andExpect(content().contentType(MediaType.IMAGE_JPEG))
-                .andExpect(content().bytes(IMAGE_DATA));
-
-        verify(carImageService).getImage(CAR_ID, IMAGE_ID);
-    }
-
-    @Test
     void shouldReturnCarImageMetadata() throws Exception {
         CarImageResponseDTO primaryImage = createImageResponse(
                 IMAGE_ID,

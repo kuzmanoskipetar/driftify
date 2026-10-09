@@ -1,7 +1,6 @@
 package com.driftify.controller;
 
 import com.driftify.exception.handler.ExceptionResponse;
-import com.driftify.model.CarImage;
 import com.driftify.model.User;
 import com.driftify.model.dto.CarImageResponseDTO;
 import com.driftify.model.dto.CarImageUploadResponseDTO;
@@ -16,7 +15,6 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -122,53 +120,6 @@ public class CarImageController {
                 .body(carImageService.uploadImages(carId, user.getId(), files));
     }
 
-    @Operation(
-            summary = "Download a car image",
-            description = "Returns the binary content of one image belonging to an active car listing."
-    )
-    @ApiResponses({
-            @ApiResponse(
-                    responseCode = "200",
-                    description = "Image retrieved successfully",
-                    content = @Content(
-                            mediaType = MediaType.APPLICATION_OCTET_STREAM_VALUE,
-                            schema = @Schema(
-                                    type = "string",
-                                    format = "binary"
-                            )
-                    )
-            ),
-            @ApiResponse(
-                    responseCode = "404",
-                    description = "The car or requested image was not found",
-                    content = @Content(
-                            mediaType = "application/json",
-                            schema = @Schema(implementation = ExceptionResponse.class)
-                    )
-            )
-    })
-    @GetMapping(value = "/{imageId}", produces = MediaType.APPLICATION_OCTET_STREAM_VALUE)
-    public ResponseEntity<byte[]> getImage(
-            @Parameter(
-                    description = "Identifier of the car that owns the image",
-                    example = "42"
-            )
-            @PathVariable
-            Long carId,
-
-            @Parameter(
-                    description = "Identifier of the image",
-                    example = "15"
-            )
-            @PathVariable
-            Long imageId
-    ) {
-        CarImage image = carImageService.getImage(carId, imageId);
-
-        return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(image.getContentType()))
-                .body(image.getData());
-    }
 
     @Operation(
             summary = "Get car image metadata",

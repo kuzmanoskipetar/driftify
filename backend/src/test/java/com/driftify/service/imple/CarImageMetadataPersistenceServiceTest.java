@@ -131,7 +131,6 @@ class CarImageMetadataPersistenceServiceTest {
                         1_000L,
                         persistedImages.get(0).getSize()
                 ),
-                () -> assertNull(persistedImages.get(0).getData()),
                 () -> assertTrue(persistedImages.get(0).isPrimaryImage()),
                 () -> assertEquals(
                         SECOND_STORAGE_KEY,
@@ -141,7 +140,6 @@ class CarImageMetadataPersistenceServiceTest {
                         SECOND_IMAGE_URL,
                         persistedImages.get(1).getUrl()
                 ),
-                () -> assertNull(persistedImages.get(1).getData()),
                 () -> assertFalse(persistedImages.get(1).isPrimaryImage())
         );
 

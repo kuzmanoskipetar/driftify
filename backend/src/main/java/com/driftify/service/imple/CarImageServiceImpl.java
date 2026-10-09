@@ -102,7 +102,7 @@ public class CarImageServiceImpl implements CarImageService {
 
         CarImage image = carImageValidationService.getImageAndVerifyBelongsToCar(carId, imageId);
 
-        deleteFromExternalStorage(image);
+        imageStorageService.delete(image.getStorageKey());
 
         metadataPersistenceService.deleteImageMetadata(carId, imageId, userId);
     }
@@ -211,14 +211,6 @@ public class CarImageServiceImpl implements CarImageService {
                 persistenceException.addSuppressed(cleanupException);
             }
         });
-    }
-
-    private void deleteFromExternalStorage(CarImage image) {
-        if (image.getStorageKey() == null) {
-            return;
-        }
-
-        imageStorageService.delete(image.getStorageKey());
     }
 
     private CarImageUploadResponseDTO buildUploadResponse(List<CarImage> savedImages, List<String> errors) {

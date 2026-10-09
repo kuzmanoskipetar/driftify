@@ -17,29 +17,6 @@ import java.util.Optional;
 public interface CarImageRepository extends JpaRepository<CarImage, Long> {
     int countByCarId(Long carId);
 
-    long countByDataIsNotNull();
-
-    Optional<CarImage> findFirstByDataIsNotNullOrderByIdAsc();
-
-    @Modifying(flushAutomatically = true, clearAutomatically = true)
-    @Query("""
-            UPDATE CarImage image
-            SET image.data = null,
-                image.storageKey = :storageKey,
-                image.url = :url,
-                image.contentType = :contentType,
-                image.size = :size
-            WHERE image.id = :imageId
-              AND image.data IS NOT NULL
-            """)
-    int migrateLegacyImageToExternalStorage(
-            @Param("imageId") Long imageId,
-            @Param("storageKey") String storageKey,
-            @Param("url") String url,
-            @Param("contentType") String contentType,
-            @Param("size") long size
-    );
-
     @Query("""
             SELECT image.car.id AS carId,
                    image.id AS imageId,

@@ -311,7 +311,8 @@ class CarImageRepositoryTest {
     private CarImage buildImage(Car car, boolean primaryImage, long size) {
         return CarImage.builder()
                 .car(car)
-                .data(new byte[]{1, 2, 3})
+                .storageKey("test-image-" + size)
+                .url("https://res.cloudinary.com/test/image/upload/test-image-" + size + ".jpg")
                 .contentType("image/jpeg")
                 .size(size)
                 .primaryImage(primaryImage)

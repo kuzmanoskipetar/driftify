@@ -738,20 +738,6 @@ class CarImageServiceImplTest {
     }
 
     @Test
-    void shouldSkipExternalStorageWhenDeletingLegacyImage() {
-        CarImage legacyImage = createCarImage(IMAGE_ID, false);
-
-        when(carImageValidationService.getImageAndVerifyBelongsToCar(CAR_ID, IMAGE_ID))
-                .thenReturn(legacyImage);
-
-        carImageService.deleteImage(CAR_ID, IMAGE_ID, OWNER_ID);
-
-        verifyNoInteractions(imageStorageService);
-
-        verify(metadataPersistenceService).deleteImageMetadata(CAR_ID, IMAGE_ID, OWNER_ID);
-    }
-
-    @Test
     void shouldKeepMetadataWhenExternalImageDeletionFails() {
         CarImage image = createExternalCarImage(
                 IMAGE_ID,
@@ -809,7 +795,8 @@ class CarImageServiceImplTest {
         return CarImage.builder()
                 .id(imageId)
                 .car(createCar())
-                .data(new byte[]{1, 2, 3})
+                .storageKey(FIRST_STORAGE_KEY)
+                .url(IMAGE_URL)
                 .contentType(MediaType.IMAGE_JPEG_VALUE)
                 .size(3L)
                 .primaryImage(primaryImage)

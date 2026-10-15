@@ -1,0 +1,288 @@
+package com.driftify.repository;
+
+import com.driftify.model.Car;
+import com.driftify.model.Payment;
+import com.driftify.model.Rental;
+import com.driftify.model.User;
+import com.driftify.model.embedded.Address;
+import com.driftify.model.enumeration.FuelType;
+import com.driftify.model.enumeration.PaymentCurrency;
+import com.driftify.model.enumeration.PaymentState;
+import com.driftify.model.enumeration.RentalStatus;
+import com.driftify.model.enumeration.Transmission;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+@DataJpaTest(showSql = false)
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@ActiveProfiles("test")
+@Testcontainers
+class PaymentRepositoryTest {
+
+    private static final BigDecimal GROSS_AMOUNT = new BigDecimal("500.00");
+    private static final BigDecimal PLATFORM_FEE_AMOUNT = new BigDecimal("50.00");
+    private static final BigDecimal OWNER_AMOUNT = new BigDecimal("450.00");
+
+    @Container
+    private static final PostgreSQLContainer<?> POSTGRES =
+            new PostgreSQLContainer<>("postgres:16-alpine")
+                    .withDatabaseName("driftify_test")
+                    .withUsername("test")
+                    .withPassword("test");
+
+    @Autowired
+    private TestEntityManager entityManager;
+
+    @Autowired
+    private PaymentRepository paymentRepository;
+
+    @DynamicPropertySource
+    static void configureDatabase(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
+        registry.add("spring.datasource.username", POSTGRES::getUsername);
+        registry.add("spring.datasource.password", POSTGRES::getPassword);
+    }
+
+    @Test
+    void shouldPersistAndFindPaymentByRentalId() {
+        Rental rental = saveRental();
+        LocalDateTime statusUpdatedAt = LocalDateTime.now().truncatedTo(ChronoUnit.MICROS);
+        LocalDateTime paymentDueAt = statusUpdatedAt.plusHours(24);
+
+        Payment savedPayment = paymentRepository.saveAndFlush(
+                buildPayment(
+                        rental,
+                        GROSS_AMOUNT,
+                        PLATFORM_FEE_AMOUNT,
+                        OWNER_AMOUNT,
+                        BigDecimal.ZERO,
+                        paymentDueAt,
+                        statusUpdatedAt
+                )
+        );
+
+        entityManager.clear();
+
+        Payment foundPayment = paymentRepository
+                .findByRentalId(rental.getId())
+                .orElseThrow();
+
+        assertAll(
+                () -> assertEquals(savedPayment.getId(), foundPayment.getId()),
+                () -> assertEquals(rental.getId(), foundPayment.getRental().getId()),
+                () -> assertEquals(PaymentState.REQUIRES_PAYMENT, foundPayment.getStatus()),
+                () -> assertEquals(PaymentCurrency.EUR, foundPayment.getCurrency()),
+                () -> assertEquals(0, GROSS_AMOUNT.compareTo(foundPayment.getGrossAmount())),
+                () -> assertEquals(0, PLATFORM_FEE_AMOUNT.compareTo(foundPayment.getPlatformFeeAmount())),
+                () -> assertEquals(0, OWNER_AMOUNT.compareTo(foundPayment.getOwnerAmount())),
+                () -> assertEquals(0, BigDecimal.ZERO.compareTo(foundPayment.getRefundedAmount())),
+                () -> assertEquals(paymentDueAt, foundPayment.getPaymentDueAt()),
+                () -> assertEquals(statusUpdatedAt, foundPayment.getStatusUpdatedAt()),
+                () -> assertNotNull(foundPayment.getCreatedAt()),
+                () -> assertEquals(0L, foundPayment.getVersion()),
+                () -> assertTrue(paymentRepository.existsByRentalId(rental.getId()))
+        );
+    }
+
+    @Test
+    void shouldRejectSecondPaymentForSameRental() {
+        Rental rental = saveRental();
+        LocalDateTime statusUpdatedAt = LocalDateTime.now();
+
+        paymentRepository.saveAndFlush(
+                buildPayment(
+                        rental,
+                        GROSS_AMOUNT,
+                        PLATFORM_FEE_AMOUNT,
+                        OWNER_AMOUNT,
+                        BigDecimal.ZERO,
+                        statusUpdatedAt.plusHours(24),
+                        statusUpdatedAt
+                )
+        );
+
+        entityManager.clear();
+
+        Payment duplicatePayment = buildPayment(
+                rental,
+                GROSS_AMOUNT,
+                PLATFORM_FEE_AMOUNT,
+                OWNER_AMOUNT,
+                BigDecimal.ZERO,
+                statusUpdatedAt.plusHours(24),
+                statusUpdatedAt
+        );
+
+        assertThrows(
+                DataIntegrityViolationException.class,
+                () -> paymentRepository.saveAndFlush(duplicatePayment)
+        );
+    }
+
+    @Test
+    void shouldRejectPaymentWhenAmountBreakdownDoesNotEqualGrossAmount() {
+        Rental rental = saveRental();
+        LocalDateTime statusUpdatedAt = LocalDateTime.now();
+
+        Payment invalidPayment = buildPayment(
+                rental,
+                GROSS_AMOUNT,
+                new BigDecimal("25.00"),
+                OWNER_AMOUNT,
+                BigDecimal.ZERO,
+                statusUpdatedAt.plusHours(24),
+                statusUpdatedAt
+        );
+
+        assertThrows(
+                DataIntegrityViolationException.class,
+                () -> paymentRepository.saveAndFlush(invalidPayment)
+        );
+    }
+
+    @Test
+    void shouldRejectPaymentWhenRefundedAmountExceedsGrossAmount() {
+        Rental rental = saveRental();
+        LocalDateTime statusUpdatedAt = LocalDateTime.now();
+
+        Payment invalidPayment = buildPayment(
+                rental,
+                GROSS_AMOUNT,
+                PLATFORM_FEE_AMOUNT,
+                OWNER_AMOUNT,
+                new BigDecimal("500.01"),
+                statusUpdatedAt.plusHours(24),
+                statusUpdatedAt
+        );
+
+        assertThrows(
+                DataIntegrityViolationException.class,
+                () -> paymentRepository.saveAndFlush(invalidPayment)
+        );
+    }
+
+    @Test
+    void shouldRejectPaymentWhenDeadlineIsNotAfterCreationTime() {
+        Rental rental = saveRental();
+        LocalDateTime statusUpdatedAt = LocalDateTime.now();
+
+        Payment invalidPayment = buildPayment(
+                rental,
+                GROSS_AMOUNT,
+                PLATFORM_FEE_AMOUNT,
+                OWNER_AMOUNT,
+                BigDecimal.ZERO,
+                statusUpdatedAt.minusHours(1),
+                statusUpdatedAt
+        );
+
+        assertThrows(
+                DataIntegrityViolationException.class,
+                () -> paymentRepository.saveAndFlush(invalidPayment)
+        );
+    }
+
+    private Payment buildPayment(
+            Rental rental,
+            BigDecimal grossAmount,
+            BigDecimal platformFeeAmount,
+            BigDecimal ownerAmount,
+            BigDecimal refundedAmount,
+            LocalDateTime paymentDueAt,
+            LocalDateTime statusUpdatedAt
+    ) {
+        return Payment.builder()
+                .rental(rental)
+                .status(PaymentState.REQUIRES_PAYMENT)
+                .currency(PaymentCurrency.EUR)
+                .grossAmount(grossAmount)
+                .platformFeeAmount(platformFeeAmount)
+                .ownerAmount(ownerAmount)
+                .refundedAmount(refundedAmount)
+                .paymentDueAt(paymentDueAt)
+                .statusUpdatedAt(statusUpdatedAt)
+                .build();
+    }
+
+    private Rental saveRental() {
+        User owner = saveUser(
+                "payment_owner",
+                "payment-owner@driftify.com",
+                "+38970000201"
+        );
+        User renter = saveUser(
+                "payment_renter",
+                "payment-renter@driftify.com",
+                "+38970000202"
+        );
+        Car car = saveCar(owner);
+
+        Rental rental = Rental.builder()
+                .car(car)
+                .renter(renter)
+                .startDate(LocalDate.of(2026, 11, 10))
+                .endDate(LocalDate.of(2026, 11, 15))
+                .status(RentalStatus.APPROVED)
+                .dailyRate(new BigDecimal("100.00"))
+                .totalDays(5L)
+                .totalPrice(GROSS_AMOUNT)
+                .build();
+
+        return entityManager.persistAndFlush(rental);
+    }
+
+    private User saveUser(String username, String email, String phoneNumber) {
+        User user = User.builder()
+                .username(username)
+                .firstName("Test")
+                .lastName("User")
+                .password("password")
+                .email(email)
+                .phoneNumber(phoneNumber)
+                .build();
+
+        return entityManager.persistAndFlush(user);
+    }
+
+    private Car saveCar(User owner) {
+        Car car = Car.builder()
+                .owner(owner)
+                .brand("Test brand")
+                .model("Payment car")
+                .category("Sedan")
+                .mileage(10_000)
+                .seatingCapacity(5)
+                .firstRegistration(LocalDate.of(2020, 1, 1))
+                .numberOfDoors(4)
+                .fuelType(FuelType.PETROL)
+                .transmission(Transmission.MANUAL)
+                .fuelConsumption(6.0)
+                .dailyRate(new BigDecimal("100.00"))
+                .additionalFeatures(Map.of())
+                .location(Address.builder()
+                        .country("Macedonia")
+                        .city("Skopje")
+                        .build())
+                .build();
+
+        return entityManager.persistAndFlush(car);
+    }
+}

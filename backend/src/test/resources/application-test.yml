@@ -31,3 +31,5 @@ application:
     platform-fee-rate: 0.10
     payment-window: 24h
     currency: EUR
+  stripe:
+    secret-key: sk_test_driftify

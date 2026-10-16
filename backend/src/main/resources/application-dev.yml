@@ -48,3 +48,5 @@ application:
     platform-fee-rate: ${PAYMENT_PLATFORM_FEE_RATE:0.10}
     payment-window: ${PAYMENT_WINDOW:24h}
     currency: ${PAYMENT_CURRENCY:EUR}
+  stripe:
+    secret-key: ${STRIPE_SECRET_KEY}

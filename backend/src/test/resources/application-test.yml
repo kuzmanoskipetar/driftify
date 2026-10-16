@@ -27,3 +27,7 @@ application:
     cloud-name: test-cloud
     api-key: test-api-key
     api-secret: test-api-secret
+  payment:
+    platform-fee-rate: 0.10
+    payment-window: 24h
+    currency: EUR

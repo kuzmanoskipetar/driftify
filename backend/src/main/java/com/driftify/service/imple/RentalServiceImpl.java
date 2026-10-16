@@ -38,6 +38,7 @@ public class RentalServiceImpl implements RentalService {
     private final UserValidationService userValidationService;
     private final CarAvailabilityValidationService validationService;
     private final CarAvailabilityService availabilityService;
+    private final PaymentService paymentService;
     private final ModelMapper modelMapper;
     private final Clock clock;
 
@@ -278,13 +279,23 @@ public class RentalServiceImpl implements RentalService {
 
     private void handleTransitionSideEffects(Rental rental, RentalStatus currentStatus, RentalStatus newStatus) {
         if (newStatus == RentalStatus.APPROVED) {
-            approveRentalDates(rental);
+            completeRentalApproval(rental);
             return;
         }
 
         if (currentStatus == RentalStatus.APPROVED && newStatus == RentalStatus.CANCELLED) {
-            releaseApprovedRentalDates(rental);
+            cancelApprovedRental(rental);
         }
+    }
+
+    private void completeRentalApproval(Rental rental) {
+        approveRentalDates(rental);
+        paymentService.createPaymentForApprovedRental(rental);
+    }
+
+    private void cancelApprovedRental(Rental rental) {
+        paymentService.cancelUnpaidPaymentForRental(rental.getId(), rental.getStatusUpdatedAt());
+        releaseApprovedRentalDates(rental);
     }
 
     private void approveRentalDates(Rental rental) {

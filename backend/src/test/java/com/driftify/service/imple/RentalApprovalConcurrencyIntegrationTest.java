@@ -1,8 +1,10 @@
 package com.driftify.service.imple;
 
 import com.driftify.config.ModelMapperConfig;
+import com.driftify.config.PaymentConfig;
 import com.driftify.exception.InvalidStatusUpdateException;
 import com.driftify.model.Car;
+import com.driftify.model.Payment;
 import com.driftify.model.Rental;
 import com.driftify.model.User;
 import com.driftify.model.dto.RentalStatusResponseDTO;
@@ -10,10 +12,12 @@ import com.driftify.model.dto.RentalStatusUpdateDTO;
 import com.driftify.model.embedded.Address;
 import com.driftify.model.enumeration.FuelType;
 import com.driftify.model.enumeration.PaymentStatus;
+import com.driftify.model.enumeration.PaymentState;
 import com.driftify.model.enumeration.RentalStatus;
 import com.driftify.model.enumeration.Transmission;
 import com.driftify.repository.CarAvailabilityRepository;
 import com.driftify.repository.CarRepository;
+import com.driftify.repository.PaymentRepository;
 import com.driftify.repository.RentalRepository;
 import com.driftify.repository.UserRepository;
 import org.junit.jupiter.api.Test;
@@ -60,6 +64,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 @Testcontainers
 @Import({
         RentalServiceImpl.class,
+        PaymentServiceImpl.class,
+        PaymentConfig.class,
         CarValidationServiceImpl.class,
         UserValidationServiceImpl.class,
         CarAvailabilityValidationServiceImpl.class,
@@ -93,6 +99,9 @@ class RentalApprovalConcurrencyIntegrationTest {
 
     @Autowired
     private CarAvailabilityRepository carAvailabilityRepository;
+
+    @Autowired
+    private PaymentRepository paymentRepository;
 
     @Autowired
     private PlatformTransactionManager transactionManager;
@@ -163,12 +172,18 @@ class RentalApprovalConcurrencyIntegrationTest {
 
             Rental firstRental = rentalRepository.findById(fixture.firstRentalId()).orElseThrow();
             Rental secondRental = rentalRepository.findById(fixture.secondRentalId()).orElseThrow();
+            Payment payment = paymentRepository.findByRentalId(fixture.firstRentalId()).orElseThrow();
 
             assertAll(
                     () -> assertEquals(RentalStatus.APPROVED, firstResponse.getNewStatus()),
                     () -> assertEquals(RentalStatus.APPROVED, firstRental.getStatus()),
                     () -> assertEquals(RentalStatus.UNAVAILABLE, secondRental.getStatus()),
                     () -> assertEquals(5L, carAvailabilityRepository.count()),
+                    () -> assertEquals(1L, paymentRepository.count()),
+                    () -> assertEquals(PaymentState.REQUIRES_PAYMENT, payment.getStatus()),
+                    () -> assertEquals(new BigDecimal("250.00"), payment.getGrossAmount()),
+                    () -> assertEquals(new BigDecimal("25.00"), payment.getPlatformFeeAmount()),
+                    () -> assertEquals(new BigDecimal("225.00"), payment.getOwnerAmount()),
                     () -> assertNotNull(secondResult.failure()),
                     () -> assertInstanceOf(
                             InvalidStatusUpdateException.class,

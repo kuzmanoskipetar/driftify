@@ -14,6 +14,7 @@ import com.driftify.repository.RentalRepository;
 import com.driftify.service.CarAvailabilityService;
 import com.driftify.service.CarAvailabilityValidationService;
 import com.driftify.service.CarValidationService;
+import com.driftify.service.PaymentService;
 import com.driftify.service.UserValidationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -76,6 +77,9 @@ class RentalServiceImplTest {
     private CarAvailabilityService availabilityService;
 
     @Mock
+    private PaymentService paymentService;
+
+    @Mock
     private ModelMapper modelMapper;
 
     private RentalServiceImpl rentalService;
@@ -93,6 +97,7 @@ class RentalServiceImplTest {
                 userValidationService,
                 availabilityValidationService,
                 availabilityService,
+                paymentService,
                 modelMapper,
                 fixedClock
         );
@@ -122,6 +127,11 @@ class RentalServiceImplTest {
                 CAR_ID,
                 rental.getStartDate(),
                 rental.getEndDate()
+        );
+
+        verify(paymentService).cancelUnpaidPaymentForRental(
+                RENTAL_ID,
+                FIXED_DATE_TIME
         );
     }
 
@@ -188,6 +198,8 @@ class RentalServiceImplTest {
                 FIXED_DATE,
                 FIXED_DATE.plusDays(3)
         );
+
+        verify(paymentService).createPaymentForApprovedRental(rental);
 
         verify(rentalRepository).markOverlappingPendingRentalsAsUnavailable(
                 CAR_ID,
@@ -378,6 +390,7 @@ class RentalServiceImplTest {
         );
 
         verify(availabilityService).unblockCarDatesInternal(CAR_ID, startDate, endDate);
+        verify(paymentService).cancelUnpaidPaymentForRental(RENTAL_ID, FIXED_DATE_TIME);
     }
 
     @Test
@@ -467,6 +480,8 @@ class RentalServiceImplTest {
                 rental.getStartDate(),
                 rental.getEndDate()
         );
+
+        verify(paymentService).createPaymentForApprovedRental(rental);
 
         verify(rentalRepository)
                 .markOverlappingPendingRentalsAsUnavailable(

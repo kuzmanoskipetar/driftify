@@ -143,6 +143,57 @@ class StripePaymentGatewayTest {
     }
 
     @Test
+    void shouldRetrieveExistingStripePaymentIntent() throws StripeException {
+        PaymentIntent stripePaymentIntent = createStripePaymentIntent(PROVIDER_PAYMENT_ID, CLIENT_SECRET);
+
+        prepareStripeClient();
+
+        when(paymentIntentService.retrieve(PROVIDER_PAYMENT_ID))
+                .thenReturn(stripePaymentIntent);
+
+        CreatedPaymentIntent retrievedPaymentIntent = paymentGateway.retrievePaymentIntent(PROVIDER_PAYMENT_ID);
+
+        assertAll(
+                () -> assertEquals(
+                        PaymentProvider.STRIPE,
+                        retrievedPaymentIntent.provider()
+                ),
+                () -> assertEquals(
+                        PROVIDER_PAYMENT_ID,
+                        retrievedPaymentIntent.providerPaymentId()
+                ),
+                () -> assertEquals(
+                        CLIENT_SECRET,
+                        retrievedPaymentIntent.clientSecret()
+                )
+        );
+
+        verify(paymentIntentService).retrieve(PROVIDER_PAYMENT_ID);
+        verify(paymentIntentService, never()).create(any(PaymentIntentCreateParams.class), any(RequestOptions.class));
+    }
+
+    @Test
+    void shouldTranslateStripeExceptionDuringPaymentIntentRetrieval() throws StripeException {
+        prepareStripeClient();
+
+        when(paymentIntentService.retrieve(PROVIDER_PAYMENT_ID))
+                .thenThrow(stripeException);
+
+        PaymentProviderException exception = assertThrows(
+                PaymentProviderException.class,
+                () -> paymentGateway.retrievePaymentIntent(PROVIDER_PAYMENT_ID)
+        );
+
+        assertAll(
+                () -> assertEquals(
+                        "Failed to retrieve payment from the payment provider",
+                        exception.getMessage()
+                ),
+                () -> assertSame(stripeException, exception.getCause())
+        );
+    }
+
+    @Test
     void shouldRejectProviderResponseWithoutPaymentIntentId() throws StripeException {
         PaymentIntent stripePaymentIntent = createStripePaymentIntent(null, CLIENT_SECRET);
 

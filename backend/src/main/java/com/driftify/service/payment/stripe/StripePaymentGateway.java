@@ -43,11 +43,23 @@ public class StripePaymentGateway implements PaymentGateway {
             throw new PaymentProviderException("Failed to create payment with the payment provider", exception);
         }
 
-        return new CreatedPaymentIntent(
-                PaymentProvider.STRIPE,
-                getRequiredValue(paymentIntent.getId(), "payment intent ID"),
-                getRequiredValue(paymentIntent.getClientSecret(), "client secret")
-        );
+        return mapCreatedPaymentIntent(paymentIntent);
+    }
+
+    @Override
+    public CreatedPaymentIntent retrievePaymentIntent(String providerPaymentId) {
+        PaymentIntent paymentIntent;
+
+        try {
+            paymentIntent = stripeClient
+                    .v1()
+                    .paymentIntents()
+                    .retrieve(providerPaymentId);
+        } catch (StripeException exception) {
+            throw new PaymentProviderException("Failed to retrieve payment from the payment provider", exception);
+        }
+
+        return mapCreatedPaymentIntent(paymentIntent);
     }
 
     private PaymentIntentCreateParams buildPaymentIntentParameters(PaymentIntentRequest request) {
@@ -79,6 +91,14 @@ public class StripePaymentGateway implements PaymentGateway {
         } catch (ArithmeticException exception) {
             throw new PaymentProviderException("Payment amount cannot be represented in the currency's minor unit", exception);
         }
+    }
+
+    private CreatedPaymentIntent mapCreatedPaymentIntent(PaymentIntent paymentIntent) {
+        return new CreatedPaymentIntent(
+                PaymentProvider.STRIPE,
+                getRequiredValue(paymentIntent.getId(), "payment intent ID"),
+                getRequiredValue(paymentIntent.getClientSecret(), "client secret")
+        );
     }
 
     private String getRequiredValue(String value, String fieldName) {

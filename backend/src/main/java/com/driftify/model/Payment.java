@@ -1,6 +1,7 @@
 package com.driftify.model;
 
 import com.driftify.model.enumeration.PaymentCurrency;
+import com.driftify.model.enumeration.PaymentProvider;
 import com.driftify.model.enumeration.PaymentState;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.DecimalMin;
@@ -47,6 +48,19 @@ public class Payment {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 3)
     private PaymentCurrency currency;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 50)
+    private PaymentProvider provider;
+
+    @Column(
+            name = "provider_payment_id",
+            length = 255
+    )
+    private String providerPaymentId;
+
+    @Column(name = "payment_initiated_at")
+    private LocalDateTime paymentInitiatedAt;
 
     @DecimalMin(
             value = "0.0",

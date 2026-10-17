@@ -1,6 +1,7 @@
 package com.driftify.service.payment.stripe;
 
 import com.driftify.exception.PaymentProviderException;
+import com.driftify.model.enumeration.PaymentProvider;
 import com.driftify.service.payment.CreatedPaymentIntent;
 import com.driftify.service.payment.PaymentGateway;
 import com.driftify.service.payment.PaymentIntentRequest;
@@ -43,6 +44,7 @@ public class StripePaymentGateway implements PaymentGateway {
         }
 
         return new CreatedPaymentIntent(
+                PaymentProvider.STRIPE,
                 getRequiredValue(paymentIntent.getId(), "payment intent ID"),
                 getRequiredValue(paymentIntent.getClientSecret(), "client secret")
         );

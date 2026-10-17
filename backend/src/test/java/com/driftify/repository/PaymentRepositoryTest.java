@@ -7,6 +7,7 @@ import com.driftify.model.User;
 import com.driftify.model.embedded.Address;
 import com.driftify.model.enumeration.FuelType;
 import com.driftify.model.enumeration.PaymentCurrency;
+import com.driftify.model.enumeration.PaymentProvider;
 import com.driftify.model.enumeration.PaymentState;
 import com.driftify.model.enumeration.RentalStatus;
 import com.driftify.model.enumeration.Transmission;
@@ -99,6 +100,90 @@ class PaymentRepositoryTest {
                 () -> assertNotNull(foundPayment.getCreatedAt()),
                 () -> assertEquals(0L, foundPayment.getVersion()),
                 () -> assertTrue(paymentRepository.existsByRentalId(rental.getId()))
+        );
+    }
+
+    @Test
+    void shouldPersistCompleteProviderReference() {
+        Rental rental = saveRental();
+        LocalDateTime initiatedAt = LocalDateTime.now().truncatedTo(ChronoUnit.MICROS);
+
+        Payment payment = buildPayment(
+                rental,
+                GROSS_AMOUNT,
+                PLATFORM_FEE_AMOUNT,
+                OWNER_AMOUNT,
+                BigDecimal.ZERO,
+                initiatedAt.plusHours(24),
+                initiatedAt
+        );
+
+        payment.setProvider(PaymentProvider.STRIPE);
+        payment.setProviderPaymentId("pi_driftify_test");
+        payment.setPaymentInitiatedAt(initiatedAt);
+
+        Payment savedPayment = paymentRepository.saveAndFlush(payment);
+
+        entityManager.clear();
+
+        Payment foundPayment = paymentRepository
+                .findById(savedPayment.getId())
+                .orElseThrow();
+
+        assertAll(
+                () -> assertEquals(PaymentProvider.STRIPE, foundPayment.getProvider()),
+                () -> assertEquals("pi_driftify_test", foundPayment.getProviderPaymentId()),
+                () -> assertEquals(initiatedAt, foundPayment.getPaymentInitiatedAt())
+        );
+    }
+
+    @Test
+    void shouldRejectPartialProviderReference() {
+        Rental rental = saveRental();
+        LocalDateTime statusUpdatedAt = LocalDateTime.now();
+
+        Payment payment = buildPayment(
+                rental,
+                GROSS_AMOUNT,
+                PLATFORM_FEE_AMOUNT,
+                OWNER_AMOUNT,
+                BigDecimal.ZERO,
+                statusUpdatedAt.plusHours(24),
+                statusUpdatedAt
+        );
+
+        payment.setProvider(PaymentProvider.STRIPE);
+
+        assertThrows(
+                DataIntegrityViolationException.class,
+                () -> paymentRepository.saveAndFlush(payment)
+        );
+    }
+
+    @Test
+    void shouldRejectDuplicateProviderPaymentReference() {
+        Rental firstRental = saveRental();
+        Rental secondRental = saveAdditionalRental(firstRental);
+        LocalDateTime initiatedAt = LocalDateTime.now();
+
+        Payment firstPayment = buildPaymentWithProviderReference(
+                firstRental,
+                "pi_duplicate_test",
+                initiatedAt
+        );
+
+        paymentRepository.saveAndFlush(firstPayment);
+        entityManager.clear();
+
+        Payment secondPayment = buildPaymentWithProviderReference(
+                secondRental,
+                "pi_duplicate_test",
+                initiatedAt
+        );
+
+        assertThrows(
+                DataIntegrityViolationException.class,
+                () -> paymentRepository.saveAndFlush(secondPayment)
         );
     }
 
@@ -222,6 +307,28 @@ class PaymentRepositoryTest {
                 .build();
     }
 
+    private Payment buildPaymentWithProviderReference(
+            Rental rental,
+            String providerPaymentId,
+            LocalDateTime initiatedAt
+    ) {
+        Payment payment = buildPayment(
+                rental,
+                GROSS_AMOUNT,
+                PLATFORM_FEE_AMOUNT,
+                OWNER_AMOUNT,
+                BigDecimal.ZERO,
+                initiatedAt.plusHours(24),
+                initiatedAt
+        );
+
+        payment.setProvider(PaymentProvider.STRIPE);
+        payment.setProviderPaymentId(providerPaymentId);
+        payment.setPaymentInitiatedAt(initiatedAt);
+
+        return payment;
+    }
+
     private Rental saveRental() {
         User owner = saveUser(
                 "payment_owner",
@@ -240,6 +347,21 @@ class PaymentRepositoryTest {
                 .renter(renter)
                 .startDate(LocalDate.of(2026, 11, 10))
                 .endDate(LocalDate.of(2026, 11, 15))
+                .status(RentalStatus.APPROVED)
+                .dailyRate(new BigDecimal("100.00"))
+                .totalDays(5L)
+                .totalPrice(GROSS_AMOUNT)
+                .build();
+
+        return entityManager.persistAndFlush(rental);
+    }
+
+    private Rental saveAdditionalRental(Rental existingRental) {
+        Rental rental = Rental.builder()
+                .car(existingRental.getCar())
+                .renter(existingRental.getRenter())
+                .startDate(LocalDate.of(2026, 12, 10))
+                .endDate(LocalDate.of(2026, 12, 15))
                 .status(RentalStatus.APPROVED)
                 .dailyRate(new BigDecimal("100.00"))
                 .totalDays(5L)

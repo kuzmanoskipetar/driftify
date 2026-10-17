@@ -2,6 +2,7 @@ package com.driftify.service.payment.stripe;
 
 import com.driftify.exception.PaymentProviderException;
 import com.driftify.model.enumeration.PaymentCurrency;
+import com.driftify.model.enumeration.PaymentProvider;
 import com.driftify.service.payment.CreatedPaymentIntent;
 import com.driftify.service.payment.PaymentIntentRequest;
 import com.stripe.StripeClient;
@@ -76,6 +77,10 @@ class StripePaymentGatewayTest {
         RequestOptions capturedRequestOptions = requestOptionsCaptor.getValue();
 
         assertAll(
+                () -> assertEquals(
+                        PaymentProvider.STRIPE,
+                        createdPaymentIntent.provider()
+                ),
                 () -> assertEquals(
                         PROVIDER_PAYMENT_ID,
                         createdPaymentIntent.providerPaymentId()

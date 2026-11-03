@@ -218,6 +218,27 @@ public class GlobalExceptionHandler {
                 );
     }
 
+    @ExceptionHandler(PaymentProviderException.class)
+    public ResponseEntity<ExceptionResponse> handlePaymentProviderFailure(PaymentProviderException exception, HttpServletRequest request) {
+        log.error(
+                "Payment provider failure while processing {} {}",
+                request.getMethod(),
+                request.getRequestURI(),
+                exception
+        );
+
+        ErrorCodes errorCode = ErrorCodes.PAYMENT_PROVIDER_ERROR;
+
+        return ResponseEntity
+                .status(errorCode.getHttpStatus())
+                .body(ExceptionResponse.builder()
+                        .businessErrorCode(errorCode.getCode())
+                        .businessErrorDescription(errorCode.getDescription())
+                        .error(errorCode.getDescription())
+                        .build()
+                );
+    }
+
     @ExceptionHandler(ImageNotFoundException.class)
     public ResponseEntity<ExceptionResponse> handleImageNotFound(ImageNotFoundException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)

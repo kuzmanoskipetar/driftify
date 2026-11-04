@@ -9,6 +9,9 @@ import org.springframework.validation.annotation.Validated;
 public record StripeProperties(
 
         @NotBlank
-        String secretKey
+        String secretKey,
+
+        @NotBlank
+        String webhookSecret
 ) {
 }

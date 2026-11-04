@@ -33,3 +33,4 @@ application:
     currency: EUR
   stripe:
     secret-key: sk_test_driftify
+    webhook-secret: whsec_test_driftify

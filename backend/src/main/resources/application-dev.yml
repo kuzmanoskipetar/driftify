@@ -50,3 +50,4 @@ application:
     currency: ${PAYMENT_CURRENCY:EUR}
   stripe:
     secret-key: ${STRIPE_SECRET_KEY}
+    webhook-secret: ${STRIPE_WEBHOOK_SECRET}

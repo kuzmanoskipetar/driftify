@@ -1,6 +1,7 @@
 package com.driftify.repository;
 
 import com.driftify.model.Payment;
+import com.driftify.model.enumeration.PaymentProvider;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -24,4 +25,16 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
             WHERE payment.id = :paymentId
             """)
     Optional<Payment> findByIdForProviderReferenceUpdate(@Param("paymentId") Long paymentId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            SELECT payment
+            FROM Payment payment
+            WHERE payment.provider = :provider
+              AND payment.providerPaymentId = :providerPaymentId
+            """)
+    Optional<Payment> findByProviderReferenceForWebhookUpdate(
+            @Param("provider") PaymentProvider provider,
+            @Param("providerPaymentId") String providerPaymentId
+    );
 }

@@ -29,6 +29,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.Map;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -135,6 +136,45 @@ class PaymentRepositoryTest {
                 () -> assertEquals("pi_driftify_test", foundPayment.getProviderPaymentId()),
                 () -> assertEquals(initiatedAt, foundPayment.getPaymentInitiatedAt())
         );
+    }
+
+    @Test
+    void shouldFindPaymentByProviderReferenceForWebhookUpdate() {
+        Rental rental = saveRental();
+        LocalDateTime initiatedAt = LocalDateTime.now().truncatedTo(ChronoUnit.MICROS);
+
+        Payment savedPayment = paymentRepository.saveAndFlush(
+                buildPaymentWithProviderReference(rental, "pi_webhook_lookup", initiatedAt)
+        );
+
+        entityManager.clear();
+
+        Payment foundPayment = paymentRepository
+                .findByProviderReferenceForWebhookUpdate(PaymentProvider.STRIPE, "pi_webhook_lookup")
+                .orElseThrow();
+
+        assertAll(
+                () -> assertEquals(savedPayment.getId(), foundPayment.getId()),
+                () -> assertEquals(PaymentProvider.STRIPE, foundPayment.getProvider()),
+                () -> assertEquals("pi_webhook_lookup", foundPayment.getProviderPaymentId())
+        );
+    }
+
+    @Test
+    void shouldNotFindPaymentForDifferentProviderReference() {
+        Rental rental = saveRental();
+        LocalDateTime initiatedAt = LocalDateTime.now().truncatedTo(ChronoUnit.MICROS);
+
+        paymentRepository.saveAndFlush(
+                buildPaymentWithProviderReference(rental, "pi_existing_payment", initiatedAt)
+        );
+
+        entityManager.clear();
+
+        Optional<Payment> foundPayment = paymentRepository
+                .findByProviderReferenceForWebhookUpdate(PaymentProvider.STRIPE, "pi_different_payment");
+
+        assertTrue(foundPayment.isEmpty());
     }
 
     @Test

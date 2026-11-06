@@ -239,6 +239,27 @@ public class GlobalExceptionHandler {
                 );
     }
 
+    @ExceptionHandler(InvalidPaymentWebhookException.class)
+    public ResponseEntity<ExceptionResponse> handleInvalidPaymentWebhook(InvalidPaymentWebhookException exception, HttpServletRequest request) {
+        log.warn(
+                "Invalid payment webhook received at {} {}",
+                request.getMethod(),
+                request.getRequestURI(),
+                exception
+        );
+
+        ErrorCodes errorCode = ErrorCodes.INVALID_PAYMENT_WEBHOOK;
+
+        return ResponseEntity
+                .status(errorCode.getHttpStatus())
+                .body(ExceptionResponse.builder()
+                        .businessErrorCode(errorCode.getCode())
+                        .businessErrorDescription(errorCode.getDescription())
+                        .error(errorCode.getDescription())
+                        .build()
+                );
+    }
+
     @ExceptionHandler(ImageNotFoundException.class)
     public ResponseEntity<ExceptionResponse> handleImageNotFound(ImageNotFoundException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)

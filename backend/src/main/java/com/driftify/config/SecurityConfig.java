@@ -52,6 +52,7 @@ public class SecurityConfig {
                                 "/reviews/car/{carId}"
                         ).permitAll()
                         .requestMatchers(HttpMethod.GET, "/users/{userId}").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/payments/webhooks/stripe").permitAll()
                         .anyRequest().authenticated()
                 )
                 .sessionManagement(

@@ -14,6 +14,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -23,6 +24,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -54,6 +56,15 @@ class SecurityFilterChainIntegrationTest {
         mockMvc.perform(get("/cars/42"))
                 .andExpect(status().isOk())
                 .andExpect(content().string("public"));
+
+        verifyNoInteractions(jwtService, userDetailsService);
+    }
+
+    @Test
+    void shouldAllowStripeWebhookWithoutAuthentication() throws Exception {
+        mockMvc.perform(post("/payments/webhooks/stripe"))
+                .andExpect(status().isOk())
+                .andExpect(content().string("webhook"));
 
         verifyNoInteractions(jwtService, userDetailsService);
     }
@@ -153,6 +164,11 @@ class SecurityFilterChainIntegrationTest {
         @GetMapping("/cars/{carId}")
         String publicEndpoint() {
             return "public";
+        }
+
+        @PostMapping("/payments/webhooks/stripe")
+        String stripeWebhookEndpoint() {
+            return "webhook";
         }
 
         @GetMapping("/cars/{carId}/private-owner-statistics")

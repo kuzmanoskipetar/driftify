@@ -2,9 +2,7 @@ package com.driftify.service.payment.stripe;
 
 import com.driftify.exception.PaymentProviderException;
 import com.driftify.model.enumeration.PaymentProvider;
-import com.driftify.service.payment.CreatedPaymentIntent;
-import com.driftify.service.payment.PaymentGateway;
-import com.driftify.service.payment.PaymentIntentRequest;
+import com.driftify.service.payment.*;
 import com.stripe.StripeClient;
 import com.stripe.exception.StripeException;
 import com.stripe.model.PaymentIntent;
@@ -62,6 +60,35 @@ public class StripePaymentGateway implements PaymentGateway {
         return mapCreatedPaymentIntent(paymentIntent);
     }
 
+    @Override
+    public ProviderPaymentSnapshot retrievePaymentSnapshot(String providerPaymentId) {
+        PaymentIntent paymentIntent;
+
+        try {
+            paymentIntent = stripeClient
+                    .v1()
+                    .paymentIntents()
+                    .retrieve(providerPaymentId);
+        } catch (StripeException exception) {
+            throw new PaymentProviderException("Failed to retrieve payment state from the payment provider", exception);
+        }
+
+        String returnedPaymentId = getRequiredValue(paymentIntent.getId(), "payment intent ID");
+
+        if (!returnedPaymentId.equals(providerPaymentId)) {
+            throw new PaymentProviderException("Payment provider returned an unexpected payment intent");
+        }
+
+        return new ProviderPaymentSnapshot(
+                PaymentProvider.STRIPE,
+                returnedPaymentId,
+                mapProviderPaymentStatus(paymentIntent.getStatus()),
+                getRequiredNonNegativeAmount(paymentIntent.getAmount(), "payment amount"),
+                getRequiredNonNegativeAmount(paymentIntent.getAmountReceived(), "received payment amount"),
+                getRequiredValue(paymentIntent.getCurrency(), "currency").toLowerCase(Locale.ROOT)
+        );
+    }
+
     private PaymentIntentCreateParams buildPaymentIntentParameters(PaymentIntentRequest request) {
         PaymentIntentCreateParams.AutomaticPaymentMethods paymentMethods =
                 PaymentIntentCreateParams.AutomaticPaymentMethods
@@ -99,6 +126,29 @@ public class StripePaymentGateway implements PaymentGateway {
                 getRequiredValue(paymentIntent.getId(), "payment intent ID"),
                 getRequiredValue(paymentIntent.getClientSecret(), "client secret")
         );
+    }
+
+    private ProviderPaymentStatus mapProviderPaymentStatus(String status) {
+        String requiredStatus = getRequiredValue(status, "payment status");
+
+        return switch (requiredStatus) {
+            case "requires_payment_method" -> ProviderPaymentStatus.AWAITING_PAYMENT_METHOD;
+            case "requires_confirmation" -> ProviderPaymentStatus.AWAITING_CONFIRMATION;
+            case "requires_action" -> ProviderPaymentStatus.AWAITING_CUSTOMER_ACTION;
+            case "processing" -> ProviderPaymentStatus.PROCESSING;
+            case "requires_capture" -> ProviderPaymentStatus.AUTHORIZED;
+            case "succeeded" -> ProviderPaymentStatus.SUCCEEDED;
+            case "canceled" -> ProviderPaymentStatus.CANCELLED;
+            default -> throw new PaymentProviderException("Payment provider returned an unsupported payment status");
+        };
+    }
+
+    private long getRequiredNonNegativeAmount(Long amount, String fieldName) {
+        if (amount == null || amount < 0) {
+            throw new PaymentProviderException("Payment provider response contains an invalid " + fieldName);
+        }
+
+        return amount;
     }
 
     private String getRequiredValue(String value, String fieldName) {

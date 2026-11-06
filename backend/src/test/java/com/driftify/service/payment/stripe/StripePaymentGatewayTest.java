@@ -5,6 +5,8 @@ import com.driftify.model.enumeration.PaymentCurrency;
 import com.driftify.model.enumeration.PaymentProvider;
 import com.driftify.service.payment.CreatedPaymentIntent;
 import com.driftify.service.payment.PaymentIntentRequest;
+import com.driftify.service.payment.ProviderPaymentSnapshot;
+import com.driftify.service.payment.ProviderPaymentStatus;
 import com.stripe.StripeClient;
 import com.stripe.exception.StripeException;
 import com.stripe.model.PaymentIntent;
@@ -16,6 +18,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
@@ -243,6 +248,229 @@ class StripePaymentGatewayTest {
         );
 
         verifyNoInteractions(stripeClient);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "requires_payment_method, AWAITING_PAYMENT_METHOD",
+            "requires_confirmation, AWAITING_CONFIRMATION",
+            "requires_action, AWAITING_CUSTOMER_ACTION",
+            "processing, PROCESSING",
+            "requires_capture, AUTHORIZED",
+            "succeeded, SUCCEEDED",
+            "canceled, CANCELLED"
+    })
+    void shouldRetrievePaymentSnapshot(String stripeStatus, ProviderPaymentStatus expectedStatus) throws StripeException {
+        PaymentIntent stripePaymentIntent = createStripePaymentSnapshot();
+        stripePaymentIntent.setStatus(stripeStatus);
+
+        prepareSuccessfulStripeRetrieval(stripePaymentIntent);
+
+        ProviderPaymentSnapshot snapshot = paymentGateway.retrievePaymentSnapshot(PROVIDER_PAYMENT_ID);
+
+        assertAll(
+                () -> assertEquals(PaymentProvider.STRIPE, snapshot.provider()),
+                () -> assertEquals(PROVIDER_PAYMENT_ID, snapshot.providerPaymentId()),
+                () -> assertEquals(expectedStatus, snapshot.status()),
+                () -> assertEquals(25050L, snapshot.amountInMinorUnits()),
+                () -> assertEquals(25050L, snapshot.receivedAmountInMinorUnits()),
+                () -> assertEquals("eur", snapshot.currency())
+        );
+
+        verify(paymentIntentService).retrieve(PROVIDER_PAYMENT_ID);
+        verify(paymentIntentService, never()).create(any(PaymentIntentCreateParams.class), any(RequestOptions.class));
+    }
+
+    @Test
+    void shouldTranslateStripeExceptionDuringPaymentSnapshotRetrieval() throws StripeException {
+        prepareStripeClient();
+
+        when(paymentIntentService.retrieve(PROVIDER_PAYMENT_ID))
+                .thenThrow(stripeException);
+
+        PaymentProviderException exception = assertThrows(
+                PaymentProviderException.class,
+                () -> paymentGateway.retrievePaymentSnapshot(PROVIDER_PAYMENT_ID)
+        );
+
+        assertAll(
+                () -> assertEquals(
+                        "Failed to retrieve payment state from the payment provider",
+                        exception.getMessage()
+                ),
+                () -> assertSame(stripeException, exception.getCause())
+        );
+    }
+
+    @Test
+    void shouldRejectPaymentSnapshotForDifferentPaymentIntent() throws StripeException {
+        PaymentIntent stripePaymentIntent = createStripePaymentSnapshot();
+        stripePaymentIntent.setId("pi_another_payment");
+
+        prepareSuccessfulStripeRetrieval(stripePaymentIntent);
+
+        PaymentProviderException exception = assertThrows(
+                PaymentProviderException.class,
+                () -> paymentGateway.retrievePaymentSnapshot(PROVIDER_PAYMENT_ID)
+        );
+
+        assertEquals(
+                "Payment provider returned an unexpected payment intent",
+                exception.getMessage()
+        );
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {" "})
+    void shouldRejectPaymentSnapshotWithoutPaymentIntentId(String providerPaymentId) throws StripeException {
+        PaymentIntent stripePaymentIntent = createStripePaymentSnapshot();
+        stripePaymentIntent.setId(providerPaymentId);
+
+        prepareSuccessfulStripeRetrieval(stripePaymentIntent);
+
+        PaymentProviderException exception = assertThrows(
+                PaymentProviderException.class,
+                () -> paymentGateway.retrievePaymentSnapshot(PROVIDER_PAYMENT_ID)
+        );
+
+        assertEquals(
+                "Payment provider response is missing payment intent ID",
+                exception.getMessage()
+        );
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {" "})
+    void shouldRejectPaymentSnapshotWithoutStatus(String status) throws StripeException {
+        PaymentIntent stripePaymentIntent = createStripePaymentSnapshot();
+        stripePaymentIntent.setStatus(status);
+
+        prepareSuccessfulStripeRetrieval(stripePaymentIntent);
+
+        PaymentProviderException exception = assertThrows(
+                PaymentProviderException.class,
+                () -> paymentGateway.retrievePaymentSnapshot(PROVIDER_PAYMENT_ID)
+        );
+
+        assertEquals(
+                "Payment provider response is missing payment status",
+                exception.getMessage()
+        );
+    }
+
+    @Test
+    void shouldRejectPaymentSnapshotWithUnsupportedStatus() throws StripeException {
+        PaymentIntent stripePaymentIntent = createStripePaymentSnapshot();
+        stripePaymentIntent.setStatus("unknown_status");
+
+        prepareSuccessfulStripeRetrieval(stripePaymentIntent);
+
+        PaymentProviderException exception = assertThrows(
+                PaymentProviderException.class,
+                () -> paymentGateway.retrievePaymentSnapshot(PROVIDER_PAYMENT_ID)
+        );
+
+        assertEquals(
+                "Payment provider returned an unsupported payment status",
+                exception.getMessage()
+        );
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(longs = {-1L})
+    void shouldRejectPaymentSnapshotWithInvalidAmount(Long amount) throws StripeException {
+        PaymentIntent stripePaymentIntent = createStripePaymentSnapshot();
+        stripePaymentIntent.setAmount(amount);
+
+        prepareSuccessfulStripeRetrieval(stripePaymentIntent);
+
+        PaymentProviderException exception = assertThrows(
+                PaymentProviderException.class,
+                () -> paymentGateway.retrievePaymentSnapshot(PROVIDER_PAYMENT_ID)
+        );
+
+        assertEquals(
+                "Payment provider response contains an invalid payment amount",
+                exception.getMessage()
+        );
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(longs = {-1L})
+    void shouldRejectPaymentSnapshotWithInvalidReceivedAmount(Long receivedAmount) throws StripeException {
+        PaymentIntent stripePaymentIntent = createStripePaymentSnapshot();
+        stripePaymentIntent.setAmountReceived(receivedAmount);
+
+        prepareSuccessfulStripeRetrieval(stripePaymentIntent);
+
+        PaymentProviderException exception = assertThrows(
+                PaymentProviderException.class,
+                () -> paymentGateway.retrievePaymentSnapshot(PROVIDER_PAYMENT_ID)
+        );
+
+        assertEquals(
+                "Payment provider response contains an invalid received payment amount",
+                exception.getMessage()
+        );
+    }
+
+    @Test
+    void shouldAllowPaymentSnapshotWithoutCollectedMoney() throws StripeException {
+        PaymentIntent stripePaymentIntent = createStripePaymentSnapshot();
+        stripePaymentIntent.setStatus("requires_payment_method");
+        stripePaymentIntent.setAmountReceived(0L);
+
+        prepareSuccessfulStripeRetrieval(stripePaymentIntent);
+
+        ProviderPaymentSnapshot snapshot = paymentGateway.retrievePaymentSnapshot(PROVIDER_PAYMENT_ID);
+
+        assertAll(
+                () -> assertEquals(ProviderPaymentStatus.AWAITING_PAYMENT_METHOD, snapshot.status()),
+                () -> assertEquals(25050L, snapshot.amountInMinorUnits()),
+                () -> assertEquals(0L, snapshot.receivedAmountInMinorUnits())
+        );
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {" "})
+    void shouldRejectPaymentSnapshotWithoutCurrency(String currency) throws StripeException {
+        PaymentIntent stripePaymentIntent = createStripePaymentSnapshot();
+        stripePaymentIntent.setCurrency(currency);
+
+        prepareSuccessfulStripeRetrieval(stripePaymentIntent);
+
+        PaymentProviderException exception = assertThrows(
+                PaymentProviderException.class,
+                () -> paymentGateway.retrievePaymentSnapshot(PROVIDER_PAYMENT_ID)
+        );
+
+        assertEquals(
+                "Payment provider response is missing currency",
+                exception.getMessage()
+        );
+    }
+
+    private void prepareSuccessfulStripeRetrieval(PaymentIntent stripePaymentIntent) throws StripeException {
+        prepareStripeClient();
+
+        when(paymentIntentService.retrieve(PROVIDER_PAYMENT_ID))
+                .thenReturn(stripePaymentIntent);
+    }
+
+    private PaymentIntent createStripePaymentSnapshot() {
+        PaymentIntent paymentIntent = new PaymentIntent();
+        paymentIntent.setId(PROVIDER_PAYMENT_ID);
+        paymentIntent.setStatus("succeeded");
+        paymentIntent.setAmount(25050L);
+        paymentIntent.setAmountReceived(25050L);
+        paymentIntent.setCurrency("EUR");
+
+        return paymentIntent;
     }
 
     private void prepareStripeClient() {

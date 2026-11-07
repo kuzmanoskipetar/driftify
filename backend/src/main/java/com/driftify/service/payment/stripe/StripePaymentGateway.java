@@ -73,20 +73,23 @@ public class StripePaymentGateway implements PaymentGateway {
             throw new PaymentProviderException("Failed to retrieve payment state from the payment provider", exception);
         }
 
-        String returnedPaymentId = getRequiredValue(paymentIntent.getId(), "payment intent ID");
+        return mapProviderPaymentSnapshot(paymentIntent, providerPaymentId);
+    }
 
-        if (!returnedPaymentId.equals(providerPaymentId)) {
-            throw new PaymentProviderException("Payment provider returned an unexpected payment intent");
+    @Override
+    public ProviderPaymentSnapshot cancelPaymentIntent(String providerPaymentId) {
+        PaymentIntent paymentIntent;
+
+        try {
+            paymentIntent = stripeClient
+                    .v1()
+                    .paymentIntents()
+                    .cancel(providerPaymentId);
+        } catch (StripeException exception) {
+            throw new PaymentProviderException("Failed to cancel payment with the payment provider", exception);
         }
 
-        return new ProviderPaymentSnapshot(
-                PaymentProvider.STRIPE,
-                returnedPaymentId,
-                mapProviderPaymentStatus(paymentIntent.getStatus()),
-                getRequiredNonNegativeAmount(paymentIntent.getAmount(), "payment amount"),
-                getRequiredNonNegativeAmount(paymentIntent.getAmountReceived(), "received payment amount"),
-                getRequiredValue(paymentIntent.getCurrency(), "currency").toLowerCase(Locale.ROOT)
-        );
+        return mapProviderPaymentSnapshot(paymentIntent, providerPaymentId);
     }
 
     private PaymentIntentCreateParams buildPaymentIntentParameters(PaymentIntentRequest request) {
@@ -125,6 +128,23 @@ public class StripePaymentGateway implements PaymentGateway {
                 PaymentProvider.STRIPE,
                 getRequiredValue(paymentIntent.getId(), "payment intent ID"),
                 getRequiredValue(paymentIntent.getClientSecret(), "client secret")
+        );
+    }
+
+    private ProviderPaymentSnapshot mapProviderPaymentSnapshot(PaymentIntent paymentIntent, String expectedPaymentId) {
+        String returnedPaymentId = getRequiredValue(paymentIntent.getId(), "payment intent ID");
+
+        if (!returnedPaymentId.equals(expectedPaymentId)) {
+            throw new PaymentProviderException("Payment provider returned an unexpected payment intent");
+        }
+
+        return new ProviderPaymentSnapshot(
+                PaymentProvider.STRIPE,
+                returnedPaymentId,
+                mapProviderPaymentStatus(paymentIntent.getStatus()),
+                getRequiredNonNegativeAmount(paymentIntent.getAmount(), "payment amount"),
+                getRequiredNonNegativeAmount(paymentIntent.getAmountReceived(), "received payment amount"),
+                getRequiredValue(paymentIntent.getCurrency(), "currency").toLowerCase(Locale.ROOT)
         );
     }
 

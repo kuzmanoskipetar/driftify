@@ -7,4 +7,6 @@ public interface PaymentGateway {
     CreatedPaymentIntent retrievePaymentIntent(String providerPaymentId);
 
     ProviderPaymentSnapshot retrievePaymentSnapshot(String providerPaymentId);
+
+    ProviderPaymentSnapshot cancelPaymentIntent(String providerPaymentId);
 }

@@ -303,6 +303,57 @@ class StripePaymentGatewayTest {
     }
 
     @Test
+    void shouldCancelStripePaymentIntent() throws StripeException {
+        PaymentIntent stripePaymentIntent = createStripePaymentSnapshot();
+        stripePaymentIntent.setStatus("canceled");
+        stripePaymentIntent.setAmountReceived(0L);
+
+        prepareStripeClient();
+
+        when(paymentIntentService.cancel(PROVIDER_PAYMENT_ID))
+                .thenReturn(stripePaymentIntent);
+
+        ProviderPaymentSnapshot snapshot = paymentGateway.cancelPaymentIntent(PROVIDER_PAYMENT_ID);
+
+        assertAll(
+                () -> assertEquals(PaymentProvider.STRIPE, snapshot.provider()),
+                () -> assertEquals(PROVIDER_PAYMENT_ID, snapshot.providerPaymentId()),
+                () -> assertEquals(ProviderPaymentStatus.CANCELLED, snapshot.status()),
+                () -> assertEquals(25050L, snapshot.amountInMinorUnits()),
+                () -> assertEquals(0L, snapshot.receivedAmountInMinorUnits()),
+                () -> assertEquals("eur", snapshot.currency())
+        );
+
+        verify(paymentIntentService).cancel(PROVIDER_PAYMENT_ID);
+        verify(paymentIntentService, never()).retrieve(anyString());
+        verify(paymentIntentService, never()).create(
+                any(PaymentIntentCreateParams.class),
+                any(RequestOptions.class)
+        );
+    }
+
+    @Test
+    void shouldTranslateStripeExceptionDuringPaymentIntentCancellation() throws StripeException {
+        prepareStripeClient();
+
+        when(paymentIntentService.cancel(PROVIDER_PAYMENT_ID))
+                .thenThrow(stripeException);
+
+        PaymentProviderException exception = assertThrows(
+                PaymentProviderException.class,
+                () -> paymentGateway.cancelPaymentIntent(PROVIDER_PAYMENT_ID)
+        );
+
+        assertAll(
+                () -> assertEquals(
+                        "Failed to cancel payment with the payment provider",
+                        exception.getMessage()
+                ),
+                () -> assertSame(stripeException, exception.getCause())
+        );
+    }
+
+    @Test
     void shouldRejectPaymentSnapshotForDifferentPaymentIntent() throws StripeException {
         PaymentIntent stripePaymentIntent = createStripePaymentSnapshot();
         stripePaymentIntent.setId("pi_another_payment");

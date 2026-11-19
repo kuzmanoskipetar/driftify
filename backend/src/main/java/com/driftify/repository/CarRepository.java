@@ -31,7 +31,7 @@ public interface CarRepository extends JpaRepository<Car, Long> {
             FROM Car car
             WHERE car.id = :carId
             """)
-    Optional<Car> findByIdForRatingUpdate(@Param("carId") Long carId);
+    Optional<Car> findByIdForUpdate(@Param("carId") Long carId);
 
     Page<Car> findByDeletedAtIsNull(Pageable pageable);
 

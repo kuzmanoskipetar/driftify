@@ -25,6 +25,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.modelmapper.ModelMapper;
@@ -111,6 +112,7 @@ class RentalServiceImplTest {
                 FIXED_DATE.plusDays(5)
         );
 
+        prepareCarLockForCancellation();
         prepareSuccessfulStatusUpdate(rental);
 
         RentalStatusResponseDTO response = rentalService.updateRentalStatus(
@@ -142,6 +144,8 @@ class RentalServiceImplTest {
                 FIXED_DATE.plusDays(1),
                 FIXED_DATE.plusDays(4)
         );
+
+        prepareCarLockForCancellation();
 
         when(rentalRepository.findByIdForStatusUpdate(RENTAL_ID))
                 .thenReturn(Optional.of(rental));
@@ -374,6 +378,7 @@ class RentalServiceImplTest {
                 endDate
         );
 
+        prepareCarLockForCancellation();
         prepareSuccessfulStatusUpdate(rental);
 
         RentalStatusResponseDTO response = rentalService.updateRentalStatus(
@@ -388,6 +393,12 @@ class RentalServiceImplTest {
                 () -> assertEquals(RentalStatus.APPROVED, response.getOldStatus()),
                 () -> assertEquals(RentalStatus.CANCELLED, response.getNewStatus())
         );
+
+        InOrder lockOrder = inOrder(rentalRepository, carValidationService);
+
+        lockOrder.verify(rentalRepository).findCarIdByRentalId(RENTAL_ID);
+        lockOrder.verify(carValidationService).getCarForUpdateOrThrow(CAR_ID);
+        lockOrder.verify(rentalRepository).findByIdForStatusUpdate(RENTAL_ID);
 
         verify(availabilityService).unblockCarDatesInternal(CAR_ID, startDate, endDate);
         verify(paymentService).cancelUnpaidPaymentForRental(RENTAL_ID, FIXED_DATE_TIME);
@@ -535,6 +546,8 @@ class RentalServiceImplTest {
                 FIXED_DATE.plusDays(5)
         );
 
+        prepareCarLockForCancellation();
+
         when(rentalRepository.findByIdForStatusUpdate(RENTAL_ID))
                 .thenReturn(Optional.of(rental));
 
@@ -564,6 +577,8 @@ class RentalServiceImplTest {
                 FIXED_DATE.plusDays(2),
                 FIXED_DATE.plusDays(5)
         );
+
+        prepareCarLockForCancellation();
 
         when(rentalRepository.findByIdForStatusUpdate(RENTAL_ID))
                 .thenReturn(Optional.of(rental));
@@ -595,6 +610,7 @@ class RentalServiceImplTest {
                 FIXED_DATE.plusDays(5)
         );
 
+        prepareCarLockForCancellation();
         prepareSuccessfulStatusUpdate(rental);
 
         RentalStatusResponseDTO response = rentalService.updateRentalStatus(
@@ -1177,6 +1193,11 @@ class RentalServiceImplTest {
     }
 
     private void prepareCarLockForApproval() {
+        when(rentalRepository.findCarIdByRentalId(RENTAL_ID))
+                .thenReturn(Optional.of(CAR_ID));
+    }
+
+    private void prepareCarLockForCancellation() {
         when(rentalRepository.findCarIdByRentalId(RENTAL_ID))
                 .thenReturn(Optional.of(CAR_ID));
     }

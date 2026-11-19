@@ -130,6 +130,36 @@ class CarValidationServiceImplTest {
     }
 
     @Test
+    void shouldReturnLockedCarForUpdateRegardlessOfDeletionState() {
+        Car expectedCar = createCar();
+
+        when(carRepository.findByIdForUpdate(CAR_ID))
+                .thenReturn(Optional.of(expectedCar));
+
+        Car actualCar = carValidationService.getCarForUpdateOrThrow(CAR_ID);
+
+        assertSame(expectedCar, actualCar);
+
+        verify(carRepository).findByIdForUpdate(CAR_ID);
+    }
+
+    @Test
+    void shouldRejectMissingCarForUpdate() {
+        when(carRepository.findByIdForUpdate(CAR_ID))
+                .thenReturn(Optional.empty());
+
+        CarNotFoundException exception = assertThrows(
+                CarNotFoundException.class,
+                () -> carValidationService.getCarForUpdateOrThrow(CAR_ID)
+        );
+
+        assertEquals(
+                "Car with ID: " + CAR_ID + " does not exist",
+                exception.getMessage()
+        );
+    }
+
+    @Test
     void shouldReturnLockedCarWhenUserIsOwner() {
         Car expectedCar = createCar();
 

@@ -80,7 +80,7 @@ class CarRepositoryTest {
 
         assertAll(
                 () -> assertFalse(carRepository.findActiveCarByIdForUpdate(deletedCar.getId()).isPresent()),
-                () -> assertTrue(carRepository.findByIdForRatingUpdate(deletedCar.getId()).isPresent())
+                () -> assertTrue(carRepository.findByIdForUpdate(deletedCar.getId()).isPresent())
         );
     }
 

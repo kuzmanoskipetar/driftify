@@ -53,6 +53,15 @@ public class CarValidationServiceImpl implements CarValidationService {
         return car;
     }
 
+    @Override
+    @Transactional
+    public Car getCarForUpdateOrThrow(Long carId) {
+        return carRepository.findByIdForUpdate(carId)
+                .orElseThrow(() -> new CarNotFoundException(
+                        "Car with ID: " + carId + " does not exist")
+                );
+    }
+
     private void verifyCarOwnership(Car car, Long userId) {
         if (!car.getOwner().getId().equals(userId)) {
             throw new UnauthorizedOperationException("You do not own this car");

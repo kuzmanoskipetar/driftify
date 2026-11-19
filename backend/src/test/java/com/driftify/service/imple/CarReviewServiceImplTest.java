@@ -8,7 +8,6 @@ import com.driftify.model.User;
 import com.driftify.model.dto.CarReviewRequestDTO;
 import com.driftify.model.dto.CarReviewResponseDTO;
 import com.driftify.model.enumeration.RentalStatus;
-import com.driftify.repository.CarRepository;
 import com.driftify.repository.CarReviewRepository;
 import com.driftify.repository.RentalRepository;
 import com.driftify.repository.projection.RatingStats;
@@ -56,9 +55,6 @@ class CarReviewServiceImplTest {
     private RentalRepository rentalRepository;
 
     @Mock
-    private CarRepository carRepository;
-
-    @Mock
     private ModelMapper modelMapper;
 
     @Mock
@@ -73,7 +69,6 @@ class CarReviewServiceImplTest {
                 userValidationService,
                 carValidationService,
                 rentalRepository,
-                carRepository,
                 modelMapper
         );
     }
@@ -99,8 +94,8 @@ class CarReviewServiceImplTest {
         when(carReviewRepository.existsByRentalIdAndReviewerId(RENTAL_ID, RENTER_ID))
                 .thenReturn(false);
 
-        when(carRepository.findByIdForRatingUpdate(CAR_ID))
-                .thenReturn(Optional.of(lockedCar));
+        when(carValidationService.getCarForUpdateOrThrow(CAR_ID))
+                .thenReturn(lockedCar);
 
         when(carReviewRepository.saveAndFlush(any(CarReview.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
@@ -120,9 +115,9 @@ class CarReviewServiceImplTest {
 
         ArgumentCaptor<CarReview> reviewCaptor = ArgumentCaptor.forClass(CarReview.class);
 
-        InOrder persistenceOrder = inOrder(carRepository, carReviewRepository);
+        InOrder persistenceOrder = inOrder(carValidationService, carReviewRepository);
 
-        persistenceOrder.verify(carRepository).findByIdForRatingUpdate(CAR_ID);
+        persistenceOrder.verify(carValidationService).getCarForUpdateOrThrow(CAR_ID);
 
         persistenceOrder.verify(carReviewRepository).existsByRentalIdAndReviewerId(RENTAL_ID, RENTER_ID);
 
@@ -157,7 +152,7 @@ class CarReviewServiceImplTest {
 
         verify(carReviewRepository, never()).saveAndFlush(any(CarReview.class));
 
-        verifyNoInteractions(carRepository, modelMapper);
+        verifyNoInteractions(carValidationService, modelMapper);
     }
 
     @ParameterizedTest
@@ -179,7 +174,7 @@ class CarReviewServiceImplTest {
 
         verify(carReviewRepository, never()).saveAndFlush(any(CarReview.class));
 
-        verifyNoInteractions(carRepository, modelMapper);
+        verifyNoInteractions(carValidationService, modelMapper);
     }
 
     @Test
@@ -187,8 +182,8 @@ class CarReviewServiceImplTest {
         Rental rental = createRental(RentalStatus.COMPLETED);
         prepareReviewLookup(rental, RENTER_ID);
 
-        when(carRepository.findByIdForRatingUpdate(CAR_ID))
-                .thenReturn(Optional.of(rental.getCar()));
+        when(carValidationService.getCarForUpdateOrThrow(CAR_ID))
+                .thenReturn(rental.getCar());
 
         when(carReviewRepository.existsByRentalIdAndReviewerId(RENTAL_ID, RENTER_ID))
                 .thenReturn(true);
@@ -202,7 +197,7 @@ class CarReviewServiceImplTest {
 
         verify(carReviewRepository, never()).saveAndFlush(any(CarReview.class));
 
-        verify(carRepository).findByIdForRatingUpdate(CAR_ID);
+        verify(carValidationService).getCarForUpdateOrThrow(CAR_ID);
         verifyNoInteractions(modelMapper);
     }
 
@@ -225,7 +220,7 @@ class CarReviewServiceImplTest {
 
         assertEquals("Rental not found", exception.getMessage());
 
-        verifyNoInteractions(carReviewRepository, carRepository, modelMapper);
+        verifyNoInteractions(carReviewRepository, carValidationService, modelMapper);
     }
 
     @Test
@@ -233,15 +228,15 @@ class CarReviewServiceImplTest {
         Rental rental = createRental(RentalStatus.COMPLETED);
         prepareReviewLookup(rental, RENTER_ID);
 
-        when(carRepository.findByIdForRatingUpdate(CAR_ID))
-                .thenReturn(Optional.empty());
+        when(carValidationService.getCarForUpdateOrThrow(CAR_ID))
+                .thenThrow(new CarNotFoundException("Car with ID: " + CAR_ID + " does not exist"));
 
         CarNotFoundException exception = assertThrows(
                 CarNotFoundException.class,
                 () -> carReviewService.createReview(RENTER_ID, reviewRequest())
         );
 
-        assertEquals("Car not found", exception.getMessage());
+        assertEquals("Car with ID: " + CAR_ID + " does not exist", exception.getMessage());
 
         verify(carReviewRepository, never()).existsByRentalIdAndReviewerId(anyLong(), anyLong());
 
@@ -267,7 +262,7 @@ class CarReviewServiceImplTest {
 
         verifyNoInteractions(
                 carReviewRepository,
-                carRepository,
+                carValidationService,
                 modelMapper
         );
     }

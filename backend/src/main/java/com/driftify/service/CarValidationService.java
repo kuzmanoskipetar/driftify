@@ -10,4 +10,6 @@ public interface CarValidationService {
     Car getActiveCarAndVerifyOwner(Long carId, Long userId);
 
     Car getActiveCarForUpdateAndVerifyOwner(Long carId, Long userId);
+
+    Car getCarForUpdateOrThrow(Long carId);
 }

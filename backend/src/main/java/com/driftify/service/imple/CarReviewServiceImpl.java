@@ -8,7 +8,6 @@ import com.driftify.model.User;
 import com.driftify.model.dto.CarReviewRequestDTO;
 import com.driftify.model.dto.CarReviewResponseDTO;
 import com.driftify.model.enumeration.RentalStatus;
-import com.driftify.repository.CarRepository;
 import com.driftify.repository.CarReviewRepository;
 import com.driftify.repository.RentalRepository;
 import com.driftify.repository.projection.RatingStats;
@@ -34,7 +33,6 @@ public class CarReviewServiceImpl implements CarReviewService {
     private final UserValidationService userValidationService;
     private final CarValidationService carValidationService;
     private final RentalRepository rentalRepository;
-    private final CarRepository carRepository;
     private final ModelMapper modelMapper;
 
     @Override
@@ -44,7 +42,7 @@ public class CarReviewServiceImpl implements CarReviewService {
 
         validateReviewEligibility(rental, userId);
 
-        Car carForRatingUpdate = findCarForRatingUpdateOrThrow(rental.getCar().getId());
+        Car carForRatingUpdate = carValidationService.getCarForUpdateOrThrow(rental.getCar().getId());
 
         validateReviewDoesNotExist(rental.getId(), userId);
 
@@ -84,11 +82,6 @@ public class CarReviewServiceImpl implements CarReviewService {
         return carReviewRepository.findByRentalIdAndReviewerId(rentalId, userId)
                 .map(r -> modelMapper.map(r, CarReviewResponseDTO.class))
                 .orElseThrow(() -> new ResourceNotFoundException("Car review not found for this rental"));
-    }
-
-    private Car findCarForRatingUpdateOrThrow(Long carId) {
-        return carRepository.findByIdForRatingUpdate(carId)
-                .orElseThrow(() -> new CarNotFoundException("Car not found"));
     }
 
     private void updateCarRatingStatistics(Car car) {

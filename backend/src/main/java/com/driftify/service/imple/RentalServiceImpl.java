@@ -112,9 +112,7 @@ public class RentalServiceImpl implements RentalService {
 
         RentalStatus newStatus = statusUpdateDTO.getStatus();
 
-        if (newStatus == RentalStatus.APPROVED) {
-            lockCarForRentalApproval(rentalId);
-        }
+        lockCarForRentalStatusUpdate(rentalId, newStatus);
 
         Rental rental = findRentalForStatusUpdateOrThrow(rentalId);
         RentalStatus currentStatus = rental.getStatus();
@@ -133,11 +131,20 @@ public class RentalServiceImpl implements RentalService {
         return responseDTO;
     }
 
-    private void lockCarForRentalApproval(Long rentalId) {
+    private void lockCarForRentalStatusUpdate(Long rentalId, RentalStatus newStatus) {
+        if (newStatus != RentalStatus.APPROVED && newStatus != RentalStatus.CANCELLED) {
+            return;
+        }
+
         Long carId = rentalRepository.findCarIdByRentalId(rentalId)
                 .orElseThrow(() -> new RentalNotFoundException("Rental not found"));
 
-        carValidationService.getActiveCarForUpdateOrThrow(carId);
+        if (newStatus == RentalStatus.APPROVED) {
+            carValidationService.getActiveCarForUpdateOrThrow(carId);
+            return;
+        }
+
+        carValidationService.getCarForUpdateOrThrow(carId);
     }
 
     private Rental findRentalForStatusUpdateOrThrow(Long rentalId) {

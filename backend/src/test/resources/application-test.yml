@@ -31,6 +31,9 @@ application:
     platform-fee-rate: 0.10
     payment-window: 24h
     currency: EUR
+    expiration:
+      check-interval: 5m
+      batch-size: 100
   stripe:
     secret-key: sk_test_driftify
     webhook-secret: whsec_test_driftify

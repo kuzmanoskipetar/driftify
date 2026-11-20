@@ -11,12 +11,14 @@ import com.driftify.model.enumeration.PaymentProvider;
 import com.driftify.model.enumeration.PaymentState;
 import com.driftify.model.enumeration.RentalStatus;
 import com.driftify.model.enumeration.Transmission;
+import com.driftify.service.payment.PaymentExpirationCandidate;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -28,6 +30,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -322,6 +325,151 @@ class PaymentRepositoryTest {
         assertThrows(
                 DataIntegrityViolationException.class,
                 () -> paymentRepository.saveAndFlush(invalidPayment)
+        );
+    }
+
+    @Test
+    void shouldFindExpirationCandidatesInDeadlineAndIdOrder() {
+        Rental firstRental = saveRental();
+        Rental secondRental = saveAdditionalRental(firstRental);
+        Rental thirdRental = saveAdditionalRental(firstRental);
+        Rental futureRental = saveAdditionalRental(firstRental);
+        Rental succeededRental = saveAdditionalRental(firstRental);
+        LocalDateTime statusUpdatedAt = LocalDateTime.now().truncatedTo(ChronoUnit.MICROS);
+        LocalDateTime expirationTime = statusUpdatedAt.plusHours(4);
+
+        Payment firstPayment = buildPaymentWithProviderReference(
+                firstRental,
+                "pi_expiration_first",
+                statusUpdatedAt
+        );
+        firstPayment.setPaymentDueAt(statusUpdatedAt.plusHours(1));
+
+        Payment secondPayment = buildPayment(
+                secondRental,
+                GROSS_AMOUNT,
+                PLATFORM_FEE_AMOUNT,
+                OWNER_AMOUNT,
+                BigDecimal.ZERO,
+                statusUpdatedAt.plusHours(2),
+                statusUpdatedAt
+        );
+
+        Payment thirdPayment = buildPayment(
+                thirdRental,
+                GROSS_AMOUNT,
+                PLATFORM_FEE_AMOUNT,
+                OWNER_AMOUNT,
+                BigDecimal.ZERO,
+                expirationTime,
+                statusUpdatedAt
+        );
+
+        Payment futurePayment = buildPayment(
+                futureRental,
+                GROSS_AMOUNT,
+                PLATFORM_FEE_AMOUNT,
+                OWNER_AMOUNT,
+                BigDecimal.ZERO,
+                expirationTime.plusMinutes(1),
+                statusUpdatedAt
+        );
+
+        Payment succeededPayment = buildPayment(
+                succeededRental,
+                GROSS_AMOUNT,
+                PLATFORM_FEE_AMOUNT,
+                OWNER_AMOUNT,
+                BigDecimal.ZERO,
+                statusUpdatedAt.plusHours(3),
+                statusUpdatedAt
+        );
+        succeededPayment.setStatus(PaymentState.SUCCEEDED);
+
+        paymentRepository.saveAllAndFlush(List.of(
+                thirdPayment,
+                futurePayment,
+                succeededPayment,
+                secondPayment,
+                firstPayment
+        ));
+
+        entityManager.clear();
+
+        List<PaymentExpirationCandidate> candidates = paymentRepository.findExpirationCandidates(
+                expirationTime,
+                PageRequest.of(0, 10)
+        );
+
+        assertAll(
+                () -> assertEquals(3, candidates.size()),
+                () -> assertEquals(firstPayment.getId(), candidates.get(0).paymentId()),
+                () -> assertEquals(firstRental.getId(), candidates.get(0).rentalId()),
+                () -> assertEquals(firstRental.getCar().getId(), candidates.get(0).carId()),
+                () -> assertEquals(PaymentProvider.STRIPE, candidates.get(0).provider()),
+                () -> assertEquals("pi_expiration_first", candidates.get(0).providerPaymentId()),
+                () -> assertEquals(secondPayment.getId(), candidates.get(1).paymentId()),
+                () -> assertNull(candidates.get(1).provider()),
+                () -> assertNull(candidates.get(1).providerPaymentId()),
+                () -> assertEquals(thirdPayment.getId(), candidates.get(2).paymentId())
+        );
+    }
+
+    @Test
+    void shouldLimitExpirationCandidatesToRequestedPageSize() {
+        Rental firstRental = saveRental();
+        Rental secondRental = saveAdditionalRental(firstRental);
+        Rental thirdRental = saveAdditionalRental(firstRental);
+        LocalDateTime statusUpdatedAt = LocalDateTime.now().truncatedTo(ChronoUnit.MICROS);
+        LocalDateTime expirationTime = statusUpdatedAt.plusHours(4);
+
+        Payment firstPayment = buildPayment(
+                firstRental,
+                GROSS_AMOUNT,
+                PLATFORM_FEE_AMOUNT,
+                OWNER_AMOUNT,
+                BigDecimal.ZERO,
+                statusUpdatedAt.plusHours(1),
+                statusUpdatedAt
+        );
+
+        Payment secondPayment = buildPayment(
+                secondRental,
+                GROSS_AMOUNT,
+                PLATFORM_FEE_AMOUNT,
+                OWNER_AMOUNT,
+                BigDecimal.ZERO,
+                statusUpdatedAt.plusHours(2),
+                statusUpdatedAt
+        );
+
+        Payment thirdPayment = buildPayment(
+                thirdRental,
+                GROSS_AMOUNT,
+                PLATFORM_FEE_AMOUNT,
+                OWNER_AMOUNT,
+                BigDecimal.ZERO,
+                statusUpdatedAt.plusHours(3),
+                statusUpdatedAt
+        );
+
+        paymentRepository.saveAllAndFlush(List.of(
+                thirdPayment,
+                secondPayment,
+                firstPayment
+        ));
+
+        entityManager.clear();
+
+        List<PaymentExpirationCandidate> candidates = paymentRepository.findExpirationCandidates(
+                expirationTime,
+                PageRequest.of(0, 2)
+        );
+
+        assertAll(
+                () -> assertEquals(2, candidates.size()),
+                () -> assertEquals(firstPayment.getId(), candidates.get(0).paymentId()),
+                () -> assertEquals(secondPayment.getId(), candidates.get(1).paymentId())
         );
     }
 

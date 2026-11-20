@@ -48,6 +48,9 @@ application:
     platform-fee-rate: ${PAYMENT_PLATFORM_FEE_RATE:0.10}
     payment-window: ${PAYMENT_WINDOW:24h}
     currency: ${PAYMENT_CURRENCY:EUR}
+    expiration:
+      check-interval: ${PAYMENT_EXPIRATION_CHECK_INTERVAL:5m}
+      batch-size: ${PAYMENT_EXPIRATION_BATCH_SIZE:100}
   stripe:
     secret-key: ${STRIPE_SECRET_KEY}
     webhook-secret: ${STRIPE_WEBHOOK_SECRET}

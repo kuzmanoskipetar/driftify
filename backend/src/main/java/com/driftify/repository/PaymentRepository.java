@@ -24,7 +24,7 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
             FROM Payment payment
             WHERE payment.id = :paymentId
             """)
-    Optional<Payment> findByIdForProviderReferenceUpdate(@Param("paymentId") Long paymentId);
+    Optional<Payment> findByIdForUpdate(@Param("paymentId") Long paymentId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""

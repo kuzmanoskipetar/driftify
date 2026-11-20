@@ -200,7 +200,7 @@ class PaymentMetadataPersistenceServiceTest {
         CreatedPaymentIntent createdPaymentIntent =
                 createCreatedPaymentIntent();
 
-        when(paymentRepository.findByIdForProviderReferenceUpdate(PAYMENT_ID))
+        when(paymentRepository.findByIdForUpdate(PAYMENT_ID))
                 .thenReturn(Optional.of(payment));
 
         paymentMetadataPersistenceService.saveProviderReference(PAYMENT_ID, RENTER_ID, createdPaymentIntent);
@@ -211,7 +211,7 @@ class PaymentMetadataPersistenceServiceTest {
                 () -> assertEquals(CURRENT_TIME, payment.getPaymentInitiatedAt())
         );
 
-        verify(paymentRepository).findByIdForProviderReferenceUpdate(PAYMENT_ID);
+        verify(paymentRepository).findByIdForUpdate(PAYMENT_ID);
 
         verify(paymentRepository, never()).save(any(Payment.class));
     }
@@ -226,7 +226,7 @@ class PaymentMetadataPersistenceServiceTest {
         payment.setProviderPaymentId(PROVIDER_PAYMENT_ID);
         payment.setPaymentInitiatedAt(originalInitiatedAt);
 
-        when(paymentRepository.findByIdForProviderReferenceUpdate(PAYMENT_ID))
+        when(paymentRepository.findByIdForUpdate(PAYMENT_ID))
                 .thenReturn(Optional.of(payment));
 
         paymentMetadataPersistenceService.saveProviderReference(PAYMENT_ID, RENTER_ID, createCreatedPaymentIntent());
@@ -246,7 +246,7 @@ class PaymentMetadataPersistenceServiceTest {
         payment.setProvider(PaymentProvider.STRIPE);
         payment.setProviderPaymentId("pi_existing_payment");
 
-        when(paymentRepository.findByIdForProviderReferenceUpdate(PAYMENT_ID))
+        when(paymentRepository.findByIdForUpdate(PAYMENT_ID))
                 .thenReturn(Optional.of(payment));
 
         InvalidOperationException exception = assertThrows(

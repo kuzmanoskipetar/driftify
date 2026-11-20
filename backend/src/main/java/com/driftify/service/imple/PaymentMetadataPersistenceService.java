@@ -49,7 +49,7 @@ public class PaymentMetadataPersistenceService {
     @Transactional
     public void saveProviderReference(Long paymentId, Long userId, CreatedPaymentIntent createdPaymentIntent) {
         Payment payment = paymentRepository
-                .findByIdForProviderReferenceUpdate(paymentId)
+                .findByIdForUpdate(paymentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Payment not found"));
 
         LocalDateTime initiatedAt = LocalDateTime.now(clock);

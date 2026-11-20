@@ -4,6 +4,7 @@ import com.driftify.exception.ResourceNotFoundException;
 import com.driftify.model.Car;
 import com.driftify.model.Payment;
 import com.driftify.model.Rental;
+import com.driftify.model.enumeration.PaymentProvider;
 import com.driftify.model.enumeration.PaymentState;
 import com.driftify.model.enumeration.RentalStatus;
 import com.driftify.repository.PaymentRepository;
@@ -123,6 +124,46 @@ class PaymentExpirationPersistenceServiceTest {
         boolean expired = paymentExpirationPersistenceService.expireIfStillEligible(createCandidate());
 
         assertTrue(expired);
+    }
+
+    @Test
+    void shouldExpirePaymentWithoutProviderReference() {
+        Car car = createCar(CAR_ID);
+        Rental rental = createRental(car);
+        Payment payment = createPayment(rental);
+        payment.setProvider(null);
+        payment.setProviderPaymentId(null);
+
+        PaymentExpirationCandidate candidate = createCandidate(null, null);
+
+        prepareLockedEntities(car, rental, payment);
+
+        boolean expired = paymentExpirationPersistenceService.expireIfStillEligible(candidate);
+
+        assertTrue(expired);
+        verify(carAvailabilityService).unblockCarDatesInternal(CAR_ID, START_DATE, END_DATE);
+    }
+
+    @Test
+    void shouldCompleteRentalExpirationWhenWebhookAlreadyCancelledPayment() {
+        Payment payment = prepareEligibleEntities();
+        LocalDateTime providerCancelledAt = CURRENT_TIME.minusSeconds(30);
+        payment.setStatus(PaymentState.CANCELLED);
+        payment.setStatusUpdatedAt(providerCancelledAt);
+        payment.setCancelledAt(providerCancelledAt);
+
+        boolean expired = paymentExpirationPersistenceService.expireIfStillEligible(createCandidate());
+
+        assertAll(
+                () -> assertTrue(expired),
+                () -> assertEquals(PaymentState.CANCELLED, payment.getStatus()),
+                () -> assertEquals(providerCancelledAt, payment.getStatusUpdatedAt()),
+                () -> assertEquals(providerCancelledAt, payment.getCancelledAt()),
+                () -> assertEquals(RentalStatus.EXPIRED, payment.getRental().getStatus()),
+                () -> assertEquals(CURRENT_TIME, payment.getRental().getStatusUpdatedAt())
+        );
+
+        verify(carAvailabilityService).unblockCarDatesInternal(CAR_ID, START_DATE, END_DATE);
     }
 
     @Test
@@ -259,11 +300,19 @@ class PaymentExpirationPersistenceServiceTest {
     }
 
     private PaymentExpirationCandidate createCandidate() {
+        return createCandidate(PaymentProvider.STRIPE, PROVIDER_PAYMENT_ID);
+    }
+
+    private PaymentExpirationCandidate createCandidate(
+            PaymentProvider provider,
+            String providerPaymentId
+    ) {
         return new PaymentExpirationCandidate(
                 PAYMENT_ID,
                 RENTAL_ID,
                 CAR_ID,
-                PROVIDER_PAYMENT_ID
+                provider,
+                providerPaymentId
         );
     }
 
@@ -289,6 +338,7 @@ class PaymentExpirationPersistenceServiceTest {
                 .id(PAYMENT_ID)
                 .rental(rental)
                 .status(PaymentState.REQUIRES_PAYMENT)
+                .provider(PaymentProvider.STRIPE)
                 .providerPaymentId(PROVIDER_PAYMENT_ID)
                 .paymentDueAt(CURRENT_TIME.minusMinutes(1))
                 .statusUpdatedAt(ORIGINAL_STATUS_UPDATED_AT)

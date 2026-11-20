@@ -44,9 +44,7 @@ public class PaymentExpirationPersistenceService {
             return false;
         }
 
-        payment.setStatus(PaymentState.CANCELLED);
-        payment.setStatusUpdatedAt(expiredAt);
-        payment.setCancelledAt(expiredAt);
+        cancelPaymentIfNecessary(payment, expiredAt);
 
         rental.setStatus(RentalStatus.EXPIRED);
         rental.setStatusUpdatedAt(expiredAt);
@@ -68,9 +66,24 @@ public class PaymentExpirationPersistenceService {
     ) {
         return payment.getRental().getId().equals(candidate.rentalId())
                 && rental.getCar().getId().equals(candidate.carId())
-                && payment.getStatus() == PaymentState.REQUIRES_PAYMENT
+                && isExpirablePaymentState(payment.getStatus())
                 && rental.getStatus() == RentalStatus.APPROVED
                 && !payment.getPaymentDueAt().isAfter(expiredAt)
+                && Objects.equals(payment.getProvider(), candidate.provider())
                 && Objects.equals(payment.getProviderPaymentId(), candidate.providerPaymentId());
+    }
+
+    private boolean isExpirablePaymentState(PaymentState paymentState) {
+        return paymentState == PaymentState.REQUIRES_PAYMENT || paymentState == PaymentState.CANCELLED;
+    }
+
+    private void cancelPaymentIfNecessary(Payment payment, LocalDateTime expiredAt) {
+        if (payment.getStatus() == PaymentState.CANCELLED) {
+            return;
+        }
+
+        payment.setStatus(PaymentState.CANCELLED);
+        payment.setStatusUpdatedAt(expiredAt);
+        payment.setCancelledAt(expiredAt);
     }
 }

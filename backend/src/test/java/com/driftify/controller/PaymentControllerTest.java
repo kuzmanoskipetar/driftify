@@ -7,8 +7,11 @@ import com.driftify.exception.ResourceNotFoundException;
 import com.driftify.exception.UnauthorizedOperationException;
 import com.driftify.model.User;
 import com.driftify.model.dto.PaymentIntentResponseDTO;
+import com.driftify.model.dto.PaymentStatusResponseDTO;
 import com.driftify.model.enumeration.PaymentCurrency;
+import com.driftify.model.enumeration.PaymentState;
 import com.driftify.service.PaymentInitiationService;
+import com.driftify.service.PaymentQueryService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -30,6 +33,7 @@ import java.util.List;
 
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -54,6 +58,9 @@ class PaymentControllerTest {
 
     @MockitoBean
     private PaymentInitiationService paymentInitiationService;
+
+    @MockitoBean
+    private PaymentQueryService paymentQueryService;
 
     @BeforeEach
     void setUpAuthentication() {
@@ -97,6 +104,51 @@ class PaymentControllerTest {
                 .andExpect(jsonPath("$.clientSecret").value(CLIENT_SECRET));
 
         verify(paymentInitiationService).initiatePayment(RENTAL_ID, RENTER_ID);
+    }
+
+    @Test
+    void shouldReturnRentalPaymentStatus() throws Exception {
+        PaymentStatusResponseDTO response = createStatusResponse();
+
+        when(paymentQueryService.getPaymentStatus(RENTAL_ID, RENTER_ID))
+                .thenReturn(response);
+
+        mockMvc.perform(get("/payments/rentals/{rentalId}", RENTAL_ID))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.paymentId").value(PAYMENT_ID))
+                .andExpect(jsonPath("$.rentalId").value(RENTAL_ID))
+                .andExpect(jsonPath("$.status").value("SUCCEEDED"))
+                .andExpect(jsonPath("$.amount").value(120.00))
+                .andExpect(jsonPath("$.currency").value("EUR"))
+                .andExpect(jsonPath("$.paymentDueAt").value("2026-11-04T12:00:00"));
+
+        verify(paymentQueryService).getPaymentStatus(RENTAL_ID, RENTER_ID);
+    }
+
+    @Test
+    void shouldRejectPaymentStatusRequestByUnrelatedUser() throws Exception {
+        when(paymentQueryService.getPaymentStatus(RENTAL_ID, RENTER_ID))
+                .thenThrow(new UnauthorizedOperationException("You are not authorized to view this payment"));
+
+        mockMvc.perform(get("/payments/rentals/{rentalId}", RENTAL_ID))
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.businessErrorCode").value(311))
+                .andExpect(jsonPath("$.error").value("You are not authorized to view this payment"));
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenRentalPaymentDoesNotExist() throws Exception {
+        when(paymentQueryService.getPaymentStatus(RENTAL_ID, RENTER_ID))
+                .thenThrow(new ResourceNotFoundException("Payment not found for rental"));
+
+        mockMvc.perform(get("/payments/rentals/{rentalId}", RENTAL_ID))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.businessErrorCode").value(327))
+                .andExpect(jsonPath("$.error").value("Payment not found for rental"));
     }
 
     @Test
@@ -159,6 +211,17 @@ class PaymentControllerTest {
                 .currency(PaymentCurrency.EUR)
                 .paymentDueAt(PAYMENT_DUE_AT)
                 .clientSecret(CLIENT_SECRET)
+                .build();
+    }
+
+    private PaymentStatusResponseDTO createStatusResponse() {
+        return PaymentStatusResponseDTO.builder()
+                .paymentId(PAYMENT_ID)
+                .rentalId(RENTAL_ID)
+                .status(PaymentState.SUCCEEDED)
+                .amount(new BigDecimal("120.00"))
+                .currency(PaymentCurrency.EUR)
+                .paymentDueAt(PAYMENT_DUE_AT)
                 .build();
     }
 }

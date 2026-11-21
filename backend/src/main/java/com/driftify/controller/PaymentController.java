@@ -3,7 +3,9 @@ package com.driftify.controller;
 import com.driftify.exception.handler.ExceptionResponse;
 import com.driftify.model.User;
 import com.driftify.model.dto.PaymentIntentResponseDTO;
+import com.driftify.model.dto.PaymentStatusResponseDTO;
 import com.driftify.service.PaymentInitiationService;
+import com.driftify.service.PaymentQueryService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -31,6 +33,65 @@ import static com.driftify.config.OpenApiConfig.BEARER_AUTH_SCHEME;
 public class PaymentController {
 
     private final PaymentInitiationService paymentInitiationService;
+    private final PaymentQueryService paymentQueryService;
+
+    @Operation(
+            summary = "Get rental payment status",
+            description = "Returns Driftify's current payment state for the rental. Only the renter or car owner may view it."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Payment status returned successfully",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = PaymentStatusResponseDTO.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "Authentication is required",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ExceptionResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "Only the rental's renter or car owner may view the payment",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ExceptionResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "Payment was not found for the rental",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ExceptionResponse.class)
+                    )
+            )
+    })
+    @GetMapping("/rentals/{rentalId}")
+    public ResponseEntity<PaymentStatusResponseDTO> getPaymentStatus(
+            @Parameter(
+                    description = "Identifier of the rental",
+                    example = "100"
+            )
+            @PathVariable
+            Long rentalId,
+
+            @AuthenticationPrincipal
+            User user
+    ) {
+        PaymentStatusResponseDTO response = paymentQueryService.getPaymentStatus(rentalId, user.getId());
+
+        return ResponseEntity
+                .ok()
+                .cacheControl(CacheControl.noStore())
+                .body(response);
+    }
 
     @Operation(
             summary = "Initiate rental payment",

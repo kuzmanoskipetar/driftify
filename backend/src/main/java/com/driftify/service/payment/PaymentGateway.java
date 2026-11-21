@@ -9,4 +9,8 @@ public interface PaymentGateway {
     ProviderPaymentSnapshot retrievePaymentSnapshot(String providerPaymentId);
 
     ProviderPaymentSnapshot cancelPaymentIntent(String providerPaymentId);
+
+    ProviderRefundSnapshot createRefund(PaymentRefundRequest request);
+
+    ProviderRefundSnapshot retrieveRefundSnapshot(String providerRefundId);
 }

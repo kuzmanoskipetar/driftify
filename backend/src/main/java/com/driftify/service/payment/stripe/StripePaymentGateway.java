@@ -6,11 +6,14 @@ import com.driftify.service.payment.*;
 import com.stripe.StripeClient;
 import com.stripe.exception.StripeException;
 import com.stripe.model.PaymentIntent;
+import com.stripe.model.Refund;
 import com.stripe.net.RequestOptions;
 import com.stripe.param.PaymentIntentCreateParams;
+import com.stripe.param.RefundCreateParams;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.Locale;
 
 @Service
@@ -18,7 +21,8 @@ import java.util.Locale;
 public class StripePaymentGateway implements PaymentGateway {
 
     private static final int MINOR_UNIT_SCALE = 2;
-    private static final String IDEMPOTENCY_KEY_PREFIX = "driftify-payment-intent-";
+    private static final String PAYMENT_INTENT_IDEMPOTENCY_KEY_PREFIX = "driftify-payment-intent-";
+    private static final String REFUND_IDEMPOTENCY_KEY_PREFIX = "driftify-payment-refund-";
 
     private final StripeClient stripeClient;
 
@@ -27,7 +31,7 @@ public class StripePaymentGateway implements PaymentGateway {
         PaymentIntentCreateParams parameters = buildPaymentIntentParameters(request);
 
         RequestOptions requestOptions = RequestOptions.builder()
-                .setIdempotencyKey(IDEMPOTENCY_KEY_PREFIX + request.paymentId())
+                .setIdempotencyKey(PAYMENT_INTENT_IDEMPOTENCY_KEY_PREFIX + request.paymentId())
                 .build();
 
         PaymentIntent paymentIntent;
@@ -92,6 +96,63 @@ public class StripePaymentGateway implements PaymentGateway {
         return mapProviderPaymentSnapshot(paymentIntent, providerPaymentId);
     }
 
+    @Override
+    public ProviderRefundSnapshot createRefund(PaymentRefundRequest request) {
+        long amountInMinorUnits = toMinorUnits(
+                request.amount(),
+                "Refund amount cannot be represented in the currency's minor unit"
+        );
+
+        RefundCreateParams parameters = RefundCreateParams.builder()
+                .setPaymentIntent(request.providerPaymentId())
+                .setAmount(amountInMinorUnits)
+                .putMetadata("driftify_payment_id", request.paymentId().toString())
+                .build();
+
+        RequestOptions requestOptions = RequestOptions.builder()
+                .setIdempotencyKey(REFUND_IDEMPOTENCY_KEY_PREFIX + request.paymentId())
+                .build();
+
+        Refund refund;
+
+        try {
+            refund = stripeClient
+                    .v1()
+                    .refunds()
+                    .create(parameters, requestOptions);
+        } catch (StripeException exception) {
+            throw new PaymentProviderException("Failed to create refund with the payment provider", exception);
+        }
+
+        ProviderRefundSnapshot snapshot = mapProviderRefundSnapshot(refund);
+
+        validateCreatedRefund(snapshot, request, amountInMinorUnits);
+
+        return snapshot;
+    }
+
+    @Override
+    public ProviderRefundSnapshot retrieveRefundSnapshot(String providerRefundId) {
+        Refund refund;
+
+        try {
+            refund = stripeClient
+                    .v1()
+                    .refunds()
+                    .retrieve(providerRefundId);
+        } catch (StripeException exception) {
+            throw new PaymentProviderException("Failed to retrieve refund from the payment provider", exception);
+        }
+
+        ProviderRefundSnapshot snapshot = mapProviderRefundSnapshot(refund);
+
+        if (!snapshot.providerRefundId().equals(providerRefundId)) {
+            throw new PaymentProviderException("Payment provider returned an unexpected refund");
+        }
+
+        return snapshot;
+    }
+
     private PaymentIntentCreateParams buildPaymentIntentParameters(PaymentIntentRequest request) {
         PaymentIntentCreateParams.AutomaticPaymentMethods paymentMethods =
                 PaymentIntentCreateParams.AutomaticPaymentMethods
@@ -100,7 +161,10 @@ public class StripePaymentGateway implements PaymentGateway {
                         .build();
 
         return PaymentIntentCreateParams.builder()
-                .setAmount(toMinorUnits(request))
+                .setAmount(toMinorUnits(
+                        request.amount(),
+                        "Payment amount cannot be represented in the currency's minor unit"
+                ))
                 .setCurrency(
                         request.currency()
                                 .name()
@@ -113,13 +177,13 @@ public class StripePaymentGateway implements PaymentGateway {
                 .build();
     }
 
-    private long toMinorUnits(PaymentIntentRequest request) {
+    private long toMinorUnits(BigDecimal amount, String invalidAmountMessage) {
         try {
-            return request.amount()
+            return amount
                     .movePointRight(MINOR_UNIT_SCALE)
                     .longValueExact();
         } catch (ArithmeticException exception) {
-            throw new PaymentProviderException("Payment amount cannot be represented in the currency's minor unit", exception);
+            throw new PaymentProviderException(invalidAmountMessage, exception);
         }
     }
 
@@ -161,6 +225,44 @@ public class StripePaymentGateway implements PaymentGateway {
             case "canceled" -> ProviderPaymentStatus.CANCELLED;
             default -> throw new PaymentProviderException("Payment provider returned an unsupported payment status");
         };
+    }
+
+    private ProviderRefundSnapshot mapProviderRefundSnapshot(Refund refund) {
+        return new ProviderRefundSnapshot(
+                PaymentProvider.STRIPE,
+                getRequiredValue(refund.getId(), "refund ID"),
+                getRequiredValue(refund.getPaymentIntent(), "refund payment intent ID"),
+                mapProviderRefundStatus(refund.getStatus()),
+                getRequiredNonNegativeAmount(refund.getAmount(), "refund amount"),
+                getRequiredValue(refund.getCurrency(), "refund currency").toLowerCase(Locale.ROOT)
+        );
+    }
+
+    private ProviderRefundStatus mapProviderRefundStatus(String status) {
+        String requiredStatus = getRequiredValue(status, "refund status");
+
+        return switch (requiredStatus) {
+            case "pending" -> ProviderRefundStatus.PENDING;
+            case "requires_action" -> ProviderRefundStatus.REQUIRES_ACTION;
+            case "succeeded" -> ProviderRefundStatus.SUCCEEDED;
+            case "failed" -> ProviderRefundStatus.FAILED;
+            case "canceled" -> ProviderRefundStatus.CANCELLED;
+            default -> throw new PaymentProviderException("Payment provider returned an unsupported refund status");
+        };
+    }
+
+    private void validateCreatedRefund(ProviderRefundSnapshot snapshot, PaymentRefundRequest request, long expectedAmountInMinorUnits) {
+        if (!snapshot.providerPaymentId().equals(request.providerPaymentId())) {
+            throw new PaymentProviderException("Payment provider returned a refund for an unexpected payment");
+        }
+
+        if (snapshot.amountInMinorUnits() != expectedAmountInMinorUnits) {
+            throw new PaymentProviderException("Payment provider returned an unexpected refund amount");
+        }
+
+        if (!snapshot.currency().equalsIgnoreCase(request.currency().name())) {
+            throw new PaymentProviderException("Payment provider returned an unexpected refund currency");
+        }
     }
 
     private long getRequiredNonNegativeAmount(Long amount, String fieldName) {

@@ -60,6 +60,16 @@ public class PaymentServiceImpl implements PaymentService {
                 .ifPresent(payment -> cancelUnpaidPayment(payment, cancelledAt));
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public void verifyRentalIsPaid(Long rentalId) {
+        boolean paymentSucceeded = paymentRepository.existsByRentalIdAndStatus(rentalId, PaymentState.SUCCEEDED);
+
+        if (!paymentSucceeded) {
+            throw new InvalidOperationException("The rental cannot be picked up until payment is completed");
+        }
+    }
+
     private void validateRentalForPaymentCreation(Rental rental) {
         if (rental.getStatus() != RentalStatus.APPROVED) {
             throw new InvalidOperationException("Payment can only be created for an approved rental");

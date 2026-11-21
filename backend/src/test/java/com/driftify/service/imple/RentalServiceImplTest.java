@@ -321,6 +321,44 @@ class RentalServiceImplTest {
         assertEquals(RentalStatus.PICKED_UP, rental.getStatus());
         assertEquals(FIXED_DATE_TIME, rental.getStatusUpdatedAt());
         assertEquals(FIXED_DATE_TIME, rental.getPickedUpAt());
+
+        verify(paymentService).verifyRentalIsPaid(RENTAL_ID);
+    }
+
+    @Test
+    void shouldRejectPickupWhenPaymentIsNotCompleted() {
+        Rental rental = createRental(
+                RentalStatus.APPROVED,
+                FIXED_DATE,
+                FIXED_DATE.plusDays(3)
+        );
+
+        when(rentalRepository.findByIdForStatusUpdate(RENTAL_ID))
+                .thenReturn(Optional.of(rental));
+
+        doThrow(new InvalidOperationException(
+                "The rental cannot be picked up until payment is completed"
+        )).when(paymentService).verifyRentalIsPaid(RENTAL_ID);
+
+        InvalidOperationException exception = assertThrows(
+                InvalidOperationException.class,
+                () -> rentalService.updateRentalStatus(
+                        RENTAL_ID,
+                        OWNER_ID,
+                        statusUpdateTo(RentalStatus.PICKED_UP)
+                )
+        );
+
+        assertAll(
+                () -> assertEquals("The rental cannot be picked up until payment is completed", exception.getMessage()),
+                () -> assertEquals(RentalStatus.APPROVED, rental.getStatus()),
+                () -> assertNull(rental.getStatusUpdatedAt()),
+                () -> assertNull(rental.getPickedUpAt())
+        );
+
+        verify(paymentService).verifyRentalIsPaid(RENTAL_ID);
+        verify(rentalRepository, never()).save(any(Rental.class));
+        verifyNoInteractions(availabilityService, modelMapper);
     }
 
     @Test

@@ -2,6 +2,7 @@ package com.driftify.repository;
 
 import com.driftify.model.Payment;
 import com.driftify.model.enumeration.PaymentProvider;
+import com.driftify.model.enumeration.PaymentState;
 import com.driftify.service.payment.PaymentExpirationCandidate;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Pageable;
@@ -21,6 +22,8 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     Optional<Payment> findByRentalId(Long rentalId);
 
     boolean existsByRentalId(Long rentalId);
+
+    boolean existsByRentalIdAndStatus(Long rentalId, PaymentState status);
 
     @Query("""
             SELECT new com.driftify.service.payment.PaymentExpirationCandidate(

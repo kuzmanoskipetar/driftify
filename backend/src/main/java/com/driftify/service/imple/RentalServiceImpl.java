@@ -120,6 +120,7 @@ public class RentalServiceImpl implements RentalService {
         validateUserAuthorization(rental, userId, currentStatus, newStatus);
         validateStatusTransition(currentStatus, newStatus);
         validateTransitionTiming(rental, newStatus);
+        validatePaymentRequirement(rental, newStatus);
 
         Rental updatedRental = applyStatusUpdate(rental, newStatus);
 
@@ -207,6 +208,12 @@ public class RentalServiceImpl implements RentalService {
 
         if (newStatus == RentalStatus.PICKED_UP) {
             validatePickupDate(rental, today);
+        }
+    }
+
+    private void validatePaymentRequirement(Rental rental, RentalStatus newStatus) {
+        if (newStatus == RentalStatus.PICKED_UP) {
+            paymentService.verifyRentalIsPaid(rental.getId());
         }
     }
 

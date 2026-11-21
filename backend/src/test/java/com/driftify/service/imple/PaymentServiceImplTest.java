@@ -153,6 +153,39 @@ class PaymentServiceImplTest {
     }
 
     @Test
+    void shouldVerifyRentalIsPaidWhenPaymentSucceeded() {
+        when(paymentRepository.existsByRentalIdAndStatus(
+                RENTAL_ID,
+                PaymentState.SUCCEEDED
+        )).thenReturn(true);
+
+        paymentService.verifyRentalIsPaid(RENTAL_ID);
+
+        verify(paymentRepository).existsByRentalIdAndStatus(
+                RENTAL_ID,
+                PaymentState.SUCCEEDED
+        );
+    }
+
+    @Test
+    void shouldRejectRentalAsUnpaidWithoutSuccessfulPayment() {
+        when(paymentRepository.existsByRentalIdAndStatus(
+                RENTAL_ID,
+                PaymentState.SUCCEEDED
+        )).thenReturn(false);
+
+        InvalidOperationException exception = assertThrows(
+                InvalidOperationException.class,
+                () -> paymentService.verifyRentalIsPaid(RENTAL_ID)
+        );
+
+        assertEquals(
+                "The rental cannot be picked up until payment is completed",
+                exception.getMessage()
+        );
+    }
+
+    @Test
     void shouldCancelPaymentAwaitingPayment() {
         Payment payment = createPayment(PaymentState.REQUIRES_PAYMENT);
 

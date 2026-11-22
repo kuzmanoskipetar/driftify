@@ -21,6 +21,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.Map;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -171,6 +172,56 @@ class PaymentRefundRepositoryTest {
         );
 
         assertNotEquals(firstRefund.getId(), secondRefund.getId());
+    }
+
+    @Test
+    void shouldCalculateRefundAmountForSelectedStatuses() {
+        Payment payment = savePayment();
+        LocalDateTime statusUpdatedAt = LocalDateTime.now().truncatedTo(ChronoUnit.MICROS);
+
+        paymentRefundRepository.saveAndFlush(
+                buildRefund(
+                        payment,
+                        null,
+                        RefundState.REQUESTED,
+                        statusUpdatedAt,
+                        null
+                )
+        );
+
+        paymentRefundRepository.saveAndFlush(
+                buildRefund(
+                        payment,
+                        "re_pending_refund",
+                        RefundState.PENDING,
+                        statusUpdatedAt,
+                        null
+                )
+        );
+
+        paymentRefundRepository.saveAndFlush(
+                buildRefund(
+                        payment,
+                        "re_failed_refund",
+                        RefundState.FAILED,
+                        statusUpdatedAt,
+                        statusUpdatedAt
+                )
+        );
+
+        BigDecimal refundAmount = paymentRefundRepository.calculateRefundAmountByStatuses(
+                payment.getId(),
+                Set.of(
+                        RefundState.REQUESTED,
+                        RefundState.PENDING,
+                        RefundState.REQUIRES_ACTION
+                )
+        );
+
+        assertEquals(
+                0,
+                new BigDecimal("1000.00").compareTo(refundAmount)
+        );
     }
 
     @Test

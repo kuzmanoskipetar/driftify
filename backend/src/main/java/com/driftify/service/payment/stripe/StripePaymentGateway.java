@@ -106,11 +106,12 @@ public class StripePaymentGateway implements PaymentGateway {
         RefundCreateParams parameters = RefundCreateParams.builder()
                 .setPaymentIntent(request.providerPaymentId())
                 .setAmount(amountInMinorUnits)
+                .putMetadata("driftify_refund_id", request.refundId().toString())
                 .putMetadata("driftify_payment_id", request.paymentId().toString())
                 .build();
 
         RequestOptions requestOptions = RequestOptions.builder()
-                .setIdempotencyKey(REFUND_IDEMPOTENCY_KEY_PREFIX + request.paymentId())
+                .setIdempotencyKey(REFUND_IDEMPOTENCY_KEY_PREFIX + request.refundId())
                 .build();
 
         Refund refund;

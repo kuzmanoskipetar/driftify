@@ -34,6 +34,7 @@ import static org.mockito.Mockito.*;
 class StripePaymentRefundGatewayTest {
 
     private static final Long PAYMENT_ID = 42L;
+    private static final Long REFUND_ID = 75L;
     private static final String PROVIDER_PAYMENT_ID = "pi_driftify_test";
     private static final String PROVIDER_REFUND_ID = "re_driftify_test";
 
@@ -85,8 +86,9 @@ class StripePaymentRefundGatewayTest {
         assertAll(
                 () -> assertEquals(PROVIDER_PAYMENT_ID, parameters.getPaymentIntent()),
                 () -> assertEquals(12000L, parameters.getAmount()),
+                () -> assertEquals(REFUND_ID.toString(), metadata.get("driftify_refund_id")),
                 () -> assertEquals(PAYMENT_ID.toString(), metadata.get("driftify_payment_id")),
-                () -> assertEquals("driftify-payment-refund-42", requestOptions.getIdempotencyKey()),
+                () -> assertEquals("driftify-payment-refund-75", requestOptions.getIdempotencyKey()),
                 () -> assertEquals(PaymentProvider.STRIPE, snapshot.provider()),
                 () -> assertEquals(PROVIDER_REFUND_ID, snapshot.providerRefundId()),
                 () -> assertEquals(PROVIDER_PAYMENT_ID, snapshot.providerPaymentId()),
@@ -297,6 +299,7 @@ class StripePaymentRefundGatewayTest {
 
     private PaymentRefundRequest createRequest(BigDecimal amount) {
         return new PaymentRefundRequest(
+                REFUND_ID,
                 PAYMENT_ID,
                 PROVIDER_PAYMENT_ID,
                 amount,

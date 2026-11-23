@@ -69,6 +69,27 @@ class PaymentRefundServiceImplTest {
     }
 
     @Test
+    void shouldRetryAndPersistExistingRequestedRefund() {
+        PaymentRefundRequest request = createRefundRequest();
+        ProviderRefundSnapshot snapshot = createProviderSnapshot();
+
+        when(paymentRefundMetadataPersistenceService.prepareRefundRetry(REFUND_ID))
+                .thenReturn(request);
+        when(paymentGateway.createRefund(request))
+                .thenReturn(snapshot);
+
+        paymentRefundService.retryRefund(REFUND_ID);
+
+        InOrder callOrder = inOrder(paymentRefundMetadataPersistenceService, paymentGateway);
+
+        callOrder.verify(paymentRefundMetadataPersistenceService).prepareRefundRetry(REFUND_ID);
+        callOrder.verify(paymentGateway).createRefund(request);
+        callOrder.verify(paymentRefundMetadataPersistenceService).saveProviderResult(request, snapshot);
+
+        verify(paymentRefundMetadataPersistenceService, never()).prepareRefund(anyLong());
+    }
+
+    @Test
     void shouldStopWhenRefundPreparationFails() {
         InvalidOperationException preparationException = new InvalidOperationException("Only a successful payment can be refunded");
 

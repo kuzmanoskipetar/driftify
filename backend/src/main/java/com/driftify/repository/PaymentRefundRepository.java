@@ -19,6 +19,13 @@ public interface PaymentRefundRepository extends JpaRepository<PaymentRefund, Lo
 
     Optional<PaymentRefund> findByProviderAndProviderRefundId(PaymentProvider provider, String providerRefundId);
 
+    @Query("""
+            SELECT refund.payment.id
+            FROM PaymentRefund refund
+            WHERE refund.id = :refundId
+            """)
+    Optional<Long> findPaymentIdByRefundId(@Param("refundId") Long refundId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
             SELECT refund

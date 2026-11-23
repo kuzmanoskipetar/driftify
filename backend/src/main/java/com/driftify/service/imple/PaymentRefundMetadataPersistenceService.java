@@ -77,6 +77,31 @@ public class PaymentRefundMetadataPersistenceService {
     }
 
     @Transactional
+    public PaymentRefundRequest prepareRefundRetry(Long refundId) {
+        Long paymentId = paymentRefundRepository
+                .findPaymentIdByRefundId(refundId)
+                .orElseThrow(() -> new ResourceNotFoundException("Payment refund not found"));
+
+        Payment payment = paymentRepository
+                .findByIdForUpdate(paymentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Payment not found"));
+
+        PaymentRefund refund = paymentRefundRepository
+                .findByIdForUpdate(refundId)
+                .orElseThrow(() -> new ResourceNotFoundException("Payment refund not found"));
+
+        validateRefundCanBeRetried(payment, refund);
+
+        return new PaymentRefundRequest(
+                refund.getId(),
+                payment.getId(),
+                payment.getProviderPaymentId(),
+                refund.getAmount(),
+                refund.getCurrency()
+        );
+    }
+
+    @Transactional
     public void saveProviderResult(PaymentRefundRequest request, ProviderRefundSnapshot snapshot) {
         Payment payment = paymentRepository
                 .findByIdForUpdate(request.paymentId())
@@ -151,6 +176,29 @@ public class PaymentRefundMetadataPersistenceService {
                 refund.getAmount().compareTo(request.amount()) != 0 ||
                 refund.getCurrency() != request.currency()) {
             throw new InvalidOperationException("Payment refund request no longer matches persisted data");
+        }
+    }
+
+    private void validateRefundCanBeRetried(Payment payment, PaymentRefund refund) {
+        if (!refund.getPayment().getId().equals(payment.getId())) {
+            throw new InvalidOperationException("Payment refund does not belong to the expected payment");
+        }
+
+        if (payment.getStatus() != PaymentState.REFUND_PENDING) {
+            throw new InvalidOperationException("Payment is not awaiting a refund result");
+        }
+
+        if (refund.getStatus() != RefundState.REQUESTED) {
+            throw new InvalidOperationException("Only a requested payment refund can be retried");
+        }
+
+        if (refund.getProviderRefundId() != null) {
+            throw new InvalidOperationException("Payment refund is already linked to a provider refund");
+        }
+
+        if (payment.getProvider() != refund.getProvider() || payment.getProviderPaymentId() == null ||
+                payment.getProviderPaymentId().isBlank()) {
+            throw new InvalidOperationException("Payment refund has an invalid provider reference");
         }
     }
 

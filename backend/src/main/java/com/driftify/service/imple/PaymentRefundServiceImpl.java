@@ -18,6 +18,17 @@ public class PaymentRefundServiceImpl implements PaymentRefundService {
     public void refundPayment(Long paymentId) {
         PaymentRefundRequest request = paymentRefundMetadataPersistenceService.prepareRefund(paymentId);
 
+        executeRefund(request);
+    }
+
+    @Override
+    public void retryRefund(Long refundId) {
+        PaymentRefundRequest request = paymentRefundMetadataPersistenceService.prepareRefundRetry(refundId);
+
+        executeRefund(request);
+    }
+
+    private void executeRefund(PaymentRefundRequest request) {
         ProviderRefundSnapshot snapshot = paymentGateway.createRefund(request);
 
         paymentRefundMetadataPersistenceService.saveProviderResult(request, snapshot);

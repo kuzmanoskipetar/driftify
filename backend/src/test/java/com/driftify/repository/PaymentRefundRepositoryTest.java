@@ -118,6 +118,28 @@ class PaymentRefundRepositoryTest {
     }
 
     @Test
+    void shouldFindPaymentIdByRefundId() {
+        Payment payment = savePayment();
+        LocalDateTime statusUpdatedAt = LocalDateTime.now().truncatedTo(ChronoUnit.MICROS);
+
+        PaymentRefund savedRefund = paymentRefundRepository.saveAndFlush(
+                buildRefund(
+                        payment,
+                        null,
+                        RefundState.REQUESTED,
+                        statusUpdatedAt,
+                        null
+                )
+        );
+
+        Long paymentId = paymentRefundRepository
+                .findPaymentIdByRefundId(savedRefund.getId())
+                .orElseThrow();
+
+        assertEquals(payment.getId(), paymentId);
+    }
+
+    @Test
     void shouldRejectDuplicateProviderRefundReference() {
         Payment payment = savePayment();
         LocalDateTime statusUpdatedAt = LocalDateTime.now().truncatedTo(ChronoUnit.MICROS);

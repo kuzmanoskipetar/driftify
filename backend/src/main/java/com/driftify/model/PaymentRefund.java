@@ -101,6 +101,9 @@ public class PaymentRefund {
     @Column(name = "completed_at")
     private LocalDateTime completedAt;
 
+    @Column(name = "provider_status_checked_at")
+    private LocalDateTime providerStatusCheckedAt;
+
     @Version
     @Column(nullable = false)
     private Long version;

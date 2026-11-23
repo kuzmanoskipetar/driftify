@@ -9,6 +9,7 @@ import com.driftify.model.enumeration.RefundState;
 import com.driftify.repository.PaymentRefundRepository;
 import com.driftify.repository.PaymentRepository;
 import com.driftify.service.payment.PaymentRefundRequest;
+import com.driftify.service.payment.PaymentRefundReconciliationCandidate;
 import com.driftify.service.payment.ProviderRefundSnapshot;
 import com.driftify.service.payment.ProviderRefundStatus;
 import lombok.RequiredArgsConstructor;
@@ -110,6 +111,29 @@ public class PaymentRefundMetadataPersistenceService {
         validatePreparedRefund(payment, refund, request);
         validateProviderSnapshot(payment, refund, snapshot);
 
+        applyProviderResult(payment, refund, snapshot);
+    }
+
+    @Transactional
+    public void reconcileProviderResult(PaymentRefundReconciliationCandidate candidate, ProviderRefundSnapshot snapshot) {
+        Payment payment = paymentRepository
+                .findByIdForUpdate(candidate.paymentId())
+                .orElseThrow(() -> new ResourceNotFoundException("Payment not found"));
+
+        PaymentRefund refund = paymentRefundRepository
+                .findByIdForUpdate(candidate.refundId())
+                .orElseThrow(() -> new ResourceNotFoundException("Payment refund not found"));
+
+        validateReconciliationCandidate(payment, refund, candidate);
+        validateProviderSnapshot(payment, refund, snapshot);
+
+        refund.setProviderStatusCheckedAt(LocalDateTime.now(clock));
+
+        applyProviderResult(payment, refund, snapshot);
+    }
+
+    private void applyProviderResult(Payment payment, PaymentRefund refund, ProviderRefundSnapshot snapshot) {
+
         RefundState newRefundState = mapRefundState(snapshot.status());
 
         if (refund.getStatus() == newRefundState) {
@@ -135,6 +159,20 @@ public class PaymentRefundMetadataPersistenceService {
         }
 
         updatePaymentForRefundResult(payment, refund, newRefundState, statusUpdatedAt);
+    }
+
+    private void validateReconciliationCandidate(Payment payment, PaymentRefund refund, PaymentRefundReconciliationCandidate candidate) {
+        if (!refund.getPayment().getId().equals(payment.getId()) ||
+                !Objects.equals(refund.getProviderRefundId(), candidate.providerRefundId())) {
+            throw new InvalidOperationException("Payment refund reconciliation candidate no longer matches persisted data");
+        }
+
+        boolean reconcilableStatus = refund.getStatus() == RefundState.PENDING ||
+                refund.getStatus() == RefundState.REQUIRES_ACTION;
+
+        if (!reconcilableStatus || payment.getStatus() != PaymentState.REFUND_PENDING) {
+            throw new InvalidOperationException("Payment refund no longer requires reconciliation");
+        }
     }
 
     private void validatePaymentCanBeRefunded(Payment payment) {

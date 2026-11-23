@@ -3,6 +3,7 @@ package com.driftify.service.imple;
 import com.driftify.service.PaymentRefundService;
 import com.driftify.service.payment.PaymentGateway;
 import com.driftify.service.payment.PaymentRefundRequest;
+import com.driftify.service.payment.PaymentRefundReconciliationCandidate;
 import com.driftify.service.payment.ProviderRefundSnapshot;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -26,6 +27,13 @@ public class PaymentRefundServiceImpl implements PaymentRefundService {
         PaymentRefundRequest request = paymentRefundMetadataPersistenceService.prepareRefundRetry(paymentId, refundId);
 
         executeRefund(request);
+    }
+
+    @Override
+    public void reconcileRefund(PaymentRefundReconciliationCandidate candidate) {
+        ProviderRefundSnapshot snapshot = paymentGateway.retrieveRefundSnapshot(candidate.providerRefundId());
+
+        paymentRefundMetadataPersistenceService.reconcileProviderResult(candidate, snapshot);
     }
 
     private void executeRefund(PaymentRefundRequest request) {

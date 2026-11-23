@@ -6,6 +6,7 @@ import com.driftify.model.enumeration.PaymentCurrency;
 import com.driftify.model.enumeration.PaymentProvider;
 import com.driftify.service.payment.PaymentGateway;
 import com.driftify.service.payment.PaymentRefundRequest;
+import com.driftify.service.payment.PaymentRefundReconciliationCandidate;
 import com.driftify.service.payment.ProviderRefundSnapshot;
 import com.driftify.service.payment.ProviderRefundStatus;
 import org.junit.jupiter.api.BeforeEach;
@@ -87,6 +88,49 @@ class PaymentRefundServiceImplTest {
         callOrder.verify(paymentRefundMetadataPersistenceService).saveProviderResult(request, snapshot);
 
         verify(paymentRefundMetadataPersistenceService, never()).prepareRefund(anyLong());
+    }
+
+    @Test
+    void shouldRetrieveAndPersistLatestProviderRefundState() {
+        PaymentRefundReconciliationCandidate candidate = new PaymentRefundReconciliationCandidate(
+                REFUND_ID,
+                PAYMENT_ID,
+                PROVIDER_REFUND_ID
+        );
+        ProviderRefundSnapshot snapshot = createProviderSnapshot();
+
+        when(paymentGateway.retrieveRefundSnapshot(PROVIDER_REFUND_ID))
+                .thenReturn(snapshot);
+
+        paymentRefundService.reconcileRefund(candidate);
+
+        InOrder callOrder = inOrder(paymentGateway, paymentRefundMetadataPersistenceService);
+
+        callOrder.verify(paymentGateway).retrieveRefundSnapshot(PROVIDER_REFUND_ID);
+        callOrder.verify(paymentRefundMetadataPersistenceService).reconcileProviderResult(candidate, snapshot);
+    }
+
+    @Test
+    void shouldNotPersistReconciliationWhenProviderCallFails() {
+        PaymentRefundReconciliationCandidate candidate = new PaymentRefundReconciliationCandidate(
+                REFUND_ID,
+                PAYMENT_ID,
+                PROVIDER_REFUND_ID
+        );
+        PaymentProviderException providerException = new PaymentProviderException("Failed to retrieve refund from the payment provider");
+
+        when(paymentGateway.retrieveRefundSnapshot(PROVIDER_REFUND_ID))
+                .thenThrow(providerException);
+
+        PaymentProviderException thrownException = assertThrows(
+                PaymentProviderException.class,
+                () -> paymentRefundService.reconcileRefund(candidate)
+        );
+
+        assertSame(providerException, thrownException);
+
+        verify(paymentRefundMetadataPersistenceService, never())
+                .reconcileProviderResult(any(), any());
     }
 
     @Test

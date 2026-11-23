@@ -4,6 +4,7 @@ import com.driftify.model.PaymentRefund;
 import com.driftify.model.enumeration.PaymentProvider;
 import com.driftify.model.enumeration.RefundState;
 import com.driftify.service.payment.PaymentRefundRecoveryCandidate;
+import com.driftify.service.payment.PaymentRefundReconciliationCandidate;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -45,6 +46,27 @@ public interface PaymentRefundRepository extends JpaRepository<PaymentRefund, Lo
             """)
     List<PaymentRefundRecoveryCandidate> findRecoveryCandidates(
             @Param("recoveryCutoff") LocalDateTime recoveryCutoff,
+            Pageable pageable
+    );
+
+    @Query("""
+            SELECT new com.driftify.service.payment.PaymentRefundReconciliationCandidate(
+                refund.id,
+                payment.id,
+                refund.providerRefundId
+            )
+            FROM PaymentRefund refund
+            JOIN refund.payment payment
+            WHERE refund.status IN (
+                com.driftify.model.enumeration.RefundState.PENDING,
+                com.driftify.model.enumeration.RefundState.REQUIRES_ACTION
+            )
+              AND refund.providerRefundId IS NOT NULL
+              AND COALESCE(refund.providerStatusCheckedAt, refund.statusUpdatedAt) <= :reconciliationCutoff
+            ORDER BY COALESCE(refund.providerStatusCheckedAt, refund.statusUpdatedAt) ASC, refund.id ASC
+            """)
+    List<PaymentRefundReconciliationCandidate> findReconciliationCandidates(
+            @Param("reconciliationCutoff") LocalDateTime reconciliationCutoff,
             Pageable pageable
     );
 

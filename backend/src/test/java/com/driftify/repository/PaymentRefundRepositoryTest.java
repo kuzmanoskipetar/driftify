@@ -4,6 +4,7 @@ import com.driftify.model.*;
 import com.driftify.model.embedded.Address;
 import com.driftify.model.enumeration.*;
 import com.driftify.service.payment.PaymentRefundRecoveryCandidate;
+import com.driftify.service.payment.PaymentRefundReconciliationCandidate;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
@@ -149,6 +150,42 @@ class PaymentRefundRepositoryTest {
         assertAll(
                 () -> assertEquals(savedRefund.getId(), candidate.refundId()),
                 () -> assertEquals(payment.getId(), candidate.paymentId())
+        );
+    }
+
+    @Test
+    void shouldFindPendingRefundReconciliationCandidate() {
+        Payment payment = savePayment();
+        LocalDateTime statusUpdatedAt = LocalDateTime.now()
+                .minusMinutes(10)
+                .truncatedTo(ChronoUnit.MICROS);
+
+        PaymentRefund savedRefund = paymentRefundRepository.saveAndFlush(
+                buildRefund(
+                        payment,
+                        PROVIDER_REFUND_ID,
+                        RefundState.PENDING,
+                        statusUpdatedAt,
+                        null
+                )
+        );
+
+        entityManager.clear();
+
+        PaymentRefundReconciliationCandidate candidate = paymentRefundRepository
+                .findReconciliationCandidates(
+                        LocalDateTime.now().minusMinutes(5),
+                        PageRequest.of(0, 10)
+                )
+                .stream()
+                .filter(reconciliationCandidate -> reconciliationCandidate.refundId().equals(savedRefund.getId()))
+                .findFirst()
+                .orElseThrow();
+
+        assertAll(
+                () -> assertEquals(savedRefund.getId(), candidate.refundId()),
+                () -> assertEquals(payment.getId(), candidate.paymentId()),
+                () -> assertEquals(PROVIDER_REFUND_ID, candidate.providerRefundId())
         );
     }
 

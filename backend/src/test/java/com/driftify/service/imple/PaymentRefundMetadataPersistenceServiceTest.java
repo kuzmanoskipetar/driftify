@@ -11,6 +11,7 @@ import com.driftify.model.enumeration.RefundState;
 import com.driftify.repository.PaymentRefundRepository;
 import com.driftify.repository.PaymentRepository;
 import com.driftify.service.payment.PaymentRefundRequest;
+import com.driftify.service.payment.PaymentRefundReconciliationCandidate;
 import com.driftify.service.payment.ProviderRefundSnapshot;
 import com.driftify.service.payment.ProviderRefundStatus;
 import org.junit.jupiter.api.BeforeEach;
@@ -448,6 +449,90 @@ class PaymentRefundMetadataPersistenceServiceTest {
         );
     }
 
+    @Test
+    void shouldRecordProviderCheckWithoutChangingUnchangedRefundStatus() {
+        LocalDateTime originalStatusUpdatedAt = CURRENT_TIME.minusMinutes(10);
+
+        Payment payment = createPaymentAwaitingRefund();
+        PaymentRefund refund = createRequestedRefund(payment, new BigDecimal("120.00"));
+        refund.setProviderRefundId(PROVIDER_REFUND_ID);
+        refund.setStatus(RefundState.PENDING);
+        refund.setStatusUpdatedAt(originalStatusUpdatedAt);
+
+        PaymentRefundReconciliationCandidate candidate = createReconciliationCandidate();
+
+        when(paymentRepository.findByIdForUpdate(PAYMENT_ID))
+                .thenReturn(Optional.of(payment));
+        when(paymentRefundRepository.findByIdForUpdate(REFUND_ID))
+                .thenReturn(Optional.of(refund));
+
+        paymentRefundMetadataPersistenceService.reconcileProviderResult(
+                candidate,
+                createProviderSnapshot(ProviderRefundStatus.PENDING, 12_000L)
+        );
+
+        assertAll(
+                () -> assertEquals(RefundState.PENDING, refund.getStatus()),
+                () -> assertEquals(originalStatusUpdatedAt, refund.getStatusUpdatedAt()),
+                () -> assertEquals(CURRENT_TIME, refund.getProviderStatusCheckedAt()),
+                () -> assertEquals(PaymentState.REFUND_PENDING, payment.getStatus())
+        );
+    }
+
+    @Test
+    void shouldApplySuccessfulRefundDuringReconciliation() {
+        Payment payment = createPaymentAwaitingRefund();
+        PaymentRefund refund = createRequestedRefund(payment, new BigDecimal("120.00"));
+        refund.setProviderRefundId(PROVIDER_REFUND_ID);
+        refund.setStatus(RefundState.PENDING);
+
+        when(paymentRepository.findByIdForUpdate(PAYMENT_ID))
+                .thenReturn(Optional.of(payment));
+        when(paymentRefundRepository.findByIdForUpdate(REFUND_ID))
+                .thenReturn(Optional.of(refund));
+
+        paymentRefundMetadataPersistenceService.reconcileProviderResult(
+                createReconciliationCandidate(),
+                createProviderSnapshot(ProviderRefundStatus.SUCCEEDED, 12_000L)
+        );
+
+        assertAll(
+                () -> assertEquals(RefundState.SUCCEEDED, refund.getStatus()),
+                () -> assertEquals(CURRENT_TIME, refund.getStatusUpdatedAt()),
+                () -> assertEquals(CURRENT_TIME, refund.getProviderStatusCheckedAt()),
+                () -> assertEquals(CURRENT_TIME, refund.getCompletedAt()),
+                () -> assertEquals(PaymentState.REFUNDED, payment.getStatus()),
+                () -> assertEquals(new BigDecimal("120.00"), payment.getRefundedAmount())
+        );
+    }
+
+    @Test
+    void shouldRejectReconciliationWhenRefundNoLongerRequiresIt() {
+        Payment payment = createPaymentAwaitingRefund();
+        PaymentRefund refund = createRequestedRefund(payment, new BigDecimal("120.00"));
+        refund.setProviderRefundId(PROVIDER_REFUND_ID);
+        refund.setStatus(RefundState.SUCCEEDED);
+        refund.setCompletedAt(CURRENT_TIME.minusMinutes(1));
+
+        when(paymentRepository.findByIdForUpdate(PAYMENT_ID))
+                .thenReturn(Optional.of(payment));
+        when(paymentRefundRepository.findByIdForUpdate(REFUND_ID))
+                .thenReturn(Optional.of(refund));
+
+        InvalidOperationException exception = assertThrows(
+                InvalidOperationException.class,
+                () -> paymentRefundMetadataPersistenceService.reconcileProviderResult(
+                        createReconciliationCandidate(),
+                        createProviderSnapshot(ProviderRefundStatus.SUCCEEDED, 12_000L)
+                )
+        );
+
+        assertEquals(
+                "Payment refund no longer requires reconciliation",
+                exception.getMessage()
+        );
+    }
+
     private Payment createPayment() {
         return Payment.builder()
                 .id(PAYMENT_ID)
@@ -487,6 +572,14 @@ class PaymentRefundMetadataPersistenceServiceTest {
                 PROVIDER_PAYMENT_ID,
                 amount,
                 PaymentCurrency.EUR
+        );
+    }
+
+    private PaymentRefundReconciliationCandidate createReconciliationCandidate() {
+        return new PaymentRefundReconciliationCandidate(
+                REFUND_ID,
+                PAYMENT_ID,
+                PROVIDER_REFUND_ID
         );
     }
 

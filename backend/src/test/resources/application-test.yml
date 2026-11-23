@@ -34,6 +34,10 @@ application:
     expiration:
       check-interval: 5m
       batch-size: 100
+    refund-recovery:
+      check-interval: 5m
+      retry-delay: 5m
+      batch-size: 100
   stripe:
     secret-key: sk_test_driftify
     webhook-secret: whsec_test_driftify

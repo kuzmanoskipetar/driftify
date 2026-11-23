@@ -3,12 +3,14 @@ package com.driftify.repository;
 import com.driftify.model.*;
 import com.driftify.model.embedded.Address;
 import com.driftify.model.enumeration.*;
+import com.driftify.service.payment.PaymentRefundRecoveryCandidate;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -118,7 +120,7 @@ class PaymentRefundRepositoryTest {
     }
 
     @Test
-    void shouldFindPaymentIdByRefundId() {
+    void shouldFindRequestedRefundRecoveryCandidate() {
         Payment payment = savePayment();
         LocalDateTime statusUpdatedAt = LocalDateTime.now().truncatedTo(ChronoUnit.MICROS);
 
@@ -132,11 +134,22 @@ class PaymentRefundRepositoryTest {
                 )
         );
 
-        Long paymentId = paymentRefundRepository
-                .findPaymentIdByRefundId(savedRefund.getId())
+        entityManager.clear();
+
+        PaymentRefundRecoveryCandidate candidate = paymentRefundRepository
+                .findRecoveryCandidates(
+                        LocalDateTime.now().plusMinutes(1),
+                        PageRequest.of(0, 10)
+                )
+                .stream()
+                .filter(recoveryCandidate -> recoveryCandidate.refundId().equals(savedRefund.getId()))
+                .findFirst()
                 .orElseThrow();
 
-        assertEquals(payment.getId(), paymentId);
+        assertAll(
+                () -> assertEquals(savedRefund.getId(), candidate.refundId()),
+                () -> assertEquals(payment.getId(), candidate.paymentId())
+        );
     }
 
     @Test

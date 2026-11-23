@@ -22,8 +22,8 @@ public class PaymentRefundServiceImpl implements PaymentRefundService {
     }
 
     @Override
-    public void retryRefund(Long refundId) {
-        PaymentRefundRequest request = paymentRefundMetadataPersistenceService.prepareRefundRetry(refundId);
+    public void retryRefund(Long paymentId, Long refundId) {
+        PaymentRefundRequest request = paymentRefundMetadataPersistenceService.prepareRefundRetry(paymentId, refundId);
 
         executeRefund(request);
     }

@@ -77,11 +77,7 @@ public class PaymentRefundMetadataPersistenceService {
     }
 
     @Transactional
-    public PaymentRefundRequest prepareRefundRetry(Long refundId) {
-        Long paymentId = paymentRefundRepository
-                .findPaymentIdByRefundId(refundId)
-                .orElseThrow(() -> new ResourceNotFoundException("Payment refund not found"));
-
+    public PaymentRefundRequest prepareRefundRetry(Long paymentId, Long refundId) {
         Payment payment = paymentRepository
                 .findByIdForUpdate(paymentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Payment not found"));

@@ -51,6 +51,10 @@ application:
     expiration:
       check-interval: ${PAYMENT_EXPIRATION_CHECK_INTERVAL:5m}
       batch-size: ${PAYMENT_EXPIRATION_BATCH_SIZE:100}
+    refund-recovery:
+      check-interval: ${PAYMENT_REFUND_RECOVERY_CHECK_INTERVAL:5m}
+      retry-delay: ${PAYMENT_REFUND_RECOVERY_RETRY_DELAY:5m}
+      batch-size: ${PAYMENT_REFUND_RECOVERY_BATCH_SIZE:100}
   stripe:
     secret-key: ${STRIPE_SECRET_KEY}
     webhook-secret: ${STRIPE_WEBHOOK_SECRET}

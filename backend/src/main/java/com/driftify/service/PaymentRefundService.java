@@ -4,5 +4,5 @@ public interface PaymentRefundService {
 
     void refundPayment(Long paymentId);
 
-    void retryRefund(Long refundId);
+    void retryRefund(Long paymentId, Long refundId);
 }

@@ -234,14 +234,12 @@ class PaymentRefundMetadataPersistenceServiceTest {
         Payment payment = createPaymentAwaitingRefund();
         PaymentRefund refund = createRequestedRefund(payment, new BigDecimal("120.00"));
 
-        when(paymentRefundRepository.findPaymentIdByRefundId(REFUND_ID))
-                .thenReturn(Optional.of(PAYMENT_ID));
         when(paymentRepository.findByIdForUpdate(PAYMENT_ID))
                 .thenReturn(Optional.of(payment));
         when(paymentRefundRepository.findByIdForUpdate(REFUND_ID))
                 .thenReturn(Optional.of(refund));
 
-        PaymentRefundRequest request = paymentRefundMetadataPersistenceService.prepareRefundRetry(REFUND_ID);
+        PaymentRefundRequest request = paymentRefundMetadataPersistenceService.prepareRefundRetry(PAYMENT_ID, REFUND_ID);
 
         assertAll(
                 () -> assertEquals(REFUND_ID, request.refundId()),
@@ -251,11 +249,10 @@ class PaymentRefundMetadataPersistenceServiceTest {
                 () -> assertEquals(PaymentCurrency.EUR, request.currency())
         );
 
-        InOrder queryAndLockOrder = inOrder(paymentRefundRepository, paymentRepository);
+        InOrder lockOrder = inOrder(paymentRepository, paymentRefundRepository);
 
-        queryAndLockOrder.verify(paymentRefundRepository).findPaymentIdByRefundId(REFUND_ID);
-        queryAndLockOrder.verify(paymentRepository).findByIdForUpdate(PAYMENT_ID);
-        queryAndLockOrder.verify(paymentRefundRepository).findByIdForUpdate(REFUND_ID);
+        lockOrder.verify(paymentRepository).findByIdForUpdate(PAYMENT_ID);
+        lockOrder.verify(paymentRefundRepository).findByIdForUpdate(REFUND_ID);
     }
 
     @Test
@@ -265,8 +262,6 @@ class PaymentRefundMetadataPersistenceServiceTest {
         refund.setProviderRefundId(PROVIDER_REFUND_ID);
         refund.setStatus(RefundState.PENDING);
 
-        when(paymentRefundRepository.findPaymentIdByRefundId(REFUND_ID))
-                .thenReturn(Optional.of(PAYMENT_ID));
         when(paymentRepository.findByIdForUpdate(PAYMENT_ID))
                 .thenReturn(Optional.of(payment));
         when(paymentRefundRepository.findByIdForUpdate(REFUND_ID))
@@ -274,7 +269,7 @@ class PaymentRefundMetadataPersistenceServiceTest {
 
         InvalidOperationException exception = assertThrows(
                 InvalidOperationException.class,
-                () -> paymentRefundMetadataPersistenceService.prepareRefundRetry(REFUND_ID)
+                () -> paymentRefundMetadataPersistenceService.prepareRefundRetry(PAYMENT_ID, REFUND_ID)
         );
 
         assertEquals(
@@ -285,12 +280,16 @@ class PaymentRefundMetadataPersistenceServiceTest {
 
     @Test
     void shouldRejectRetryWhenRefundDoesNotExist() {
-        when(paymentRefundRepository.findPaymentIdByRefundId(REFUND_ID))
+        Payment payment = createPaymentAwaitingRefund();
+
+        when(paymentRepository.findByIdForUpdate(PAYMENT_ID))
+                .thenReturn(Optional.of(payment));
+        when(paymentRefundRepository.findByIdForUpdate(REFUND_ID))
                 .thenReturn(Optional.empty());
 
         ResourceNotFoundException exception = assertThrows(
                 ResourceNotFoundException.class,
-                () -> paymentRefundMetadataPersistenceService.prepareRefundRetry(REFUND_ID)
+                () -> paymentRefundMetadataPersistenceService.prepareRefundRetry(PAYMENT_ID, REFUND_ID)
         );
 
         assertEquals(
@@ -298,8 +297,8 @@ class PaymentRefundMetadataPersistenceServiceTest {
                 exception.getMessage()
         );
 
-        verifyNoInteractions(paymentRepository);
-        verify(paymentRefundRepository, never()).findByIdForUpdate(anyLong());
+        verify(paymentRepository).findByIdForUpdate(PAYMENT_ID);
+        verify(paymentRefundRepository).findByIdForUpdate(REFUND_ID);
     }
 
     @Test

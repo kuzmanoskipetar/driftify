@@ -6,7 +6,8 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 @EnableConfigurationProperties({
         PaymentProperties.class,
-        PaymentExpirationProperties.class
+        PaymentExpirationProperties.class,
+        PaymentRefundRecoveryProperties.class
 })
 public class PaymentConfig {
 }

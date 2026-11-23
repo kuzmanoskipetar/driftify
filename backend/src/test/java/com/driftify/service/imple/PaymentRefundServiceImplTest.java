@@ -73,16 +73,16 @@ class PaymentRefundServiceImplTest {
         PaymentRefundRequest request = createRefundRequest();
         ProviderRefundSnapshot snapshot = createProviderSnapshot();
 
-        when(paymentRefundMetadataPersistenceService.prepareRefundRetry(REFUND_ID))
+        when(paymentRefundMetadataPersistenceService.prepareRefundRetry(PAYMENT_ID, REFUND_ID))
                 .thenReturn(request);
         when(paymentGateway.createRefund(request))
                 .thenReturn(snapshot);
 
-        paymentRefundService.retryRefund(REFUND_ID);
+        paymentRefundService.retryRefund(PAYMENT_ID, REFUND_ID);
 
         InOrder callOrder = inOrder(paymentRefundMetadataPersistenceService, paymentGateway);
 
-        callOrder.verify(paymentRefundMetadataPersistenceService).prepareRefundRetry(REFUND_ID);
+        callOrder.verify(paymentRefundMetadataPersistenceService).prepareRefundRetry(PAYMENT_ID, REFUND_ID);
         callOrder.verify(paymentGateway).createRefund(request);
         callOrder.verify(paymentRefundMetadataPersistenceService).saveProviderResult(request, snapshot);
 

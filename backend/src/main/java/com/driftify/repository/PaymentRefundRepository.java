@@ -3,7 +3,9 @@ package com.driftify.repository;
 import com.driftify.model.PaymentRefund;
 import com.driftify.model.enumeration.PaymentProvider;
 import com.driftify.model.enumeration.RefundState;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -16,6 +18,14 @@ import java.util.Optional;
 public interface PaymentRefundRepository extends JpaRepository<PaymentRefund, Long> {
 
     Optional<PaymentRefund> findByProviderAndProviderRefundId(PaymentProvider provider, String providerRefundId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            SELECT refund
+            FROM PaymentRefund refund
+            WHERE refund.id = :refundId
+            """)
+    Optional<PaymentRefund> findByIdForUpdate(@Param("refundId") Long refundId);
 
     @Query("""
             SELECT COALESCE(SUM(refund.amount), 0)

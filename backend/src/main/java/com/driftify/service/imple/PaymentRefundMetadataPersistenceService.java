@@ -9,6 +9,8 @@ import com.driftify.model.enumeration.RefundState;
 import com.driftify.repository.PaymentRefundRepository;
 import com.driftify.repository.PaymentRepository;
 import com.driftify.service.payment.PaymentRefundRequest;
+import com.driftify.service.payment.ProviderRefundSnapshot;
+import com.driftify.service.payment.ProviderRefundStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,11 +18,14 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.Objects;
 import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
 public class PaymentRefundMetadataPersistenceService {
+
+    private static final int MINOR_UNIT_SCALE = 2;
 
     private static final Set<RefundState> RESERVED_REFUND_STATES = Set.of(
             RefundState.REQUESTED,
@@ -71,6 +76,46 @@ public class PaymentRefundMetadataPersistenceService {
         );
     }
 
+    @Transactional
+    public void saveProviderResult(PaymentRefundRequest request, ProviderRefundSnapshot snapshot) {
+        Payment payment = paymentRepository
+                .findByIdForUpdate(request.paymentId())
+                .orElseThrow(() -> new ResourceNotFoundException("Payment not found"));
+
+        PaymentRefund refund = paymentRefundRepository
+                .findByIdForUpdate(request.refundId())
+                .orElseThrow(() -> new ResourceNotFoundException("Payment refund not found"));
+
+        validatePreparedRefund(payment, refund, request);
+        validateProviderSnapshot(payment, refund, snapshot);
+
+        RefundState newRefundState = mapRefundState(snapshot.status());
+
+        if (refund.getStatus() == newRefundState) {
+            return;
+        }
+
+        if (isTerminalRefundState(refund.getStatus())) {
+            throw new InvalidOperationException("Completed payment refund cannot change status");
+        }
+
+        if (payment.getStatus() != PaymentState.REFUND_PENDING) {
+            throw new InvalidOperationException("Payment is not awaiting a refund result");
+        }
+
+        LocalDateTime statusUpdatedAt = LocalDateTime.now(clock);
+
+        refund.setProviderRefundId(snapshot.providerRefundId());
+        refund.setStatus(newRefundState);
+        refund.setStatusUpdatedAt(statusUpdatedAt);
+
+        if (isTerminalRefundState(newRefundState)) {
+            refund.setCompletedAt(statusUpdatedAt);
+        }
+
+        updatePaymentForRefundResult(payment, refund, newRefundState, statusUpdatedAt);
+    }
+
     private void validatePaymentCanBeRefunded(Payment payment) {
         boolean refundablePaymentState = payment.getStatus() == PaymentState.SUCCEEDED ||
                 payment.getStatus() == PaymentState.PARTIALLY_REFUNDED;
@@ -94,5 +139,108 @@ public class PaymentRefundMetadataPersistenceService {
         return payment.getGrossAmount()
                 .subtract(payment.getRefundedAmount())
                 .subtract(reservedRefundAmount);
+    }
+
+    private void validatePreparedRefund(Payment payment, PaymentRefund refund, PaymentRefundRequest request) {
+        if (!refund.getPayment().getId().equals(payment.getId()) || !refund.getId().equals(request.refundId())) {
+            throw new InvalidOperationException("Payment refund does not belong to the expected payment");
+        }
+
+        if (payment.getProvider() != refund.getProvider() ||
+                !Objects.equals(payment.getProviderPaymentId(), request.providerPaymentId()) ||
+                refund.getAmount().compareTo(request.amount()) != 0 ||
+                refund.getCurrency() != request.currency()) {
+            throw new InvalidOperationException("Payment refund request no longer matches persisted data");
+        }
+    }
+
+    private void validateProviderSnapshot(Payment payment, PaymentRefund refund, ProviderRefundSnapshot snapshot) {
+        if (snapshot.provider() != refund.getProvider() || !Objects.equals(payment.getProviderPaymentId(), snapshot.providerPaymentId())) {
+            throw new InvalidOperationException("Payment provider returned a refund for an unexpected payment");
+        }
+
+        if (snapshot.providerRefundId() == null || snapshot.providerRefundId().isBlank()) {
+            throw new InvalidOperationException("Payment provider returned an invalid refund reference");
+        }
+
+        if (refund.getProviderRefundId() != null && !refund.getProviderRefundId().equals(snapshot.providerRefundId())) {
+            throw new InvalidOperationException("Payment refund is already linked to another provider refund");
+        }
+
+        BigDecimal providerAmount = BigDecimal.valueOf(snapshot.amountInMinorUnits(), MINOR_UNIT_SCALE);
+
+        if (providerAmount.compareTo(refund.getAmount()) != 0 || snapshot.currency() == null ||
+                !snapshot.currency().equalsIgnoreCase(refund.getCurrency().name())) {
+            throw new InvalidOperationException("Payment provider returned unexpected refund details");
+        }
+    }
+
+    private RefundState mapRefundState(ProviderRefundStatus providerStatus) {
+        if (providerStatus == null) {
+            throw new InvalidOperationException("Payment provider returned an invalid refund status");
+        }
+
+        return switch (providerStatus) {
+            case PENDING -> RefundState.PENDING;
+            case REQUIRES_ACTION -> RefundState.REQUIRES_ACTION;
+            case SUCCEEDED -> RefundState.SUCCEEDED;
+            case FAILED -> RefundState.FAILED;
+            case CANCELLED -> RefundState.CANCELLED;
+        };
+    }
+
+    private boolean isTerminalRefundState(RefundState refundState) {
+        return refundState == RefundState.SUCCEEDED ||
+                refundState == RefundState.FAILED ||
+                refundState == RefundState.CANCELLED;
+    }
+
+    private void updatePaymentForRefundResult(
+            Payment payment,
+            PaymentRefund refund,
+            RefundState refundState,
+            LocalDateTime statusUpdatedAt
+    ) {
+        if (refundState == RefundState.SUCCEEDED) {
+            applySuccessfulRefund(payment, refund, statusUpdatedAt);
+            return;
+        }
+
+        if (refundState == RefundState.FAILED || refundState == RefundState.CANCELLED) {
+            restorePaymentState(payment, statusUpdatedAt);
+        }
+    }
+
+    private void applySuccessfulRefund(Payment payment, PaymentRefund refund, LocalDateTime statusUpdatedAt) {
+        BigDecimal updatedRefundedAmount = payment.getRefundedAmount().add(refund.getAmount());
+
+        if (updatedRefundedAmount.compareTo(payment.getGrossAmount()) > 0) {
+            throw new InvalidOperationException("Refunded amount cannot exceed the payment amount");
+        }
+
+        PaymentState newPaymentState = updatedRefundedAmount.compareTo(payment.getGrossAmount()) == 0
+                ? PaymentState.REFUNDED
+                : PaymentState.PARTIALLY_REFUNDED;
+
+        payment.setRefundedAmount(updatedRefundedAmount);
+        payment.setRefundedAt(statusUpdatedAt);
+        changePaymentState(payment, newPaymentState, statusUpdatedAt);
+    }
+
+    private void restorePaymentState(Payment payment, LocalDateTime statusUpdatedAt) {
+        PaymentState restoredState = payment.getRefundedAmount().signum() == 0
+                ? PaymentState.SUCCEEDED
+                : PaymentState.PARTIALLY_REFUNDED;
+
+        changePaymentState(payment, restoredState, statusUpdatedAt);
+    }
+
+    private void changePaymentState(Payment payment, PaymentState newPaymentState, LocalDateTime statusUpdatedAt) {
+        if (payment.getStatus() == newPaymentState) {
+            return;
+        }
+
+        payment.setStatus(newPaymentState);
+        payment.setStatusUpdatedAt(statusUpdatedAt);
     }
 }

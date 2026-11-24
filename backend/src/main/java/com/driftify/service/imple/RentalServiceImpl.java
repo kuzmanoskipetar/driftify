@@ -308,7 +308,7 @@ public class RentalServiceImpl implements RentalService {
     }
 
     private void cancelApprovedRental(Rental rental) {
-        paymentService.cancelUnpaidPaymentForRental(rental.getId(), rental.getStatusUpdatedAt());
+        paymentService.handlePaymentForRentalCancellation(rental.getId(), rental.getStatusUpdatedAt());
         releaseApprovedRentalDates(rental);
     }
 

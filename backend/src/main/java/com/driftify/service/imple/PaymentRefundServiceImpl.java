@@ -36,6 +36,11 @@ public class PaymentRefundServiceImpl implements PaymentRefundService {
         paymentRefundMetadataPersistenceService.reconcileProviderResult(candidate, snapshot);
     }
 
+    @Override
+    public void executePreparedRefund(PaymentRefundRequest request) {
+        executeRefund(request);
+    }
+
     private void executeRefund(PaymentRefundRequest request) {
         ProviderRefundSnapshot snapshot = paymentGateway.createRefund(request);
 

@@ -8,7 +8,8 @@ import org.springframework.context.annotation.Configuration;
         PaymentProperties.class,
         PaymentExpirationProperties.class,
         PaymentRefundRecoveryProperties.class,
-        PaymentRefundReconciliationProperties.class
+        PaymentRefundReconciliationProperties.class,
+        PaymentCancellationRecoveryProperties.class
 })
 public class PaymentConfig {
 }

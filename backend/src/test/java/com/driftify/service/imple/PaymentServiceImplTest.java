@@ -6,9 +6,14 @@ import com.driftify.exception.InvalidOperationException;
 import com.driftify.model.Payment;
 import com.driftify.model.Rental;
 import com.driftify.model.enumeration.PaymentCurrency;
+import com.driftify.model.enumeration.PaymentProvider;
 import com.driftify.model.enumeration.PaymentState;
 import com.driftify.model.enumeration.RentalStatus;
 import com.driftify.repository.PaymentRepository;
+import com.driftify.service.event.PaymentRefundRequestedEvent;
+import com.driftify.service.event.PaymentCancellationRequestedEvent;
+import com.driftify.service.payment.PaymentCancellationCandidate;
+import com.driftify.service.payment.PaymentRefundRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -17,6 +22,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.math.BigDecimal;
 import java.time.Duration;
@@ -39,6 +45,12 @@ class PaymentServiceImplTest {
     @Mock
     private PaymentRepository paymentRepository;
 
+    @Mock
+    private PaymentRefundMetadataPersistenceService paymentRefundMetadataPersistenceService;
+
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
+
     private PaymentServiceImpl paymentService;
 
     @BeforeEach
@@ -51,7 +63,9 @@ class PaymentServiceImplTest {
 
         paymentService = new PaymentServiceImpl(
                 paymentRepository,
-                paymentProperties
+                paymentProperties,
+                paymentRefundMetadataPersistenceService,
+                eventPublisher
         );
     }
 
@@ -189,10 +203,10 @@ class PaymentServiceImplTest {
     void shouldCancelPaymentAwaitingPayment() {
         Payment payment = createPayment(PaymentState.REQUIRES_PAYMENT);
 
-        when(paymentRepository.findByRentalId(RENTAL_ID))
+        when(paymentRepository.findByRentalIdForUpdate(RENTAL_ID))
                 .thenReturn(Optional.of(payment));
 
-        paymentService.cancelUnpaidPaymentForRental(
+        paymentService.handlePaymentForRentalCancellation(
                 RENTAL_ID,
                 CANCELLED_AT
         );
@@ -203,21 +217,41 @@ class PaymentServiceImplTest {
                 () -> assertEquals(CANCELLED_AT, payment.getCancelledAt())
         );
 
-        verify(paymentRepository).findByRentalId(RENTAL_ID);
+        verify(paymentRepository).findByRentalIdForUpdate(RENTAL_ID);
         verify(paymentRepository, never()).save(any(Payment.class));
     }
 
     @Test
+    void shouldRequestProviderCancellationAfterCancellingInitializedPayment() {
+        Payment payment = createPayment(PaymentState.REQUIRES_PAYMENT);
+        payment.setProvider(PaymentProvider.STRIPE);
+        payment.setProviderPaymentId("pi_cancel_test");
+
+        when(paymentRepository.findByRentalIdForUpdate(RENTAL_ID))
+                .thenReturn(Optional.of(payment));
+
+        paymentService.handlePaymentForRentalCancellation(RENTAL_ID, CANCELLED_AT);
+
+        verify(eventPublisher).publishEvent(new PaymentCancellationRequestedEvent(
+                new PaymentCancellationCandidate(
+                        payment.getId(),
+                        PaymentProvider.STRIPE,
+                        "pi_cancel_test"
+                )
+        ));
+    }
+
+    @Test
     void shouldIgnoreCancellationWhenRentalHasNoPayment() {
-        when(paymentRepository.findByRentalId(RENTAL_ID))
+        when(paymentRepository.findByRentalIdForUpdate(RENTAL_ID))
                 .thenReturn(Optional.empty());
 
-        paymentService.cancelUnpaidPaymentForRental(
+        paymentService.handlePaymentForRentalCancellation(
                 RENTAL_ID,
                 CANCELLED_AT
         );
 
-        verify(paymentRepository).findByRentalId(RENTAL_ID);
+        verify(paymentRepository).findByRentalIdForUpdate(RENTAL_ID);
         verify(paymentRepository, never()).save(any(Payment.class));
     }
 
@@ -230,10 +264,10 @@ class PaymentServiceImplTest {
         payment.setStatusUpdatedAt(originalCancellationTime);
         payment.setCancelledAt(originalCancellationTime);
 
-        when(paymentRepository.findByRentalId(RENTAL_ID))
+        when(paymentRepository.findByRentalIdForUpdate(RENTAL_ID))
                 .thenReturn(Optional.of(payment));
 
-        paymentService.cancelUnpaidPaymentForRental(
+        paymentService.handlePaymentForRentalCancellation(
                 RENTAL_ID,
                 CANCELLED_AT
         );
@@ -246,41 +280,67 @@ class PaymentServiceImplTest {
     }
 
     @ParameterizedTest
-    @EnumSource(
-            value = PaymentState.class,
-            names = {
-                    "PROCESSING",
-                    "SUCCEEDED",
-                    "REFUND_PENDING",
-                    "PARTIALLY_REFUNDED",
-                    "REFUNDED"
-            }
-    )
-    void shouldRejectCancellationWhenPaymentRequiresRefundHandling(
-            PaymentState paymentState
-    ) {
+    @EnumSource(value = PaymentState.class, names = {"SUCCEEDED", "PARTIALLY_REFUNDED"})
+    void shouldPrepareRefundForPaidRentalCancellation(PaymentState paymentState) {
+        Payment payment = createPayment(paymentState);
+        PaymentRefundRequest request = mock(PaymentRefundRequest.class);
+
+        when(paymentRepository.findByRentalIdForUpdate(RENTAL_ID))
+                .thenReturn(Optional.of(payment));
+        when(paymentRefundMetadataPersistenceService.prepareRefund(payment.getId()))
+                .thenReturn(request);
+
+        paymentService.handlePaymentForRentalCancellation(
+                RENTAL_ID,
+                CANCELLED_AT
+        );
+
+        verify(paymentRefundMetadataPersistenceService).prepareRefund(payment.getId());
+        verify(eventPublisher).publishEvent(new PaymentRefundRequestedEvent(request));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = PaymentState.class, names = {"REFUND_PENDING", "REFUNDED"})
+    void shouldNotCreateAnotherRefundWhenRefundIsAlreadyPendingOrCompleted(PaymentState paymentState) {
         Payment payment = createPayment(paymentState);
 
-        when(paymentRepository.findByRentalId(RENTAL_ID))
+        when(paymentRepository.findByRentalIdForUpdate(RENTAL_ID))
+                .thenReturn(Optional.of(payment));
+
+        paymentService.handlePaymentForRentalCancellation(
+                RENTAL_ID,
+                CANCELLED_AT
+        );
+
+        verifyNoInteractions(paymentRefundMetadataPersistenceService, eventPublisher);
+    }
+
+    @Test
+    void shouldRejectCancellationWhilePaymentIsProcessing() {
+        Payment payment = createPayment(PaymentState.PROCESSING);
+
+        when(paymentRepository.findByRentalIdForUpdate(RENTAL_ID))
                 .thenReturn(Optional.of(payment));
 
         InvalidOperationException exception = assertThrows(
                 InvalidOperationException.class,
-                () -> paymentService.cancelUnpaidPaymentForRental(
+                () -> paymentService.handlePaymentForRentalCancellation(
                         RENTAL_ID,
                         CANCELLED_AT
                 )
         );
 
         assertEquals(
-                "Only a payment awaiting payment can be cancelled without a refund",
+                "Payment cannot be safely cancelled in its current state",
                 exception.getMessage()
         );
 
         assertAll(
-                () -> assertEquals(paymentState, payment.getStatus()),
+                () -> assertEquals(PaymentState.PROCESSING, payment.getStatus()),
                 () -> assertNull(payment.getCancelledAt())
         );
+
+        verifyNoInteractions(paymentRefundMetadataPersistenceService, eventPublisher);
     }
 
     private Rental createRental(
@@ -298,6 +358,7 @@ class PaymentServiceImplTest {
 
     private Payment createPayment(PaymentState status) {
         return Payment.builder()
+                .id(50L)
                 .status(status)
                 .build();
     }

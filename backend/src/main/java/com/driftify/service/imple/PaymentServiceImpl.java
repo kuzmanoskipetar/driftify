@@ -9,7 +9,12 @@ import com.driftify.model.enumeration.PaymentState;
 import com.driftify.model.enumeration.RentalStatus;
 import com.driftify.repository.PaymentRepository;
 import com.driftify.service.PaymentService;
+import com.driftify.service.event.PaymentRefundRequestedEvent;
+import com.driftify.service.event.PaymentCancellationRequestedEvent;
+import com.driftify.service.payment.PaymentCancellationCandidate;
+import com.driftify.service.payment.PaymentRefundRequest;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,6 +31,8 @@ public class PaymentServiceImpl implements PaymentService {
 
     private final PaymentRepository paymentRepository;
     private final PaymentProperties paymentProperties;
+    private final PaymentRefundMetadataPersistenceService paymentRefundMetadataPersistenceService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Override
     public void createPaymentForApprovedRental(Rental rental) {
@@ -55,9 +62,9 @@ public class PaymentServiceImpl implements PaymentService {
     }
 
     @Override
-    public void cancelUnpaidPaymentForRental(Long rentalId, LocalDateTime cancelledAt) {
-        paymentRepository.findByRentalId(rentalId)
-                .ifPresent(payment -> cancelUnpaidPayment(payment, cancelledAt));
+    public void handlePaymentForRentalCancellation(Long rentalId, LocalDateTime cancelledAt) {
+        paymentRepository.findByRentalIdForUpdate(rentalId)
+                .ifPresent(payment -> handlePaymentCancellation(payment, cancelledAt));
     }
 
     @Override
@@ -98,5 +105,35 @@ public class PaymentServiceImpl implements PaymentService {
         payment.setStatus(PaymentState.CANCELLED);
         payment.setStatusUpdatedAt(cancelledAt);
         payment.setCancelledAt(cancelledAt);
+
+        if (payment.getProviderPaymentId() != null) {
+            eventPublisher.publishEvent(new PaymentCancellationRequestedEvent(
+                    new PaymentCancellationCandidate(
+                            payment.getId(),
+                            payment.getProvider(),
+                            payment.getProviderPaymentId()
+                    )
+            ));
+        }
+    }
+
+    private void handlePaymentCancellation(Payment payment, LocalDateTime cancelledAt) {
+        if (payment.getStatus() == PaymentState.REQUIRES_PAYMENT || payment.getStatus() == PaymentState.CANCELLED) {
+            cancelUnpaidPayment(payment, cancelledAt);
+            return;
+        }
+
+        if (payment.getStatus() == PaymentState.SUCCEEDED || payment.getStatus() == PaymentState.PARTIALLY_REFUNDED) {
+            PaymentRefundRequest request = paymentRefundMetadataPersistenceService.prepareRefund(payment.getId());
+
+            eventPublisher.publishEvent(new PaymentRefundRequestedEvent(request));
+            return;
+        }
+
+        if (payment.getStatus() == PaymentState.REFUND_PENDING || payment.getStatus() == PaymentState.REFUNDED) {
+            return;
+        }
+
+        throw new InvalidOperationException("Payment cannot be safely cancelled in its current state");
     }
 }

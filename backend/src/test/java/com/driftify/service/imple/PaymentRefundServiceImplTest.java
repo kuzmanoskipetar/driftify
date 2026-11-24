@@ -111,6 +111,24 @@ class PaymentRefundServiceImplTest {
     }
 
     @Test
+    void shouldExecutePreviouslyPreparedRefund() {
+        PaymentRefundRequest request = createRefundRequest();
+        ProviderRefundSnapshot snapshot = createProviderSnapshot();
+
+        when(paymentGateway.createRefund(request))
+                .thenReturn(snapshot);
+
+        paymentRefundService.executePreparedRefund(request);
+
+        InOrder callOrder = inOrder(paymentGateway, paymentRefundMetadataPersistenceService);
+
+        callOrder.verify(paymentGateway).createRefund(request);
+        callOrder.verify(paymentRefundMetadataPersistenceService).saveProviderResult(request, snapshot);
+
+        verify(paymentRefundMetadataPersistenceService, never()).prepareRefund(anyLong());
+    }
+
+    @Test
     void shouldNotPersistReconciliationWhenProviderCallFails() {
         PaymentRefundReconciliationCandidate candidate = new PaymentRefundReconciliationCandidate(
                 REFUND_ID,

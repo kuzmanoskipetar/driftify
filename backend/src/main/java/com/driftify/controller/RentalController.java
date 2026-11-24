@@ -284,6 +284,8 @@ public class RentalController {
 
                     Approving a rental reserves its dates and makes overlapping pending requests
                     unavailable. Cancelling an approved rental releases its rental-managed dates.
+                    If payment was already completed, the remaining refundable amount is queued
+                    for refund after the cancellation transaction commits.
                     """
     )
     @ApiResponses({

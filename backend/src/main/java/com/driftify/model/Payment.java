@@ -149,6 +149,12 @@ public class Payment {
     @Column(name = "cancelled_at")
     private LocalDateTime cancelledAt;
 
+    @Column(name = "provider_cancellation_checked_at")
+    private LocalDateTime providerCancellationCheckedAt;
+
+    @Column(name = "provider_cancelled_at")
+    private LocalDateTime providerCancelledAt;
+
     @Column(name = "refunded_at")
     private LocalDateTime refundedAt;
 

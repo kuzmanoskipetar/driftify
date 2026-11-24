@@ -4,6 +4,7 @@ import com.driftify.model.Payment;
 import com.driftify.model.enumeration.PaymentProvider;
 import com.driftify.model.enumeration.PaymentState;
 import com.driftify.service.payment.PaymentExpirationCandidate;
+import com.driftify.service.payment.PaymentCancellationCandidate;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -20,6 +21,14 @@ import java.util.Optional;
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
     Optional<Payment> findByRentalId(Long rentalId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            SELECT payment
+            FROM Payment payment
+            WHERE payment.rental.id = :rentalId
+            """)
+    Optional<Payment> findByRentalIdForUpdate(@Param("rentalId") Long rentalId);
 
     boolean existsByRentalId(Long rentalId);
 
@@ -42,6 +51,24 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
             """)
     List<PaymentExpirationCandidate> findExpirationCandidates(
             @Param("expirationTime") LocalDateTime expirationTime,
+            Pageable pageable
+    );
+
+    @Query("""
+            SELECT new com.driftify.service.payment.PaymentCancellationCandidate(
+                payment.id,
+                payment.provider,
+                payment.providerPaymentId
+            )
+            FROM Payment payment
+            WHERE payment.status = com.driftify.model.enumeration.PaymentState.CANCELLED
+              AND payment.providerPaymentId IS NOT NULL
+              AND payment.providerCancelledAt IS NULL
+              AND COALESCE(payment.providerCancellationCheckedAt, payment.cancelledAt) <= :recoveryCutoff
+            ORDER BY COALESCE(payment.providerCancellationCheckedAt, payment.cancelledAt) ASC, payment.id ASC
+            """)
+    List<PaymentCancellationCandidate> findProviderCancellationCandidates(
+            @Param("recoveryCutoff") LocalDateTime recoveryCutoff,
             Pageable pageable
     );
 

@@ -131,7 +131,7 @@ class RentalServiceImplTest {
                 rental.getEndDate()
         );
 
-        verify(paymentService).cancelUnpaidPaymentForRental(
+        verify(paymentService).handlePaymentForRentalCancellation(
                 RENTAL_ID,
                 FIXED_DATE_TIME
         );
@@ -439,7 +439,7 @@ class RentalServiceImplTest {
         lockOrder.verify(rentalRepository).findByIdForStatusUpdate(RENTAL_ID);
 
         verify(availabilityService).unblockCarDatesInternal(CAR_ID, startDate, endDate);
-        verify(paymentService).cancelUnpaidPaymentForRental(RENTAL_ID, FIXED_DATE_TIME);
+        verify(paymentService).handlePaymentForRentalCancellation(RENTAL_ID, FIXED_DATE_TIME);
     }
 
     @Test

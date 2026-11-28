@@ -212,17 +212,32 @@ The rental stores:
 - `returnedAt`: when the rental first entered `RETURNED`
 - `completedAt`: when the rental first entered `COMPLETED`
 
-`statusUpdatedAt` is not a complete status history. It contains only the latest
-transition time.
-
-A future status-history model may record:
+`statusUpdatedAt` contains only the latest transition time. User-driven rental
+transitions are additionally written to the append-only `rental_status_history`
+timeline with:
 
 - Old status
 - New status
-- Actor
+- Actor type
+- Authenticated actor
 - Timestamp
-- Reason
-- Payment consequences
+- Cancellation reason and optional details
+
+Rental creation is recorded as `null -> PENDING`. System-driven transitions to
+`EXPIRED` and `UNAVAILABLE` require separate integration because they currently
+use bulk database updates.
+
+Cancellation requires one of these structured reasons:
+
+```text
+CHANGE_OF_PLANS
+VEHICLE_UNAVAILABLE
+SAFETY_CONCERN
+RENTER_NO_SHOW
+OTHER
+```
+
+Optional cancellation details are trimmed and limited to 500 characters.
 
 ## 7. Availability ownership
 

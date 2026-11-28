@@ -1,5 +1,6 @@
 package com.driftify.controller;
 
+import com.driftify.config.BeansConfig;
 import com.driftify.config.filter.JwtFilter;
 import com.driftify.model.User;
 import com.driftify.model.dto.RentalRequestDTO;
@@ -7,8 +8,10 @@ import com.driftify.model.dto.RentalResponseDTO;
 import com.driftify.model.dto.RentalStatusResponseDTO;
 import com.driftify.model.dto.RentalStatusUpdateDTO;
 import com.driftify.model.enumeration.PaymentStatus;
+import com.driftify.model.enumeration.RentalCancellationReason;
 import com.driftify.model.enumeration.RentalStatus;
 import com.driftify.service.RentalService;
+import com.driftify.service.imple.UserDetailsServiceImpl;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -18,6 +21,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
+import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpHeaders;
@@ -49,6 +53,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         )
 )
 @AutoConfigureMockMvc(addFilters = false)
+@Import(BeansConfig.class)
 class RentalControllerTest {
 
     private static final Long USER_ID = 2L;
@@ -66,6 +71,9 @@ class RentalControllerTest {
 
     @MockitoBean
     private RentalService rentalService;
+
+    @MockitoBean
+    private UserDetailsServiceImpl userDetailsService;
 
     @BeforeEach
     void setUpAuthentication() {
@@ -271,7 +279,88 @@ class RentalControllerTest {
                 .andExpect(jsonPath("$.businessErrorCode").value(309))
                 .andExpect(jsonPath("$.businessErrorDescription").value("Invalid enum field value"))
                 .andExpect(jsonPath("$.error").value(
-                        "Invalid value provided. Check enum fields such as fuelType, transmission, status, or reason."
+                        "Invalid value 'ACCEPTED' for field 'status'. Supported values are: "
+                                + "PENDING, APPROVED, REJECTED, UNAVAILABLE, EXPIRED, PICKED_UP, RETURNED, "
+                                + "COMPLETED, CANCELLED."
+                ));
+
+        verifyNoInteractions(rentalService);
+    }
+
+    @Test
+    void shouldAcceptCaseInsensitiveCancellationReason() throws Exception {
+        LocalDateTime updatedAt = LocalDateTime.of(2027, 1, 5, 12, 30);
+
+        RentalStatusResponseDTO response = RentalStatusResponseDTO.builder()
+                .oldStatus(RentalStatus.PENDING)
+                .newStatus(RentalStatus.CANCELLED)
+                .updatedAt(updatedAt)
+                .build();
+
+        when(rentalService.updateRentalStatus(eq(RENTAL_ID), eq(USER_ID), any(RentalStatusUpdateDTO.class)))
+                .thenReturn(response);
+
+        mockMvc.perform(patch("/rentals/{rentalId}/status", RENTAL_ID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "status": "cancelled",
+                                  "cancellationReason": "change_of_plans"
+                                }
+                                """))
+                .andExpect(status().isOk());
+
+        ArgumentCaptor<RentalStatusUpdateDTO> updateCaptor = ArgumentCaptor.forClass(RentalStatusUpdateDTO.class);
+
+        verify(rentalService).updateRentalStatus(eq(RENTAL_ID), eq(USER_ID), updateCaptor.capture());
+
+        RentalStatusUpdateDTO capturedUpdate = updateCaptor.getValue();
+
+        assertAll(
+                () -> assertEquals(RentalStatus.CANCELLED, capturedUpdate.getStatus()),
+                () -> assertEquals(
+                        RentalCancellationReason.CHANGE_OF_PLANS,
+                        capturedUpdate.getCancellationReason()
+                )
+        );
+    }
+
+    @Test
+    void shouldRejectUnknownCancellationReason() throws Exception {
+        mockMvc.perform(patch("/rentals/{rentalId}/status", RENTAL_ID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "status": "CANCELLED",
+                                  "cancellationReason": "BAD_WEATHER"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.businessErrorCode").value(309))
+                .andExpect(jsonPath("$.businessErrorDescription").value("Invalid enum field value"))
+                .andExpect(jsonPath("$.error").value(
+                        "Invalid value 'BAD_WEATHER' for field 'cancellationReason'. Supported values are: "
+                                + "CHANGE_OF_PLANS, VEHICLE_UNAVAILABLE, SAFETY_CONCERN, RENTER_NO_SHOW, OTHER."
+                ));
+
+        verifyNoInteractions(rentalService);
+    }
+
+    @Test
+    void shouldRejectMalformedRequestBodyWithoutReportingEnumError() throws Exception {
+        mockMvc.perform(patch("/rentals/{rentalId}/status", RENTAL_ID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "status": "CANCELLED"
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.businessErrorCode").value(338))
+                .andExpect(jsonPath("$.businessErrorDescription").value("Invalid request body"))
+                .andExpect(jsonPath("$.error").value(
+                        "The request body contains malformed or unreadable JSON."
                 ));
 
         verifyNoInteractions(rentalService);

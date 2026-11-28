@@ -1,6 +1,7 @@
 package com.driftify.exception.handler;
 
 import com.driftify.exception.*;
+import com.fasterxml.jackson.databind.exc.InvalidFormatException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
@@ -20,9 +21,11 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
+import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @RestControllerAdvice
 @Slf4j
@@ -66,11 +69,18 @@ public class GlobalExceptionHandler {
             return handleInvalidTransmission(transmissionException.get());
         }
 
+        Optional<InvalidFormatException> invalidFormatException =
+                findCause(ex, InvalidFormatException.class);
+
+        if (invalidFormatException.isPresent() && invalidFormatException.get().getTargetType().isEnum()) {
+            return buildInvalidEnumResponse(invalidFormatException.get());
+        }
+
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(ExceptionResponse.builder()
-                        .businessErrorCode(ErrorCodes.INVALID_ENUM.getCode())
-                        .businessErrorDescription(ErrorCodes.INVALID_ENUM.getDescription())
-                        .error("Invalid value provided. Check enum fields such as fuelType, transmission, status, or reason.")
+                        .businessErrorCode(ErrorCodes.INVALID_REQUEST_BODY.getCode())
+                        .businessErrorDescription(ErrorCodes.INVALID_REQUEST_BODY.getDescription())
+                        .error("The request body contains malformed or unreadable JSON.")
                         .build()
                 );
     }
@@ -576,6 +586,26 @@ public class GlobalExceptionHandler {
                         .businessErrorCode(ErrorCodes.DUPLICATE_RESOURCE.getCode())
                         .businessErrorDescription(ErrorCodes.DUPLICATE_RESOURCE.getDescription())
                         .error("The request conflicts with existing data.")
+                        .build()
+                );
+    }
+
+    private ResponseEntity<ExceptionResponse> buildInvalidEnumResponse(InvalidFormatException exception) {
+        String fieldName = exception.getPath().isEmpty()
+                ? "unknown"
+                : exception.getPath().get(exception.getPath().size() - 1).getFieldName();
+
+        String supportedValues = Arrays.stream(exception.getTargetType().getEnumConstants())
+                .map(Object::toString)
+                .collect(Collectors.joining(", "));
+
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ExceptionResponse.builder()
+                        .businessErrorCode(ErrorCodes.INVALID_ENUM.getCode())
+                        .businessErrorDescription(ErrorCodes.INVALID_ENUM.getDescription())
+                        .error("Invalid value '" + exception.getValue()
+                                + "' for field '" + fieldName
+                                + "'. Supported values are: " + supportedValues + ".")
                         .build()
                 );
     }

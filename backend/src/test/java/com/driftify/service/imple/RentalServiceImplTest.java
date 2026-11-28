@@ -9,6 +9,7 @@ import com.driftify.model.dto.RentalResponseDTO;
 import com.driftify.model.dto.RentalStatusResponseDTO;
 import com.driftify.model.dto.RentalStatusUpdateDTO;
 import com.driftify.model.enumeration.PaymentStatus;
+import com.driftify.model.enumeration.RentalCancellationReason;
 import com.driftify.model.enumeration.RentalStatus;
 import com.driftify.repository.RentalRepository;
 import com.driftify.service.CarAvailabilityService;
@@ -81,6 +82,9 @@ class RentalServiceImplTest {
     private PaymentService paymentService;
 
     @Mock
+    private RentalStatusHistoryService historyService;
+
+    @Mock
     private ModelMapper modelMapper;
 
     private RentalServiceImpl rentalService;
@@ -99,9 +103,15 @@ class RentalServiceImplTest {
                 availabilityValidationService,
                 availabilityService,
                 paymentService,
+                historyService,
                 modelMapper,
                 fixedClock
         );
+
+        lenient().when(userValidationService.getUserOrThrow(anyLong()))
+                .thenAnswer(invocation -> User.builder()
+                        .id(invocation.getArgument(0))
+                        .build());
     }
 
     @Test
@@ -135,6 +145,82 @@ class RentalServiceImplTest {
                 RENTAL_ID,
                 FIXED_DATE_TIME
         );
+
+        verify(historyService).recordUserTransition(
+                eq(rental),
+                eq(RentalStatus.APPROVED),
+                eq(RentalStatus.CANCELLED),
+                argThat(user -> user.getId().equals(RENTER_ID)),
+                eq(RentalCancellationReason.CHANGE_OF_PLANS),
+                isNull(),
+                eq(FIXED_DATE_TIME)
+        );
+    }
+
+    @Test
+    void shouldNormalizeAndRecordCancellationDetails() {
+        Rental rental = createRental(
+                RentalStatus.APPROVED,
+                FIXED_DATE.plusDays(2),
+                FIXED_DATE.plusDays(5)
+        );
+
+        RentalStatusUpdateDTO updateDTO = RentalStatusUpdateDTO.builder()
+                .status(RentalStatus.CANCELLED)
+                .cancellationReason(RentalCancellationReason.OTHER)
+                .cancellationDetails("  Family emergency  ")
+                .build();
+
+        prepareCarLockForCancellation();
+        prepareSuccessfulStatusUpdate(rental);
+
+        rentalService.updateRentalStatus(RENTAL_ID, RENTER_ID, updateDTO);
+
+        verify(historyService).recordUserTransition(
+                eq(rental),
+                eq(RentalStatus.APPROVED),
+                eq(RentalStatus.CANCELLED),
+                argThat(user -> user.getId().equals(RENTER_ID)),
+                eq(RentalCancellationReason.OTHER),
+                eq("Family emergency"),
+                eq(FIXED_DATE_TIME)
+        );
+    }
+
+    @Test
+    void shouldRejectCancellationWithoutReason() {
+        RentalStatusUpdateDTO updateDTO = RentalStatusUpdateDTO.builder()
+                .status(RentalStatus.CANCELLED)
+                .build();
+
+        InvalidOperationException exception = assertThrows(
+                InvalidOperationException.class,
+                () -> rentalService.updateRentalStatus(RENTAL_ID, RENTER_ID, updateDTO)
+        );
+
+        assertEquals("Cancellation reason is required", exception.getMessage());
+
+        verifyNoInteractions(rentalRepository, historyService);
+    }
+
+    @Test
+    void shouldRejectCancellationInformationForNonCancellationTransition() {
+        RentalStatusUpdateDTO updateDTO = RentalStatusUpdateDTO.builder()
+                .status(RentalStatus.APPROVED)
+                .cancellationReason(RentalCancellationReason.VEHICLE_UNAVAILABLE)
+                .build();
+
+        InvalidOperationException exception = assertThrows(
+                InvalidOperationException.class,
+                () -> rentalService.updateRentalStatus(RENTAL_ID, OWNER_ID, updateDTO)
+        );
+
+        assertEquals(
+                "Cancellation information is allowed only when cancelling a rental",
+                exception.getMessage()
+        );
+
+        verifyNoInteractions(rentalRepository, historyService);
     }
 
     @Test
@@ -495,7 +581,7 @@ class RentalServiceImplTest {
 
         assertEquals("Rental not found", exception.getMessage());
 
-        verify(userValidationService).verifyUserExists(OWNER_ID);
+        verify(userValidationService).getUserOrThrow(OWNER_ID);
         verify(rentalRepository).findCarIdByRentalId(RENTAL_ID);
         verify(rentalRepository, never()).findByIdForStatusUpdate(anyLong());
         verifyNoMoreInteractions(rentalRepository);
@@ -825,6 +911,16 @@ class RentalServiceImplTest {
         );
 
         verify(modelMapper).map(savedRental, RentalResponseDTO.class);
+
+        verify(historyService).recordUserTransition(
+                savedRental,
+                null,
+                RentalStatus.PENDING,
+                renter,
+                null,
+                null,
+                FIXED_DATE_TIME
+        );
     }
 
     @Test
@@ -1273,9 +1369,14 @@ class RentalServiceImplTest {
     }
 
     private RentalStatusUpdateDTO statusUpdateTo(RentalStatus newStatus) {
-        return RentalStatusUpdateDTO.builder()
-                .status(newStatus)
-                .build();
+        RentalStatusUpdateDTO.RentalStatusUpdateDTOBuilder updateBuilder = RentalStatusUpdateDTO.builder()
+                .status(newStatus);
+
+        if (newStatus == RentalStatus.CANCELLED) {
+            updateBuilder.cancellationReason(RentalCancellationReason.CHANGE_OF_PLANS);
+        }
+
+        return updateBuilder.build();
     }
 
     private void prepareSuccessfulStatusUpdate(Rental rental) {

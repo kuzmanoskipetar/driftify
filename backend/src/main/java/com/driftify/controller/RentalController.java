@@ -281,6 +281,8 @@ public class RentalController {
 
                     The renter may cancel their own PENDING rental. An APPROVED rental may be
                     cancelled by its renter only before the day immediately preceding pickup.
+                    Cancellation requests must include a cancellationReason and may include
+                    cancellationDetails of up to 500 characters.
 
                     Approving a rental reserves its dates and makes overlapping pending requests
                     unavailable. Cancelling an approved rental releases its rental-managed dates.

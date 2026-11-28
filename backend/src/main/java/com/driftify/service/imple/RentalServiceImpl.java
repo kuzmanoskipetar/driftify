@@ -8,6 +8,7 @@ import com.driftify.model.dto.RentalRequestDTO;
 import com.driftify.model.dto.RentalResponseDTO;
 import com.driftify.model.dto.RentalStatusResponseDTO;
 import com.driftify.model.dto.RentalStatusUpdateDTO;
+import com.driftify.model.enumeration.RentalCancellationReason;
 import com.driftify.model.enumeration.RentalStatus;
 import com.driftify.repository.RentalRepository;
 import com.driftify.service.*;
@@ -39,6 +40,7 @@ public class RentalServiceImpl implements RentalService {
     private final CarAvailabilityValidationService validationService;
     private final CarAvailabilityService availabilityService;
     private final PaymentService paymentService;
+    private final RentalStatusHistoryService historyService;
     private final ModelMapper modelMapper;
     private final Clock clock;
 
@@ -66,6 +68,16 @@ public class RentalServiceImpl implements RentalService {
         validateRentalRequest(car, renter, rentalRequestDTO);
 
         Rental saved = rentalRepository.saveAndFlush(buildRental(car, renter, rentalRequestDTO));
+
+        historyService.recordUserTransition(
+                saved,
+                null,
+                RentalStatus.PENDING,
+                renter,
+                null,
+                null,
+                LocalDateTime.now(clock)
+        );
 
         return modelMapper.map(saved, RentalResponseDTO.class);
     }
@@ -108,9 +120,12 @@ public class RentalServiceImpl implements RentalService {
 
     @Override
     public RentalStatusResponseDTO updateRentalStatus(Long rentalId, Long userId, RentalStatusUpdateDTO statusUpdateDTO) {
-        userValidationService.verifyUserExists(userId);
+        User actorUser = userValidationService.getUserOrThrow(userId);
 
         RentalStatus newStatus = statusUpdateDTO.getStatus();
+        String cancellationDetails = normalizeCancellationDetails(statusUpdateDTO.getCancellationDetails());
+
+        validateTransitionMetadata(newStatus, statusUpdateDTO.getCancellationReason(), cancellationDetails);
 
         lockCarForRentalStatusUpdate(rentalId, newStatus);
 
@@ -126,10 +141,48 @@ public class RentalServiceImpl implements RentalService {
 
         handleTransitionSideEffects(updatedRental, currentStatus, newStatus);
 
+        historyService.recordUserTransition(
+                updatedRental,
+                currentStatus,
+                newStatus,
+                actorUser,
+                statusUpdateDTO.getCancellationReason(),
+                cancellationDetails,
+                updatedRental.getStatusUpdatedAt()
+        );
+
         RentalStatusResponseDTO responseDTO = modelMapper.map(updatedRental, RentalStatusResponseDTO.class);
         responseDTO.setOldStatus(currentStatus);
 
         return responseDTO;
+    }
+
+    private String normalizeCancellationDetails(String cancellationDetails) {
+        if (cancellationDetails == null) {
+            return null;
+        }
+
+        String normalizedDetails = cancellationDetails.strip();
+
+        return normalizedDetails.isEmpty() ? null : normalizedDetails;
+    }
+
+    private void validateTransitionMetadata(
+            RentalStatus newStatus,
+            RentalCancellationReason cancellationReason,
+            String cancellationDetails
+    ) {
+        if (newStatus == RentalStatus.CANCELLED) {
+            if (cancellationReason == null) {
+                throw new InvalidOperationException("Cancellation reason is required");
+            }
+
+            return;
+        }
+
+        if (cancellationReason != null || cancellationDetails != null) {
+            throw new InvalidOperationException("Cancellation information is allowed only when cancelling a rental");
+        }
     }
 
     private void lockCarForRentalStatusUpdate(Long rentalId, RentalStatus newStatus) {

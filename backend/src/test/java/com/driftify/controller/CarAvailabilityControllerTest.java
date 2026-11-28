@@ -179,7 +179,8 @@ class CarAvailabilityControllerTest {
                         "Invalid enum field value"
                 ))
                 .andExpect(jsonPath("$.error").value(
-                        "Invalid value provided. Check enum fields such as fuelType, transmission, status, or reason."
+                        "Invalid value 'VACATION' for field 'reason'. Supported values are: "
+                                + "RENTED, MAINTENANCE, PERSONAL_USE, OTHER."
                 ));
 
         verifyNoInteractions(availabilityService);

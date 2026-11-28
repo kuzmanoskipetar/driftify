@@ -163,12 +163,18 @@ Early return is allowed.
 The application records the actual return time in `returnedAt`. It does not
 force the owner to wait until the scheduled end date.
 
+Returning a car before its scheduled end date does not reduce the agreed rental
+price and does not automatically create a refund. The owner reserved the car for
+the complete booked period and may have declined other rental requests for those
+dates.
+
 ### 4.4 Completion
 
 A returned rental may be completed immediately.
 
-Completion confirms that the operational rental process is finished. Payment
-settlement rules will be defined separately during payment implementation.
+Completion confirms that the operational rental process is finished. It does not
+recalculate the rental price or initiate a refund, including when the car was
+returned early.
 
 ## 5. Cancellation deadline
 

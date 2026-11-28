@@ -286,6 +286,10 @@ public class RentalController {
                     unavailable. Cancelling an approved rental releases its rental-managed dates.
                     If payment was already completed, the remaining refundable amount is queued
                     for refund after the cancellation transaction commits.
+
+                    Returning a car before its scheduled end date does not reduce the agreed
+                    rental price or automatically initiate a refund. Completing an early-returned
+                    rental keeps the original payment amounts unchanged.
                     """
     )
     @ApiResponses({

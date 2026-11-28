@@ -362,7 +362,7 @@ class RentalServiceImplTest {
     }
 
     @Test
-    void shouldAllowEarlyReturnAndRecordTimestamp() {
+    void shouldAllowEarlyReturnWithoutStartingRefundAndRecordTimestamp() {
         Rental rental = createRental(
                 RentalStatus.PICKED_UP,
                 FIXED_DATE.minusDays(2),
@@ -381,10 +381,12 @@ class RentalServiceImplTest {
         assertEquals(RentalStatus.RETURNED, rental.getStatus());
         assertEquals(FIXED_DATE_TIME, rental.getStatusUpdatedAt());
         assertEquals(FIXED_DATE_TIME, rental.getReturnedAt());
+
+        verifyNoInteractions(paymentService);
     }
 
     @Test
-    void shouldAllowImmediateCompletionAfterReturnAndRecordTimestamp() {
+    void shouldAllowImmediateCompletionWithoutStartingRefundAndRecordTimestamp() {
         Rental rental = createRental(
                 RentalStatus.RETURNED,
                 FIXED_DATE.minusDays(2),
@@ -403,6 +405,8 @@ class RentalServiceImplTest {
         assertEquals(RentalStatus.COMPLETED, rental.getStatus());
         assertEquals(FIXED_DATE_TIME, rental.getStatusUpdatedAt());
         assertEquals(FIXED_DATE_TIME, rental.getCompletedAt());
+
+        verifyNoInteractions(paymentService);
     }
 
     @Test

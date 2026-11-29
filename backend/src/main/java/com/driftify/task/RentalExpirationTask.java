@@ -1,6 +1,5 @@
 package com.driftify.task;
 
-import com.driftify.model.enumeration.RentalStatus;
 import com.driftify.repository.RentalRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -23,12 +22,6 @@ public class RentalExpirationTask {
     public void expireStalePendingRentals() {
         LocalDate today = LocalDate.now(clock);
 
-        rentalRepository.expirePendingRentalsStartingBefore(
-                today,
-                RentalStatus.PENDING,
-                RentalStatus.EXPIRED,
-                LocalDateTime.now(clock)
-        );
-
+        rentalRepository.expirePendingRentalsStartingBefore(today, LocalDateTime.now(clock));
     }
 }

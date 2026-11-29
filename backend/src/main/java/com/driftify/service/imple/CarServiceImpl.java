@@ -8,7 +8,6 @@ import com.driftify.model.dto.CarRequestDTO;
 import com.driftify.model.dto.CarResponseDTO;
 import com.driftify.model.dto.CarUpdateDTO;
 import com.driftify.model.embedded.Address;
-import com.driftify.model.enumeration.RentalStatus;
 import com.driftify.repository.CarRepository;
 import com.driftify.repository.RentalRepository;
 import com.driftify.service.CarService;
@@ -56,12 +55,7 @@ public class CarServiceImpl implements CarService {
 
         car.setDeletedAt(deletedAt);
 
-        rentalRepository.markPendingRentalsAsUnavailableForDeactivatedCar(
-                carId,
-                RentalStatus.PENDING,
-                RentalStatus.UNAVAILABLE,
-                deletedAt
-        );
+        rentalRepository.markPendingRentalsAsUnavailableForDeactivatedCar(carId, deletedAt);
     }
 
     @Override

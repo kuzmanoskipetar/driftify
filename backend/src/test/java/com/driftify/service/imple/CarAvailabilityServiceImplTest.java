@@ -156,8 +156,6 @@ class CarAvailabilityServiceImplTest {
                 CAR_ID,
                 START_DATE,
                 END_DATE,
-                RentalStatus.PENDING,
-                RentalStatus.UNAVAILABLE,
                 BLOCKED_AT
         );
     }

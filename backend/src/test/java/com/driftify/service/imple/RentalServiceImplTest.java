@@ -296,8 +296,6 @@ class RentalServiceImplTest {
                 RENTAL_ID,
                 FIXED_DATE,
                 FIXED_DATE.plusDays(3),
-                RentalStatus.PENDING,
-                RentalStatus.UNAVAILABLE,
                 FIXED_DATE_TIME
         );
     }
@@ -563,8 +561,6 @@ class RentalServiceImplTest {
                         anyLong(),
                         any(LocalDate.class),
                         any(LocalDate.class),
-                        any(RentalStatus.class),
-                        any(RentalStatus.class),
                         any(LocalDateTime.class)
                 );
     }
@@ -628,8 +624,6 @@ class RentalServiceImplTest {
                         RENTAL_ID,
                         rental.getStartDate(),
                         rental.getEndDate(),
-                        RentalStatus.PENDING,
-                        RentalStatus.UNAVAILABLE,
                         FIXED_DATE_TIME
                 );
     }

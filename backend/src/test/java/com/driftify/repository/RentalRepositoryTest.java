@@ -2,11 +2,13 @@ package com.driftify.repository;
 
 import com.driftify.model.Car;
 import com.driftify.model.Rental;
+import com.driftify.model.RentalStatusHistory;
 import com.driftify.model.User;
 import com.driftify.model.embedded.Address;
 import com.driftify.model.enumeration.FuelType;
 import com.driftify.model.enumeration.PaymentStatus;
 import com.driftify.model.enumeration.RentalStatus;
+import com.driftify.model.enumeration.RentalTransitionActorType;
 import com.driftify.model.enumeration.Transmission;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,6 +30,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 @DataJpaTest(showSql = false)
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
@@ -50,6 +53,9 @@ class RentalRepositoryTest {
 
     @Autowired
     private RentalRepository rentalRepository;
+
+    @Autowired
+    private RentalStatusHistoryRepository historyRepository;
 
     @DynamicPropertySource
     static void configureDatabase(DynamicPropertyRegistry registry) {
@@ -131,8 +137,6 @@ class RentalRepositoryTest {
                 approvedRental.getId(),
                 approvedRental.getStartDate(),
                 approvedRental.getEndDate(),
-                RentalStatus.PENDING,
-                RentalStatus.UNAVAILABLE,
                 updatedAt
         );
 
@@ -142,6 +146,18 @@ class RentalRepositoryTest {
                 () -> assertRentalState(approvedRental.getId(), RentalStatus.APPROVED, null),
                 () -> assertRentalState(overlappingStart.getId(), RentalStatus.UNAVAILABLE, updatedAt),
                 () -> assertRentalState(overlappingEnd.getId(), RentalStatus.UNAVAILABLE, updatedAt),
+                () -> assertSystemHistory(
+                        overlappingStart.getId(),
+                        RentalStatus.PENDING,
+                        RentalStatus.UNAVAILABLE,
+                        updatedAt
+                ),
+                () -> assertSystemHistory(
+                        overlappingEnd.getId(),
+                        RentalStatus.PENDING,
+                        RentalStatus.UNAVAILABLE,
+                        updatedAt
+                ),
                 () -> assertRentalState(touchingStart.getId(), RentalStatus.PENDING, null),
                 () -> assertRentalState(touchingEnd.getId(), RentalStatus.PENDING, null),
                 () -> assertRentalState(alreadyRejected.getId(), RentalStatus.REJECTED, null),
@@ -204,8 +220,6 @@ class RentalRepositoryTest {
                 blockedCar.getId(),
                 AUGUST_10,
                 AUGUST_15,
-                RentalStatus.PENDING,
-                RentalStatus.UNAVAILABLE,
                 updatedAt
         );
 
@@ -213,6 +227,12 @@ class RentalRepositoryTest {
 
         assertAll(
                 () -> assertRentalState(overlappingRental.getId(), RentalStatus.UNAVAILABLE, updatedAt),
+                () -> assertSystemHistory(
+                        overlappingRental.getId(),
+                        RentalStatus.PENDING,
+                        RentalStatus.UNAVAILABLE,
+                        updatedAt
+                ),
                 () -> assertRentalState(endingAtBlockedStart.getId(), RentalStatus.PENDING, null),
                 () -> assertRentalState(startingAtBlockedEnd.getId(), RentalStatus.PENDING, null),
                 () -> assertRentalState(approvedRental.getId(), RentalStatus.APPROVED, null),
@@ -266,8 +286,6 @@ class RentalRepositoryTest {
 
         rentalRepository.expirePendingRentalsStartingBefore(
                 today,
-                RentalStatus.PENDING,
-                RentalStatus.EXPIRED,
                 expiredAt
         );
 
@@ -275,6 +293,12 @@ class RentalRepositoryTest {
 
         assertAll(
                 () -> assertRentalState(stalePendingRental.getId(), RentalStatus.EXPIRED, expiredAt),
+                () -> assertSystemHistory(
+                        stalePendingRental.getId(),
+                        RentalStatus.PENDING,
+                        RentalStatus.EXPIRED,
+                        expiredAt
+                ),
                 () -> assertRentalState(startingToday.getId(), RentalStatus.PENDING, null),
                 () -> assertRentalState(futurePendingRental.getId(), RentalStatus.PENDING, null),
                 () -> assertRentalState(staleApprovedRental.getId(), RentalStatus.APPROVED, null)
@@ -318,8 +342,6 @@ class RentalRepositoryTest {
 
         rentalRepository.markPendingRentalsAsUnavailableForDeactivatedCar(
                 deactivatedCar.getId(),
-                RentalStatus.PENDING,
-                RentalStatus.UNAVAILABLE,
                 updatedAt
         );
 
@@ -327,6 +349,12 @@ class RentalRepositoryTest {
 
         assertAll(
                 () -> assertRentalState(pendingRental.getId(), RentalStatus.UNAVAILABLE, updatedAt),
+                () -> assertSystemHistory(
+                        pendingRental.getId(),
+                        RentalStatus.PENDING,
+                        RentalStatus.UNAVAILABLE,
+                        updatedAt
+                ),
                 () -> assertRentalState(approvedRental.getId(), RentalStatus.APPROVED, null),
                 () -> assertRentalState(otherCarRental.getId(), RentalStatus.PENDING, null)
         );
@@ -393,6 +421,27 @@ class RentalRepositoryTest {
         assertAll(
                 () -> assertEquals(expectedStatus, rental.getStatus()),
                 () -> assertEquals(expectedStatusUpdatedAt, rental.getStatusUpdatedAt())
+        );
+    }
+
+    private void assertSystemHistory(
+            Long rentalId,
+            RentalStatus oldStatus,
+            RentalStatus newStatus,
+            LocalDateTime transitionedAt
+    ) {
+        RentalStatusHistory history = historyRepository
+                .findByRentalIdOrderByTransitionedAtAscIdAsc(rentalId)
+                .get(0);
+
+        assertAll(
+                () -> assertEquals(oldStatus, history.getOldStatus()),
+                () -> assertEquals(newStatus, history.getNewStatus()),
+                () -> assertEquals(RentalTransitionActorType.SYSTEM, history.getActorType()),
+                () -> assertNull(history.getActorUser()),
+                () -> assertNull(history.getCancellationReason()),
+                () -> assertNull(history.getCancellationDetails()),
+                () -> assertEquals(transitionedAt, history.getTransitionedAt())
         );
     }
 

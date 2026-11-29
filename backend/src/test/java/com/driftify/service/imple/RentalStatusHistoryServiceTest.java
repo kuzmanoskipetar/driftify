@@ -67,4 +67,38 @@ class RentalStatusHistoryServiceTest {
                 () -> assertEquals(TRANSITION_TIME, history.getTransitionedAt())
         );
     }
+
+    @Test
+    void shouldRecordSystemTransitionWithoutUserOrCancellationInformation() {
+        Rental rental = Rental.builder()
+                .id(100L)
+                .build();
+
+        RentalStatusHistoryService historyService = new RentalStatusHistoryService(historyRepository);
+
+        historyService.recordSystemTransition(
+                rental,
+                RentalStatus.PENDING,
+                RentalStatus.EXPIRED,
+                TRANSITION_TIME
+        );
+
+        ArgumentCaptor<RentalStatusHistory> historyCaptor =
+                ArgumentCaptor.forClass(RentalStatusHistory.class);
+
+        verify(historyRepository).save(historyCaptor.capture());
+
+        RentalStatusHistory history = historyCaptor.getValue();
+
+        assertAll(
+                () -> assertSame(rental, history.getRental()),
+                () -> assertEquals(RentalStatus.PENDING, history.getOldStatus()),
+                () -> assertEquals(RentalStatus.EXPIRED, history.getNewStatus()),
+                () -> assertEquals(RentalTransitionActorType.SYSTEM, history.getActorType()),
+                () -> assertNull(history.getActorUser()),
+                () -> assertNull(history.getCancellationReason()),
+                () -> assertNull(history.getCancellationDetails()),
+                () -> assertEquals(TRANSITION_TIME, history.getTransitionedAt())
+        );
+    }
 }

@@ -43,8 +43,6 @@ class RentalExpirationTaskTest {
 
         verify(rentalRepository).expirePendingRentalsStartingBefore(
                 LocalDate.of(2026, 9, 29),
-                RentalStatus.PENDING,
-                RentalStatus.EXPIRED,
                 LocalDateTime.of(
                         2026,
                         9,

@@ -6,7 +6,6 @@ import com.driftify.model.Car;
 import com.driftify.model.CarAvailability;
 import com.driftify.model.dto.CarAvailabilityRequestDTO;
 import com.driftify.model.dto.CarAvailabilityResponseDTO;
-import com.driftify.model.enumeration.RentalStatus;
 import com.driftify.model.enumeration.UnavailabilityReason;
 import com.driftify.repository.CarAvailabilityRepository;
 import com.driftify.repository.RentalRepository;
@@ -92,8 +91,6 @@ public class CarAvailabilityServiceImpl implements CarAvailabilityService {
                 carId,
                 startDate,
                 endDate,
-                RentalStatus.PENDING,
-                RentalStatus.UNAVAILABLE,
                 LocalDateTime.now(clock)
         );
     }

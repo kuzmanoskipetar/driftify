@@ -212,9 +212,9 @@ The rental stores:
 - `returnedAt`: when the rental first entered `RETURNED`
 - `completedAt`: when the rental first entered `COMPLETED`
 
-`statusUpdatedAt` contains only the latest transition time. User-driven rental
-transitions are additionally written to the append-only `rental_status_history`
-timeline with:
+`statusUpdatedAt` contains only the latest transition time. Every user-driven
+and system-driven rental transition is additionally written to the append-only
+`rental_status_history` timeline with:
 
 - Old status
 - New status
@@ -224,8 +224,9 @@ timeline with:
 - Cancellation reason and optional details
 
 Rental creation is recorded as `null -> PENDING`. System-driven transitions to
-`EXPIRED` and `UNAVAILABLE` require separate integration because they currently
-use bulk database updates.
+`EXPIRED` and `UNAVAILABLE` are recorded with actor type `SYSTEM` and no actor
+user or cancellation information. Bulk status updates write their matching
+history rows atomically in the same PostgreSQL statement.
 
 Cancellation requires one of these structured reasons:
 

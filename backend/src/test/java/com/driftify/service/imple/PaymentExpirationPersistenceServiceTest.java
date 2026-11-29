@@ -59,6 +59,9 @@ class PaymentExpirationPersistenceServiceTest {
     @Mock
     private CarAvailabilityService carAvailabilityService;
 
+    @Mock
+    private RentalStatusHistoryService historyService;
+
     private PaymentExpirationPersistenceService paymentExpirationPersistenceService;
 
     @BeforeEach
@@ -73,6 +76,7 @@ class PaymentExpirationPersistenceServiceTest {
                 rentalRepository,
                 carValidationService,
                 carAvailabilityService,
+                historyService,
                 clock
         );
     }
@@ -108,6 +112,12 @@ class PaymentExpirationPersistenceServiceTest {
         lockOrder.verify(paymentRepository).findByIdForUpdate(PAYMENT_ID);
 
         verify(carAvailabilityService).unblockCarDatesInternal(CAR_ID, START_DATE, END_DATE);
+        verify(historyService).recordSystemTransition(
+                rental,
+                RentalStatus.APPROVED,
+                RentalStatus.EXPIRED,
+                CURRENT_TIME
+        );
         verify(paymentRepository, never()).save(any(Payment.class));
         verify(rentalRepository, never()).save(any(Rental.class));
     }

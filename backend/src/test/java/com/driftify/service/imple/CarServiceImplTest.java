@@ -174,8 +174,6 @@ class CarServiceImplTest {
 
         verify(rentalRepository).markPendingRentalsAsUnavailableForDeactivatedCar(
                 CAR_ID,
-                RentalStatus.PENDING,
-                RentalStatus.UNAVAILABLE,
                 DELETION_TIME
         );
 

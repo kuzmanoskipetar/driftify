@@ -30,17 +30,33 @@ public interface RentalRepository extends JpaRepository<Rental, Long> {
     long countByRenterId(Long renterId);
 
     @Modifying(flushAutomatically = true)
-    @Query("""
-            UPDATE Rental rental
-            SET rental.status = :unavailableStatus,
-                rental.statusUpdatedAt = :updatedAt
-            WHERE rental.car.id = :carId
-              AND rental.status = :pendingStatus
-            """)
+    @Query(value = """
+            WITH updated_rentals AS (
+                UPDATE rentals
+                SET status = 'UNAVAILABLE',
+                    status_updated_at = :updatedAt
+                WHERE car_id = :carId
+                  AND status = 'PENDING'
+                RETURNING id
+            )
+            INSERT INTO rental_status_history (
+                id,
+                rental_id,
+                old_status,
+                new_status,
+                actor_type,
+                transitioned_at
+            )
+            SELECT nextval('rental_status_history_seq'),
+                   id,
+                   'PENDING',
+                   'UNAVAILABLE',
+                   'SYSTEM',
+                   :updatedAt
+            FROM updated_rentals
+            """, nativeQuery = true)
     void markPendingRentalsAsUnavailableForDeactivatedCar(
             @Param("carId") Long carId,
-            @Param("pendingStatus") RentalStatus pendingStatus,
-            @Param("unavailableStatus") RentalStatus unavailableStatus,
             @Param("updatedAt") LocalDateTime updatedAt
     );
 
@@ -61,57 +77,105 @@ public interface RentalRepository extends JpaRepository<Rental, Long> {
     BigDecimal calculateTotalSpentByRenterAndStatus(@Param("renterId") Long renterId, @Param("status") RentalStatus status);
 
     @Modifying(flushAutomatically = true)
-    @Query("""
-            UPDATE Rental rental
-            SET rental.status = :unavailableStatus,
-                rental.statusUpdatedAt = :updatedAt
-            WHERE rental.car.id = :carId
-              AND rental.id <> :approvedRentalId
-              AND rental.status = :pendingStatus
-              AND rental.startDate < :approvedEndDate
-              AND rental.endDate > :approvedStartDate
-            """)
+    @Query(value = """
+            WITH updated_rentals AS (
+                UPDATE rentals
+                SET status = 'UNAVAILABLE',
+                    status_updated_at = :updatedAt
+                WHERE car_id = :carId
+                  AND id <> :approvedRentalId
+                  AND status = 'PENDING'
+                  AND start_date < :approvedEndDate
+                  AND end_date > :approvedStartDate
+                RETURNING id
+            )
+            INSERT INTO rental_status_history (
+                id,
+                rental_id,
+                old_status,
+                new_status,
+                actor_type,
+                transitioned_at
+            )
+            SELECT nextval('rental_status_history_seq'),
+                   id,
+                   'PENDING',
+                   'UNAVAILABLE',
+                   'SYSTEM',
+                   :updatedAt
+            FROM updated_rentals
+            """, nativeQuery = true)
     void markOverlappingPendingRentalsAsUnavailable(
             @Param("carId") Long carId,
             @Param("approvedRentalId") Long approvedRentalId,
             @Param("approvedStartDate") LocalDate approvedStartDate,
             @Param("approvedEndDate") LocalDate approvedEndDate,
-            @Param("pendingStatus") RentalStatus pendingStatus,
-            @Param("unavailableStatus") RentalStatus unavailableStatus,
             @Param("updatedAt") LocalDateTime updatedAt
     );
 
     @Modifying(flushAutomatically = true)
-    @Query("""
-            UPDATE Rental rental
-            SET rental.status = :unavailableStatus,
-                rental.statusUpdatedAt = :updatedAt
-            WHERE rental.car.id = :carId
-              AND rental.status = :pendingStatus
-              AND rental.startDate < :blockedEndDate
-              AND rental.endDate > :blockedStartDate
-            """)
+    @Query(value = """
+            WITH updated_rentals AS (
+                UPDATE rentals
+                SET status = 'UNAVAILABLE',
+                    status_updated_at = :updatedAt
+                WHERE car_id = :carId
+                  AND status = 'PENDING'
+                  AND start_date < :blockedEndDate
+                  AND end_date > :blockedStartDate
+                RETURNING id
+            )
+            INSERT INTO rental_status_history (
+                id,
+                rental_id,
+                old_status,
+                new_status,
+                actor_type,
+                transitioned_at
+            )
+            SELECT nextval('rental_status_history_seq'),
+                   id,
+                   'PENDING',
+                   'UNAVAILABLE',
+                   'SYSTEM',
+                   :updatedAt
+            FROM updated_rentals
+            """, nativeQuery = true)
     void markPendingRentalsAsUnavailableForBlockedPeriod(
             @Param("carId") Long carId,
             @Param("blockedStartDate") LocalDate blockedStartDate,
             @Param("blockedEndDate") LocalDate blockedEndDate,
-            @Param("pendingStatus") RentalStatus pendingStatus,
-            @Param("unavailableStatus") RentalStatus unavailableStatus,
             @Param("updatedAt") LocalDateTime updatedAt
     );
 
-    @Modifying
-    @Query("""
-            UPDATE Rental rental
-            SET rental.status = :expiredStatus,
-                rental.statusUpdatedAt = :expiredAt
-            WHERE rental.status = :pendingStatus
-              AND rental.startDate < :today
-            """)
+    @Modifying(flushAutomatically = true)
+    @Query(value = """
+            WITH updated_rentals AS (
+                UPDATE rentals
+                SET status = 'EXPIRED',
+                    status_updated_at = :expiredAt
+                WHERE status = 'PENDING'
+                  AND start_date < :today
+                RETURNING id
+            )
+            INSERT INTO rental_status_history (
+                id,
+                rental_id,
+                old_status,
+                new_status,
+                actor_type,
+                transitioned_at
+            )
+            SELECT nextval('rental_status_history_seq'),
+                   id,
+                   'PENDING',
+                   'EXPIRED',
+                   'SYSTEM',
+                   :expiredAt
+            FROM updated_rentals
+            """, nativeQuery = true)
     void expirePendingRentalsStartingBefore(
             @Param("today") LocalDate today,
-            @Param("pendingStatus") RentalStatus pendingStatus,
-            @Param("expiredStatus") RentalStatus expiredStatus,
             @Param("expiredAt") LocalDateTime expiredAt
     );
 

@@ -373,8 +373,6 @@ public class RentalServiceImpl implements RentalService {
                 rental.getId(),
                 rental.getStartDate(),
                 rental.getEndDate(),
-                RentalStatus.PENDING,
-                RentalStatus.UNAVAILABLE,
                 rental.getStatusUpdatedAt()
         );
     }

@@ -43,4 +43,22 @@ public class RentalStatusHistoryService {
 
         historyRepository.save(history);
     }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordSystemTransition(
+            Rental rental,
+            RentalStatus oldStatus,
+            RentalStatus newStatus,
+            LocalDateTime transitionedAt
+    ) {
+        RentalStatusHistory history = RentalStatusHistory.builder()
+                .rental(rental)
+                .oldStatus(oldStatus)
+                .newStatus(newStatus)
+                .actorType(RentalTransitionActorType.SYSTEM)
+                .transitionedAt(transitionedAt)
+                .build();
+
+        historyRepository.save(history);
+    }
 }

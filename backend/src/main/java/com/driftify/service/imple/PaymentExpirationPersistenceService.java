@@ -26,6 +26,7 @@ public class PaymentExpirationPersistenceService {
     private final RentalRepository rentalRepository;
     private final CarValidationService carValidationService;
     private final CarAvailabilityService carAvailabilityService;
+    private final RentalStatusHistoryService historyService;
     private final Clock clock;
 
     @Transactional
@@ -48,6 +49,13 @@ public class PaymentExpirationPersistenceService {
 
         rental.setStatus(RentalStatus.EXPIRED);
         rental.setStatusUpdatedAt(expiredAt);
+
+        historyService.recordSystemTransition(
+                rental,
+                RentalStatus.APPROVED,
+                RentalStatus.EXPIRED,
+                expiredAt
+        );
 
         carAvailabilityService.unblockCarDatesInternal(
                 candidate.carId(),

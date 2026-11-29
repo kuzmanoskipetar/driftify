@@ -152,9 +152,14 @@ Approving on the pickup date is currently allowed.
 
 ### 4.2 Pickup
 
-A rental cannot be marked as picked up before its scheduled start date.
+A rental's pickup window opens at 14:00 on its inclusive start date.
 
-It also cannot be marked as picked up on or after its exclusive return date.
+The renter may collect the car at any later time during the paid rental window,
+but the rental cannot be marked as picked up on or after 10:00 on its exclusive
+return date. A late voluntary pickup does not reduce the agreed rental price.
+
+The interval from 10:00 until the next rental's 14:00 pickup opening is reserved
+for vehicle inspection, cleaning, and preparation.
 
 ### 4.3 Return
 
@@ -211,6 +216,8 @@ The rental stores:
 - `pickedUpAt`: when the rental first entered `PICKED_UP`
 - `returnedAt`: when the rental first entered `RETURNED`
 - `completedAt`: when the rental first entered `COMPLETED`
+- `scheduledPickupAt`: 14:00 on the inclusive start date
+- `scheduledReturnAt`: 10:00 on the exclusive return date
 
 `statusUpdatedAt` contains only the latest transition time. Every user-driven
 and system-driven rental transition is additionally written to the append-only
@@ -239,6 +246,14 @@ OTHER
 ```
 
 Optional cancellation details are trimmed and limited to 500 characters.
+
+`NO_SHOW` is a terminal status reachable only from `APPROVED` through the system
+no-show process. Every five minutes, the application processes a bounded batch
+of paid, approved rentals whose scheduled return deadline has passed. Each
+eligible rental and its matching `APPROVED -> NO_SHOW` system history entry are
+written atomically. It is distinct from `COMPLETED`: a rental that was never
+picked up was not operationally completed. Because ordinary car and renter
+reviews require `COMPLETED`, a no-show rental is not eligible for either review.
 
 ## 7. Availability ownership
 

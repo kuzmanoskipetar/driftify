@@ -23,6 +23,10 @@ spring:
       mode: never
 
 application:
+  rental:
+    no-show:
+      check-interval: 5m
+      batch-size: 100
   cloudinary:
     cloud-name: test-cloud
     api-key: test-api-key

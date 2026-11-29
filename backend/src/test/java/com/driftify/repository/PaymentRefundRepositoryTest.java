@@ -386,6 +386,8 @@ class PaymentRefundRepositoryTest {
                 .renter(renter)
                 .startDate(LocalDate.of(2026, 12, 10))
                 .endDate(LocalDate.of(2026, 12, 15))
+                .scheduledPickupAt(LocalDate.of(2026, 12, 10).atTime(14, 0))
+                .scheduledReturnAt(LocalDate.of(2026, 12, 15).atTime(10, 0))
                 .status(RentalStatus.APPROVED)
                 .dailyRate(new BigDecimal("100.00"))
                 .totalDays(5L)

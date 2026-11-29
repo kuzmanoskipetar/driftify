@@ -55,13 +55,13 @@ class RentalServiceImplTest {
     private static final Long RENTAL_ID = 100L;
 
     private static final Instant FIXED_INSTANT =
-            Instant.parse("2026-06-10T10:15:30Z");
+            Instant.parse("2026-06-10T15:15:30Z");
 
     private static final LocalDate FIXED_DATE =
             LocalDate.of(2026, 6, 10);
 
     private static final LocalDateTime FIXED_DATE_TIME =
-            LocalDateTime.of(2026, 6, 10, 10, 15, 30);
+            LocalDateTime.of(2026, 6, 10, 15, 15, 30);
 
     @Mock
     private RentalRepository rentalRepository;
@@ -227,9 +227,10 @@ class RentalServiceImplTest {
     void shouldRejectRenterCancellationOneDayBeforePickup() {
         Rental rental = createRental(
                 RentalStatus.APPROVED,
-                FIXED_DATE.plusDays(1),
+                FIXED_DATE,
                 FIXED_DATE.plusDays(4)
         );
+        rental.setScheduledPickupAt(FIXED_DATE_TIME.plusMinutes(1));
 
         prepareCarLockForCancellation();
 
@@ -330,7 +331,7 @@ class RentalServiceImplTest {
 
     @ParameterizedTest
     @MethodSource("returnDatesAtOrBeforeCurrentDate")
-    void shouldRejectPickupOnOrAfterReturnDate(LocalDate returnDate) {
+    void shouldRejectPickupOnOrAfterScheduledReturnTime(LocalDate returnDate) {
         Rental rental = createRental(
                 RentalStatus.APPROVED,
                 returnDate.minusDays(2),
@@ -346,7 +347,7 @@ class RentalServiceImplTest {
         );
 
         assertAll(
-                () -> assertEquals("The rental cannot be marked as picked up on or after the return date", exception.getMessage()),
+                () -> assertEquals("The rental cannot be marked as picked up on or after the scheduled return time", exception.getMessage()),
                 () -> assertEquals(RentalStatus.APPROVED, rental.getStatus()),
                 () -> assertNull(rental.getStatusUpdatedAt()),
                 () -> assertNull(rental.getPickedUpAt())
@@ -357,7 +358,7 @@ class RentalServiceImplTest {
     }
 
     @Test
-    void shouldRejectPickupBeforeRentalStartDate() {
+    void shouldRejectPickupBeforeScheduledPickupTime() {
         Rental rental = createRental(
                 RentalStatus.APPROVED,
                 FIXED_DATE.plusDays(1),
@@ -377,7 +378,7 @@ class RentalServiceImplTest {
         );
 
         assertEquals(
-                "The rental cannot be marked as picked up before the pickup date",
+                "The rental cannot be marked as picked up before the scheduled pickup time",
                 exception.getMessage()
         );
         assertEquals(RentalStatus.APPROVED, rental.getStatus());
@@ -386,7 +387,7 @@ class RentalServiceImplTest {
     }
 
     @Test
-    void shouldAllowPickupOnRentalStartDateAndRecordTimestamp() {
+    void shouldAllowPickupAfterScheduledPickupTimeAndRecordTimestamp() {
         Rental rental = createRental(
                 RentalStatus.APPROVED,
                 FIXED_DATE,
@@ -817,7 +818,8 @@ class RentalServiceImplTest {
                     "UNAVAILABLE",
                     "EXPIRED",
                     "COMPLETED",
-                    "CANCELLED"
+                    "CANCELLED",
+                    "NO_SHOW"
             }
     )
     void shouldRejectTransitionFromTerminalStatus(RentalStatus terminalStatus) {
@@ -892,6 +894,8 @@ class RentalServiceImplTest {
         assertSame(renter, savedRental.getRenter());
         assertEquals(request.getStartDate(), savedRental.getStartDate());
         assertEquals(request.getEndDate(), savedRental.getEndDate());
+        assertEquals(request.getStartDate().atTime(14, 0), savedRental.getScheduledPickupAt());
+        assertEquals(request.getEndDate().atTime(10, 0), savedRental.getScheduledReturnAt());
         assertEquals(new BigDecimal("50.00"), savedRental.getDailyRate());
         assertEquals(3L, savedRental.getTotalDays());
         assertEquals(new BigDecimal("150.00"), savedRental.getTotalPrice());
@@ -1358,6 +1362,8 @@ class RentalServiceImplTest {
                 .renter(renter)
                 .startDate(startDate)
                 .endDate(endDate)
+                .scheduledPickupAt(startDate.atTime(14, 0))
+                .scheduledReturnAt(endDate.atTime(10, 0))
                 .status(status)
                 .build();
     }

@@ -40,6 +40,10 @@ application:
     email: ${ADMIN_EMAIL}
     password: ${ADMIN_PASSWORD}
     phone-number: ${ADMIN_PHONE_NUMBER}
+  rental:
+    no-show:
+      check-interval: ${RENTAL_NO_SHOW_CHECK_INTERVAL:5m}
+      batch-size: ${RENTAL_NO_SHOW_BATCH_SIZE:100}
   cloudinary:
     cloud-name: ${CLOUDINARY_CLOUD_NAME}
     api-key: ${CLOUDINARY_API_KEY}

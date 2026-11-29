@@ -25,6 +25,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
 import java.util.Map;
 import java.util.Set;
@@ -33,6 +34,9 @@ import java.util.Set;
 @RequiredArgsConstructor
 @Transactional
 public class RentalServiceImpl implements RentalService {
+
+    private static final LocalTime PICKUP_OPENING_TIME = LocalTime.of(14, 0);
+    private static final LocalTime RETURN_DEADLINE_TIME = LocalTime.of(10, 0);
 
     private final RentalRepository rentalRepository;
     private final CarValidationService carValidationService;
@@ -57,7 +61,8 @@ public class RentalServiceImpl implements RentalService {
             RentalStatus.UNAVAILABLE, Set.of(),
             RentalStatus.EXPIRED, Set.of(),
             RentalStatus.COMPLETED, Set.of(),
-            RentalStatus.CANCELLED, Set.of()
+            RentalStatus.CANCELLED, Set.of(),
+            RentalStatus.NO_SHOW, Set.of()
     );
 
     @Override
@@ -253,14 +258,14 @@ public class RentalServiceImpl implements RentalService {
     }
 
     private void validateTransitionTiming(Rental rental, RentalStatus newStatus) {
-        LocalDate today = LocalDate.now(clock);
+        LocalDateTime now = LocalDateTime.now(clock);
 
         if (newStatus == RentalStatus.APPROVED) {
-            validateApprovalDate(rental, today);
+            validateApprovalDate(rental, now.toLocalDate());
         }
 
         if (newStatus == RentalStatus.PICKED_UP) {
-            validatePickupDate(rental, today);
+            validatePickupTime(rental, now);
         }
     }
 
@@ -276,13 +281,13 @@ public class RentalServiceImpl implements RentalService {
         }
     }
 
-    private void validatePickupDate(Rental rental, LocalDate today) {
-        if (today.isBefore(rental.getStartDate())) {
-            throw new InvalidOperationException("The rental cannot be marked as picked up before the pickup date");
+    private void validatePickupTime(Rental rental, LocalDateTime now) {
+        if (now.isBefore(rental.getScheduledPickupAt())) {
+            throw new InvalidOperationException("The rental cannot be marked as picked up before the scheduled pickup time");
         }
 
-        if (!today.isBefore(rental.getEndDate())) {
-            throw new InvalidOperationException("The rental cannot be marked as picked up on or after the return date");
+        if (!now.isBefore(rental.getScheduledReturnAt())) {
+            throw new InvalidOperationException("The rental cannot be marked as picked up on or after the scheduled return time");
         }
     }
 
@@ -410,6 +415,8 @@ public class RentalServiceImpl implements RentalService {
                 .renter(renter)
                 .startDate(rentalRequestDTO.getStartDate())
                 .endDate(rentalRequestDTO.getEndDate())
+                .scheduledPickupAt(rentalRequestDTO.getStartDate().atTime(PICKUP_OPENING_TIME))
+                .scheduledReturnAt(rentalRequestDTO.getEndDate().atTime(RETURN_DEADLINE_TIME))
                 .dailyRate(car.getDailyRate())
                 .totalDays(totalDays)
                 .totalPrice(car.getDailyRate().multiply(BigDecimal.valueOf(totalDays)))

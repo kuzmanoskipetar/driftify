@@ -46,6 +46,12 @@ public class Rental {
     @Column(nullable = false)
     private LocalDate endDate;
 
+    @Column(name = "scheduled_pickup_at", nullable = false)
+    private LocalDateTime scheduledPickupAt;
+
+    @Column(name = "scheduled_return_at", nullable = false)
+    private LocalDateTime scheduledReturnAt;
+
     @Builder.Default
     @Column(nullable = false)
     @Enumerated(EnumType.STRING)

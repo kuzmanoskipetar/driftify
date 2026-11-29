@@ -49,6 +49,7 @@ public class RentalController {
                     Creates a pending rental request for an available car. The rental period uses
                     a half-open interval [startDate, endDate), where the start date is included and
                     the end date is the return date and is excluded from billing and availability.
+                    Pickup opens at 14:00 on startDate and return is due at 10:00 on endDate.
                     A user cannot rent their own car.
                     """
     )

@@ -179,6 +179,54 @@ public interface RentalRepository extends JpaRepository<Rental, Long> {
             @Param("expiredAt") LocalDateTime expiredAt
     );
 
+    @Modifying(flushAutomatically = true)
+    @Query(value = """
+            WITH no_show_candidates AS (
+                SELECT rental.id
+                FROM rentals rental
+                WHERE rental.status = 'APPROVED'
+                  AND rental.scheduled_return_at <= :noShowAt
+                  AND EXISTS (
+                      SELECT 1
+                      FROM payments payment
+                      WHERE payment.rental_id = rental.id
+                        AND payment.status = 'SUCCEEDED'
+                  )
+                ORDER BY rental.scheduled_return_at, rental.id
+                LIMIT :batchSize
+                FOR UPDATE SKIP LOCKED
+            ),
+            updated_rentals AS (
+                UPDATE rentals rental
+                SET status = 'NO_SHOW',
+                    status_updated_at = :noShowAt
+                FROM no_show_candidates candidate
+                WHERE rental.id = candidate.id
+                  AND rental.status = 'APPROVED'
+                  AND rental.scheduled_return_at <= :noShowAt
+                RETURNING rental.id
+            )
+            INSERT INTO rental_status_history (
+                id,
+                rental_id,
+                old_status,
+                new_status,
+                actor_type,
+                transitioned_at
+            )
+            SELECT nextval('rental_status_history_seq'),
+                   id,
+                   'APPROVED',
+                   'NO_SHOW',
+                   'SYSTEM',
+                   :noShowAt
+            FROM updated_rentals
+            """, nativeQuery = true)
+    void markPaidApprovedRentalsAsNoShow(
+            @Param("noShowAt") LocalDateTime noShowAt,
+            @Param("batchSize") int batchSize
+    );
+
     @Query("""
             SELECT rental.car.id
             FROM Rental rental

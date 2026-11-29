@@ -125,6 +125,8 @@ class RentalControllerTest {
                 .andExpect(jsonPath("$.renterId").value(USER_ID))
                 .andExpect(jsonPath("$.startDate").value("2027-01-10"))
                 .andExpect(jsonPath("$.endDate").value("2027-01-13"))
+                .andExpect(jsonPath("$.scheduledPickupAt").value("2027-01-10T14:00:00"))
+                .andExpect(jsonPath("$.scheduledReturnAt").value("2027-01-13T10:00:00"))
                 .andExpect(jsonPath("$.status").value("PENDING"))
                 .andExpect(jsonPath("$.totalDays").value(3))
                 .andExpect(jsonPath("$.totalPrice").value(300.00));
@@ -281,7 +283,7 @@ class RentalControllerTest {
                 .andExpect(jsonPath("$.error").value(
                         "Invalid value 'ACCEPTED' for field 'status'. Supported values are: "
                                 + "PENDING, APPROVED, REJECTED, UNAVAILABLE, EXPIRED, PICKED_UP, RETURNED, "
-                                + "COMPLETED, CANCELLED."
+                                + "COMPLETED, CANCELLED, NO_SHOW."
                 ));
 
         verifyNoInteractions(rentalService);
@@ -373,6 +375,8 @@ class RentalControllerTest {
                 .renterId(USER_ID)
                 .startDate(START_DATE)
                 .endDate(END_DATE)
+                .scheduledPickupAt(START_DATE.atTime(14, 0))
+                .scheduledReturnAt(END_DATE.atTime(10, 0))
                 .status(RentalStatus.PENDING)
                 .dailyRate(new BigDecimal("100.00"))
                 .totalDays(3L)

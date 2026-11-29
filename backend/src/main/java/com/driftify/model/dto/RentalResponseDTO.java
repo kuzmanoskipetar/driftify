@@ -19,6 +19,8 @@ public class RentalResponseDTO {
     private Long renterId;
     private LocalDate startDate;
     private LocalDate endDate;
+    private LocalDateTime scheduledPickupAt;
+    private LocalDateTime scheduledReturnAt;
     private RentalStatus status;
     private BigDecimal dailyRate;
     private Long totalDays;

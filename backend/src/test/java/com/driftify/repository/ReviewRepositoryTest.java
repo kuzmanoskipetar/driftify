@@ -203,6 +203,8 @@ class ReviewRepositoryTest {
                 .renter(renter)
                 .startDate(startDate)
                 .endDate(startDate.plusDays(2))
+                .scheduledPickupAt(startDate.atTime(14, 0))
+                .scheduledReturnAt(startDate.plusDays(2).atTime(10, 0))
                 .status(RentalStatus.COMPLETED)
                 .dailyRate(new BigDecimal("50.00"))
                 .totalDays(2L)

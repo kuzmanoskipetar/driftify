@@ -290,6 +290,8 @@ class RentalApprovalConcurrencyIntegrationTest {
                 .renter(renter)
                 .startDate(startDate)
                 .endDate(endDate)
+                .scheduledPickupAt(startDate.atTime(14, 0))
+                .scheduledReturnAt(endDate.atTime(10, 0))
                 .status(RentalStatus.PENDING)
                 .dailyRate(new BigDecimal("50.00"))
                 .totalDays(5L)

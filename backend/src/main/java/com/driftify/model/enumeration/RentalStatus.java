@@ -9,5 +9,6 @@ public enum RentalStatus {
     PICKED_UP,
     RETURNED,
     COMPLETED,
-    CANCELLED
+    CANCELLED,
+    NO_SHOW
 }

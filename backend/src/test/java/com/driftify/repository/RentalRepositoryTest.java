@@ -1,11 +1,14 @@
 package com.driftify.repository;
 
 import com.driftify.model.Car;
+import com.driftify.model.Payment;
 import com.driftify.model.Rental;
 import com.driftify.model.RentalStatusHistory;
 import com.driftify.model.User;
 import com.driftify.model.embedded.Address;
 import com.driftify.model.enumeration.FuelType;
+import com.driftify.model.enumeration.PaymentCurrency;
+import com.driftify.model.enumeration.PaymentState;
 import com.driftify.model.enumeration.PaymentStatus;
 import com.driftify.model.enumeration.RentalStatus;
 import com.driftify.model.enumeration.RentalTransitionActorType;
@@ -306,6 +309,60 @@ class RentalRepositoryTest {
     }
 
     @Test
+    void shouldMarkOnlyPaidOverdueApprovedRentalsAsNoShow() {
+        User owner = saveUser("no_show_owner", "no-show-owner@driftify.com", "+38970000141");
+        User renter = saveUser("no_show_renter", "no-show-renter@driftify.com", "+38970000142");
+
+        Car car = saveCar(owner, "No-show car");
+
+        Rental paidOverdueRental = saveRental(
+                car,
+                renter,
+                LocalDate.of(2026, 11, 10),
+                LocalDate.of(2026, 11, 15),
+                RentalStatus.APPROVED,
+                "250.00"
+        );
+        Rental unpaidOverdueRental = saveRental(
+                car,
+                renter,
+                LocalDate.of(2026, 11, 16),
+                LocalDate.of(2026, 11, 20),
+                RentalStatus.APPROVED,
+                "200.00"
+        );
+        Rental paidFutureRental = saveRental(
+                car,
+                renter,
+                LocalDate.of(2026, 12, 1),
+                LocalDate.of(2026, 12, 5),
+                RentalStatus.APPROVED,
+                "200.00"
+        );
+
+        saveSucceededPayment(paidOverdueRental);
+        saveSucceededPayment(paidFutureRental);
+
+        LocalDateTime noShowAt = LocalDateTime.of(2026, 11, 30, 10, 5);
+
+        rentalRepository.markPaidApprovedRentalsAsNoShow(noShowAt, 100);
+
+        entityManager.clear();
+
+        assertAll(
+                () -> assertRentalState(paidOverdueRental.getId(), RentalStatus.NO_SHOW, noShowAt),
+                () -> assertSystemHistory(
+                        paidOverdueRental.getId(),
+                        RentalStatus.APPROVED,
+                        RentalStatus.NO_SHOW,
+                        noShowAt
+                ),
+                () -> assertRentalState(unpaidOverdueRental.getId(), RentalStatus.APPROVED, null),
+                () -> assertRentalState(paidFutureRental.getId(), RentalStatus.APPROVED, null)
+        );
+    }
+
+    @Test
     void shouldMarkOnlyPendingRentalsOfDeactivatedCarAsUnavailable() {
         User owner = saveUser("deactivation_owner", "deactivation-owner@driftify.com", "+38970000131");
         User renter = saveUser("deactivation_renter", "deactivation-renter@driftify.com", "+38970000132");
@@ -458,6 +515,24 @@ class RentalRepositoryTest {
         return entityManager.persistAndFlush(user);
     }
 
+    private void saveSucceededPayment(Rental rental) {
+        LocalDateTime paymentTime = LocalDateTime.now();
+
+        Payment payment = Payment.builder()
+                .rental(rental)
+                .status(PaymentState.SUCCEEDED)
+                .currency(PaymentCurrency.EUR)
+                .grossAmount(rental.getTotalPrice())
+                .platformFeeAmount(rental.getTotalPrice().multiply(new BigDecimal("0.10")))
+                .ownerAmount(rental.getTotalPrice().multiply(new BigDecimal("0.90")))
+                .paymentDueAt(paymentTime.plusDays(1))
+                .statusUpdatedAt(paymentTime)
+                .paidAt(paymentTime)
+                .build();
+
+        entityManager.persistAndFlush(payment);
+    }
+
     private Car saveCar(User owner, String model) {
         Car car = Car.builder()
                 .owner(owner)
@@ -497,6 +572,8 @@ class RentalRepositoryTest {
                 .renter(renter)
                 .startDate(startDate)
                 .endDate(endDate)
+                .scheduledPickupAt(startDate.atTime(14, 0))
+                .scheduledReturnAt(endDate.atTime(10, 0))
                 .status(status)
                 .dailyRate(new BigDecimal("50.00"))
                 .totalDays(totalDays)

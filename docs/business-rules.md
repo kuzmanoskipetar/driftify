@@ -478,18 +478,43 @@ Future database migrations must define foreign-key behavior that preserves:
 User account deletion, anonymization and legal retention rules require a
 separate policy.
 
-## 15. Deferred decisions
+## 15. Dashboard financial totals
+
+Dashboard financial totals are derived from persisted payment results, not
+from rental lifecycle statuses. A rental status describes the operational
+journey, while a payment status describes whether money was successfully
+collected or returned.
+
+For both owner revenue and renter spending, the counted amount is:
+
+```text
+gross payment amount - successfully refunded amount
+```
+
+Only payments that were successfully collected are included. This includes
+payments currently in `SUCCEEDED`, `REFUND_PENDING`, `PARTIALLY_REFUNDED` or
+`REFUNDED`. `REFUND_PENDING` remains included because a requested or pending
+refund has not returned money yet. The `refundedAmount` changes only after a
+refund succeeds.
+
+Consequently:
+
+- A paid `COMPLETED` rental contributes its retained amount.
+- A paid renter `NO_SHOW` contributes its retained amount.
+- A partially refunded payment contributes only the amount still retained.
+- A fully refunded payment contributes zero.
+- An unpaid, processing or cancelled payment contributes zero.
+
+`totalRevenue` currently means retained booking revenue before payout and
+platform-fee settlement. It must not be presented as an already-transferred
+owner payout until a marketplace payout model is implemented.
+
+## 16. Deferred decisions
 
 The following are intentionally not part of the current business model:
 
-- Payment capture and refunds
-- No-show handling
-- Exact pickup time and grace periods
-- Rental status-history entity
-- Transition actor and reason
 - Email and phone verification
 - Refresh-token rotation
-- Cloudinary image storage
 - Partial availability conflict preview
 - Blind review publication
 - Review categories

@@ -29,6 +29,7 @@ import java.util.stream.Stream;
 public class UserServiceImpl implements UserService {
     private final UserRepository userRepository;
     private final RentalRepository rentalRepository;
+    private final PaymentRepository paymentRepository;
     private final CarReviewRepository carReviewRepository;
     private final RenterReviewRepository renterReviewRepository;
     private final CarRepository carRepository;
@@ -121,7 +122,7 @@ public class UserServiceImpl implements UserService {
                 .ongoingRentals(rentalRepository.countByCarOwnerIdAndStatus(userId, RentalStatus.PICKED_UP))
                 .awaitingCompletion(rentalRepository.countByCarOwnerIdAndStatus(userId, RentalStatus.RETURNED))
                 .completedRentals(rentalRepository.countByCarOwnerIdAndStatus(userId, RentalStatus.COMPLETED))
-                .totalRevenue(rentalRepository.calculateTotalRevenueForOwner(userId, RentalStatus.COMPLETED))
+                .totalRevenue(paymentRepository.calculateNetRevenueForOwner(userId))
                 .averageRating(roundRating(ratingStats.getAverageRating()))
                 .reviewCount(ratingStats.getReviewCount())
                 .build();
@@ -137,7 +138,7 @@ public class UserServiceImpl implements UserService {
                 .ongoingRentals(rentalRepository.countByRenterIdAndStatus(userId, RentalStatus.PICKED_UP))
                 .awaitingCompletion(rentalRepository.countByRenterIdAndStatus(userId, RentalStatus.RETURNED))
                 .completedRentals(rentalRepository.countByRenterIdAndStatus(userId, RentalStatus.COMPLETED))
-                .totalSpent(rentalRepository.calculateTotalSpentByRenterAndStatus(userId, RentalStatus.COMPLETED))
+                .totalSpent(paymentRepository.calculateNetSpentByRenter(userId))
                 .averageRating(roundRating(ratingStats.getAverageRating()))
                 .reviewCount(ratingStats.getReviewCount())
                 .build();

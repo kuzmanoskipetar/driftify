@@ -329,6 +329,144 @@ class PaymentRepositoryTest {
     }
 
     @Test
+    void shouldCalculateFinancialDashboardTotalsFromCollectedPaymentsAndSuccessfulRefunds() {
+        Rental completedRental = saveRental();
+        Rental noShowRental = saveAdditionalRental(completedRental);
+        Rental partiallyRefundedRental = saveAdditionalRental(completedRental);
+        Rental refundPendingRental = saveAdditionalRental(completedRental);
+        Rental fullyRefundedRental = saveAdditionalRental(completedRental);
+        Rental unpaidRental = saveAdditionalRental(completedRental);
+        Rental processingRental = saveAdditionalRental(completedRental);
+        Rental cancelledRental = saveAdditionalRental(completedRental);
+        LocalDateTime statusUpdatedAt = LocalDateTime.now().truncatedTo(ChronoUnit.MICROS);
+
+        completedRental.setStatus(RentalStatus.COMPLETED);
+        noShowRental.setStatus(RentalStatus.NO_SHOW);
+
+        Payment completedPayment = buildPayment(
+                completedRental,
+                GROSS_AMOUNT,
+                PLATFORM_FEE_AMOUNT,
+                OWNER_AMOUNT,
+                BigDecimal.ZERO,
+                statusUpdatedAt.plusHours(24),
+                statusUpdatedAt
+        );
+        completedPayment.setStatus(PaymentState.SUCCEEDED);
+
+        Payment noShowPayment = buildPayment(
+                noShowRental,
+                GROSS_AMOUNT,
+                PLATFORM_FEE_AMOUNT,
+                OWNER_AMOUNT,
+                BigDecimal.ZERO,
+                statusUpdatedAt.plusHours(24),
+                statusUpdatedAt
+        );
+        noShowPayment.setStatus(PaymentState.SUCCEEDED);
+
+        Payment partiallyRefundedPayment = buildPayment(
+                partiallyRefundedRental,
+                GROSS_AMOUNT,
+                PLATFORM_FEE_AMOUNT,
+                OWNER_AMOUNT,
+                new BigDecimal("200.00"),
+                statusUpdatedAt.plusHours(24),
+                statusUpdatedAt
+        );
+        partiallyRefundedPayment.setStatus(PaymentState.PARTIALLY_REFUNDED);
+
+        Payment refundPendingPayment = buildPayment(
+                refundPendingRental,
+                GROSS_AMOUNT,
+                PLATFORM_FEE_AMOUNT,
+                OWNER_AMOUNT,
+                new BigDecimal("100.00"),
+                statusUpdatedAt.plusHours(24),
+                statusUpdatedAt
+        );
+        refundPendingPayment.setStatus(PaymentState.REFUND_PENDING);
+
+        Payment fullyRefundedPayment = buildPayment(
+                fullyRefundedRental,
+                GROSS_AMOUNT,
+                PLATFORM_FEE_AMOUNT,
+                OWNER_AMOUNT,
+                GROSS_AMOUNT,
+                statusUpdatedAt.plusHours(24),
+                statusUpdatedAt
+        );
+        fullyRefundedPayment.setStatus(PaymentState.REFUNDED);
+
+        Payment unpaidPayment = buildPayment(
+                unpaidRental,
+                GROSS_AMOUNT,
+                PLATFORM_FEE_AMOUNT,
+                OWNER_AMOUNT,
+                BigDecimal.ZERO,
+                statusUpdatedAt.plusHours(24),
+                statusUpdatedAt
+        );
+
+        Payment processingPayment = buildPayment(
+                processingRental,
+                GROSS_AMOUNT,
+                PLATFORM_FEE_AMOUNT,
+                OWNER_AMOUNT,
+                BigDecimal.ZERO,
+                statusUpdatedAt.plusHours(24),
+                statusUpdatedAt
+        );
+        processingPayment.setStatus(PaymentState.PROCESSING);
+
+        Payment cancelledPayment = buildPayment(
+                cancelledRental,
+                GROSS_AMOUNT,
+                PLATFORM_FEE_AMOUNT,
+                OWNER_AMOUNT,
+                BigDecimal.ZERO,
+                statusUpdatedAt.plusHours(24),
+                statusUpdatedAt
+        );
+        cancelledPayment.setStatus(PaymentState.CANCELLED);
+
+        paymentRepository.saveAllAndFlush(List.of(
+                completedPayment,
+                noShowPayment,
+                partiallyRefundedPayment,
+                refundPendingPayment,
+                fullyRefundedPayment,
+                unpaidPayment,
+                processingPayment,
+                cancelledPayment
+        ));
+
+        Long ownerId = completedRental.getCar().getOwner().getId();
+        Long renterId = completedRental.getRenter().getId();
+
+        entityManager.clear();
+
+        BigDecimal ownerRevenue = paymentRepository.calculateNetRevenueForOwner(ownerId);
+        BigDecimal renterSpending = paymentRepository.calculateNetSpentByRenter(renterId);
+
+        assertAll(
+                () -> assertEquals(0, new BigDecimal("1700.00").compareTo(ownerRevenue)),
+                () -> assertEquals(0, new BigDecimal("1700.00").compareTo(renterSpending))
+        );
+    }
+
+    @Test
+    void shouldReturnZeroFinancialDashboardTotalsWhenUserHasNoCollectedPayments() {
+        BigDecimal ownerRevenue = paymentRepository.calculateNetRevenueForOwner(Long.MAX_VALUE);
+        BigDecimal renterSpending = paymentRepository.calculateNetSpentByRenter(Long.MAX_VALUE);
+
+        assertAll(
+                () -> assertEquals(0, BigDecimal.ZERO.compareTo(ownerRevenue)),
+                () -> assertEquals(0, BigDecimal.ZERO.compareTo(renterSpending))
+        );
+    }
+
+    @Test
     void shouldFindExpirationCandidatesInDeadlineAndIdOrder() {
         Rental firstRental = saveRental();
         Rental secondRental = saveAdditionalRental(firstRental);

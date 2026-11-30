@@ -418,7 +418,7 @@ class RentalRepositoryTest {
     }
 
     @Test
-    void shouldCalculateRentalCountsAndCompletedFinancialTotals() {
+    void shouldCalculateRentalCounts() {
         User owner = saveUser("dashboard_owner", "dashboard-owner@driftify.com", "+38970000141");
         User renter = saveUser("dashboard_renter", "dashboard-renter@driftify.com", "+38970000142");
         User unrelatedOwner = saveUser("unrelated_dashboard_owner", "unrelated-dashboard-owner@driftify.com", "+38970000143");
@@ -460,15 +460,10 @@ class RentalRepositoryTest {
                 "500.00"
         );
 
-        BigDecimal ownerRevenue = rentalRepository.calculateTotalRevenueForOwner(owner.getId(), RentalStatus.COMPLETED);
-        BigDecimal renterSpending = rentalRepository.calculateTotalSpentByRenterAndStatus(renter.getId(), RentalStatus.COMPLETED);
-
         assertAll(
                 () -> assertEquals(2L, rentalRepository.countByCarOwnerIdAndStatus(owner.getId(), RentalStatus.COMPLETED)),
                 () -> assertEquals(3L, rentalRepository.countByRenterIdAndStatus(renter.getId(), RentalStatus.COMPLETED)),
-                () -> assertEquals(4L, rentalRepository.countByRenterId(renter.getId())),
-                () -> assertEquals(0, new BigDecimal("250.00").compareTo(ownerRevenue)),
-                () -> assertEquals(0, new BigDecimal("750.00").compareTo(renterSpending))
+                () -> assertEquals(4L, rentalRepository.countByRenterId(renter.getId()))
         );
     }
 

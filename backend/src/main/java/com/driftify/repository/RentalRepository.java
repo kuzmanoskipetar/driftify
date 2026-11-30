@@ -9,7 +9,6 @@ import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Optional;
@@ -59,22 +58,6 @@ public interface RentalRepository extends JpaRepository<Rental, Long> {
             @Param("carId") Long carId,
             @Param("updatedAt") LocalDateTime updatedAt
     );
-
-    @Query("""
-            SELECT COALESCE(SUM(r.totalPrice), 0)
-            FROM Rental r
-            WHERE r.car.owner.id = :ownerId
-              AND r.status = :status
-            """)
-    BigDecimal calculateTotalRevenueForOwner(@Param("ownerId") Long ownerId, @Param("status") RentalStatus status);
-
-    @Query("""
-            SELECT COALESCE(SUM(r.totalPrice), 0)
-            FROM Rental r
-            WHERE r.renter.id = :renterId
-              AND r.status = :status
-            """)
-    BigDecimal calculateTotalSpentByRenterAndStatus(@Param("renterId") Long renterId, @Param("status") RentalStatus status);
 
     @Modifying(flushAutomatically = true)
     @Query(value = """

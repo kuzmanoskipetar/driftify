@@ -13,6 +13,7 @@ import com.driftify.model.dto.UserUpdateDTO;
 import com.driftify.model.enumeration.RentalStatus;
 import com.driftify.repository.CarRepository;
 import com.driftify.repository.CarReviewRepository;
+import com.driftify.repository.PaymentRepository;
 import com.driftify.repository.RentalRepository;
 import com.driftify.repository.RenterReviewRepository;
 import com.driftify.repository.UserRepository;
@@ -50,6 +51,9 @@ class UserServiceImplTest {
     private RentalRepository rentalRepository;
 
     @Mock
+    private PaymentRepository paymentRepository;
+
+    @Mock
     private CarReviewRepository carReviewRepository;
 
     @Mock
@@ -74,6 +78,7 @@ class UserServiceImplTest {
         userService = new UserServiceImpl(
                 userRepository,
                 rentalRepository,
+                paymentRepository,
                 carReviewRepository,
                 renterReviewRepository,
                 carRepository,
@@ -367,7 +372,7 @@ class UserServiceImplTest {
         when(rentalRepository.countByCarOwnerIdAndStatus(USER_ID, RentalStatus.COMPLETED))
                 .thenReturn(12L);
 
-        when(rentalRepository.calculateTotalRevenueForOwner(USER_ID, RentalStatus.COMPLETED))
+        when(paymentRepository.calculateNetRevenueForOwner(USER_ID))
                 .thenReturn(new BigDecimal("4200.00"));
 
         when(rentalRepository.countByRenterId(USER_ID))
@@ -388,7 +393,7 @@ class UserServiceImplTest {
         when(rentalRepository.countByRenterIdAndStatus(USER_ID, RentalStatus.COMPLETED))
                 .thenReturn(7L);
 
-        when(rentalRepository.calculateTotalSpentByRenterAndStatus(USER_ID, RentalStatus.COMPLETED))
+        when(paymentRepository.calculateNetSpentByRenter(USER_ID))
                 .thenReturn(new BigDecimal("1600.00"));
 
         DashboardResponseDTO response = userService.getDashboard(USER_ID);

@@ -13,6 +13,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -33,6 +34,32 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     boolean existsByRentalId(Long rentalId);
 
     boolean existsByRentalIdAndStatus(Long rentalId, PaymentState status);
+
+    @Query("""
+            SELECT COALESCE(SUM(payment.grossAmount - payment.refundedAmount), 0)
+            FROM Payment payment
+            WHERE payment.rental.car.owner.id = :ownerId
+              AND payment.status IN (
+                  com.driftify.model.enumeration.PaymentState.SUCCEEDED,
+                  com.driftify.model.enumeration.PaymentState.REFUND_PENDING,
+                  com.driftify.model.enumeration.PaymentState.PARTIALLY_REFUNDED,
+                  com.driftify.model.enumeration.PaymentState.REFUNDED
+              )
+            """)
+    BigDecimal calculateNetRevenueForOwner(@Param("ownerId") Long ownerId);
+
+    @Query("""
+            SELECT COALESCE(SUM(payment.grossAmount - payment.refundedAmount), 0)
+            FROM Payment payment
+            WHERE payment.rental.renter.id = :renterId
+              AND payment.status IN (
+                  com.driftify.model.enumeration.PaymentState.SUCCEEDED,
+                  com.driftify.model.enumeration.PaymentState.REFUND_PENDING,
+                  com.driftify.model.enumeration.PaymentState.PARTIALLY_REFUNDED,
+                  com.driftify.model.enumeration.PaymentState.REFUNDED
+              )
+            """)
+    BigDecimal calculateNetSpentByRenter(@Param("renterId") Long renterId);
 
     @Query("""
             SELECT new com.driftify.service.payment.PaymentExpirationCandidate(

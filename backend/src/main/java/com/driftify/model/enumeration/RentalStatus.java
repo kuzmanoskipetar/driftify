@@ -10,5 +10,6 @@ public enum RentalStatus {
     RETURNED,
     COMPLETED,
     CANCELLED,
-    NO_SHOW
+    NO_SHOW,
+    OWNER_NO_SHOW
 }

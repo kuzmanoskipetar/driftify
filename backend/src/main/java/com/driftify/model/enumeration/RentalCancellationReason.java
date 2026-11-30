@@ -5,5 +5,6 @@ public enum RentalCancellationReason {
     VEHICLE_UNAVAILABLE,
     SAFETY_CONCERN,
     RENTER_NO_SHOW,
+    OWNER_NO_SHOW,
     OTHER
 }

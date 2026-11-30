@@ -103,6 +103,9 @@ public class GlobalExceptionHandler {
                 case "uq_renter_review_rental" ->
                         handleDuplicateResource(new DuplicateResourceException("The renter has already been reviewed for this rental."));
 
+                case "uq_owner_no_show_reports_rental" ->
+                        handleDuplicateResource(new DuplicateResourceException("This rental already has an owner no-show report."));
+
                 case "uq_users_username" ->
                         handleUsernameAlreadyExistsException(new UsernameAlreadyExistsException("Username is already taken."));
 

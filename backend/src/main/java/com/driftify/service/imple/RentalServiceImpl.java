@@ -48,21 +48,22 @@ public class RentalServiceImpl implements RentalService {
     private final ModelMapper modelMapper;
     private final Clock clock;
 
-    private static final Map<RentalStatus, Set<RentalStatus>> VALID_TRANSITIONS = Map.of(
-            RentalStatus.PENDING, Set.of(
+    private static final Map<RentalStatus, Set<RentalStatus>> VALID_TRANSITIONS = Map.ofEntries(
+            Map.entry(RentalStatus.PENDING, Set.of(
                     RentalStatus.APPROVED,
                     RentalStatus.REJECTED,
                     RentalStatus.CANCELLED
-            ),
-            RentalStatus.APPROVED, Set.of(RentalStatus.PICKED_UP, RentalStatus.CANCELLED),
-            RentalStatus.PICKED_UP, Set.of(RentalStatus.RETURNED),
-            RentalStatus.RETURNED, Set.of(RentalStatus.COMPLETED),
-            RentalStatus.REJECTED, Set.of(),
-            RentalStatus.UNAVAILABLE, Set.of(),
-            RentalStatus.EXPIRED, Set.of(),
-            RentalStatus.COMPLETED, Set.of(),
-            RentalStatus.CANCELLED, Set.of(),
-            RentalStatus.NO_SHOW, Set.of()
+            )),
+            Map.entry(RentalStatus.APPROVED, Set.of(RentalStatus.PICKED_UP, RentalStatus.CANCELLED)),
+            Map.entry(RentalStatus.PICKED_UP, Set.of(RentalStatus.RETURNED)),
+            Map.entry(RentalStatus.RETURNED, Set.of(RentalStatus.COMPLETED)),
+            Map.entry(RentalStatus.REJECTED, Set.of()),
+            Map.entry(RentalStatus.UNAVAILABLE, Set.of()),
+            Map.entry(RentalStatus.EXPIRED, Set.of()),
+            Map.entry(RentalStatus.COMPLETED, Set.of()),
+            Map.entry(RentalStatus.CANCELLED, Set.of()),
+            Map.entry(RentalStatus.NO_SHOW, Set.of()),
+            Map.entry(RentalStatus.OWNER_NO_SHOW, Set.of())
     );
 
     @Override
@@ -180,6 +181,10 @@ public class RentalServiceImpl implements RentalService {
         if (newStatus == RentalStatus.CANCELLED) {
             if (cancellationReason == null) {
                 throw new InvalidOperationException("Cancellation reason is required");
+            }
+
+            if (cancellationReason == RentalCancellationReason.OWNER_NO_SHOW) {
+                throw new InvalidOperationException("OWNER_NO_SHOW is reserved for administrative report resolution");
             }
 
             return;

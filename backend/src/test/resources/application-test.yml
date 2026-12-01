@@ -23,6 +23,12 @@ spring:
       mode: never
 
 application:
+  security:
+    jwt:
+      secret-key: MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=
+      access-token-expiration: 1h
+      issuer: driftify-api
+      audience: driftify-client
   rental:
     no-show:
       check-interval: 5m

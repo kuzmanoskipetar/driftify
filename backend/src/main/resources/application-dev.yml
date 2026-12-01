@@ -34,7 +34,9 @@ application:
   security:
     jwt:
       secret-key: ${JWT_SECRET}
-      expiration: ${JWT_EXPIRATION_DURATION:24h}
+      access-token-expiration: ${JWT_ACCESS_TOKEN_EXPIRATION:24h}
+      issuer: ${JWT_ISSUER:driftify-api}
+      audience: ${JWT_AUDIENCE:driftify-client}
   admin:
     username: ${ADMIN_USERNAME}
     email: ${ADMIN_EMAIL}

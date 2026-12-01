@@ -37,6 +37,8 @@ application:
       access-token-expiration: ${JWT_ACCESS_TOKEN_EXPIRATION:24h}
       issuer: ${JWT_ISSUER:driftify-api}
       audience: ${JWT_AUDIENCE:driftify-client}
+    refresh-token:
+      expiration: ${REFRESH_TOKEN_EXPIRATION:30d}
   admin:
     username: ${ADMIN_USERNAME}
     email: ${ADMIN_EMAIL}

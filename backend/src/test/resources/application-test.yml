@@ -29,6 +29,8 @@ application:
       access-token-expiration: 1h
       issuer: driftify-api
       audience: driftify-client
+    refresh-token:
+      expiration: 30d
   rental:
     no-show:
       check-interval: 5m

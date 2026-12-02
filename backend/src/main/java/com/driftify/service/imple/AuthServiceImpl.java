@@ -14,6 +14,9 @@ import com.driftify.repository.RoleRepository;
 import com.driftify.repository.UserRepository;
 import com.driftify.service.AuthService;
 import com.driftify.service.JwtService;
+import com.driftify.service.RefreshTokenIssuanceService;
+import com.driftify.service.auth.AuthenticatedSession;
+import com.driftify.service.auth.IssuedRefreshToken;
 import com.driftify.util.IdentityNormalizer;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -35,6 +38,7 @@ public class AuthServiceImpl implements AuthService {
     private final UserRepository userRepository;
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
+    private final RefreshTokenIssuanceService refreshTokenIssuanceService;
 
     @Transactional
     @Override
@@ -51,7 +55,7 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public AuthenticationResponse authenticate(AuthenticationRequest request) {
+    public AuthenticatedSession authenticate(AuthenticationRequest request) {
         Authentication authenticate = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(
                         IdentityNormalizer.normalizeUsername(request.getUsername()),
@@ -63,10 +67,13 @@ public class AuthServiceImpl implements AuthService {
         User user = (User) authenticate.getPrincipal();
         claims.put("fullName", user.getFirstName() + " " + user.getLastName());
         String jwt = jwtService.generateToken(claims, user);
+        IssuedRefreshToken refreshToken = refreshTokenIssuanceService.issueToken(user.getId());
 
-        return AuthenticationResponse.builder()
+        AuthenticationResponse response = AuthenticationResponse.builder()
                 .token(jwt)
                 .build();
+
+        return new AuthenticatedSession(response, refreshToken);
     }
 
     private void validateUniqueRegistrationFields(NormalizedRegistrationData registrationData) {

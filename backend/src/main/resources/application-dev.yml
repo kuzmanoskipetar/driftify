@@ -39,6 +39,11 @@ application:
       audience: ${JWT_AUDIENCE:driftify-client}
     refresh-token:
       expiration: ${REFRESH_TOKEN_EXPIRATION:30d}
+      cookie:
+        name: ${REFRESH_TOKEN_COOKIE_NAME:driftify_refresh_token}
+        path: /api/v1/auth
+        secure: ${REFRESH_TOKEN_COOKIE_SECURE:false}
+        same-site: ${REFRESH_TOKEN_COOKIE_SAME_SITE:Strict}
   admin:
     username: ${ADMIN_USERNAME}
     email: ${ADMIN_EMAIL}

@@ -13,6 +13,9 @@ import com.driftify.model.enumeration.RoleName;
 import com.driftify.repository.RoleRepository;
 import com.driftify.repository.UserRepository;
 import com.driftify.service.JwtService;
+import com.driftify.service.RefreshTokenIssuanceService;
+import com.driftify.service.auth.AuthenticatedSession;
+import com.driftify.service.auth.IssuedRefreshToken;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -26,6 +29,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Map;
 import java.util.Optional;
+import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -42,6 +46,7 @@ class AuthServiceImplTest {
     private static final String PASSWORD = " Secret123 ";
     private static final String ENCODED_PASSWORD = "encoded-password";
     private static final String JWT = "generated-jwt";
+    private static final String RAW_REFRESH_TOKEN = "raw-refresh-token";
 
     @Mock
     private RoleRepository roleRepository;
@@ -58,6 +63,9 @@ class AuthServiceImplTest {
     @Mock
     private JwtService jwtService;
 
+    @Mock
+    private RefreshTokenIssuanceService refreshTokenIssuanceService;
+
     private AuthServiceImpl authService;
 
     @BeforeEach
@@ -67,7 +75,8 @@ class AuthServiceImplTest {
                 passwordEncoder,
                 userRepository,
                 authenticationManager,
-                jwtService
+                jwtService,
+                refreshTokenIssuanceService
         );
     }
 
@@ -279,7 +288,15 @@ class AuthServiceImplTest {
         when(jwtService.generateToken(anyMap(), same(authenticatedUser)))
                 .thenReturn(JWT);
 
-        AuthenticationResponse response = authService.authenticate(request);
+        IssuedRefreshToken issuedRefreshToken = new IssuedRefreshToken(
+                RAW_REFRESH_TOKEN,
+                LocalDateTime.of(2027, 1, 1, 12, 0)
+        );
+
+        when(refreshTokenIssuanceService.issueToken(USER_ID))
+                .thenReturn(issuedRefreshToken);
+
+        AuthenticatedSession authenticatedSession = authService.authenticate(request);
 
         ArgumentCaptor<Authentication> authenticationCaptor = ArgumentCaptor.forClass(Authentication.class);
 
@@ -298,11 +315,14 @@ class AuthServiceImplTest {
         Map<String, Object> claims = claimsCaptor.getValue();
 
         assertAll(
-                () -> assertEquals(JWT, response.getToken()),
+                () -> assertEquals(JWT, authenticatedSession.response().getToken()),
+                () -> assertSame(issuedRefreshToken, authenticatedSession.refreshToken()),
                 () -> assertEquals(USERNAME, submittedAuthenticationToken.getName()),
                 () -> assertEquals(PASSWORD, submittedAuthenticationToken.getCredentials()),
                 () -> assertEquals("John Doe", claims.get("fullName"))
         );
+
+        verify(refreshTokenIssuanceService).issueToken(USER_ID);
     }
 
     @Test
@@ -324,7 +344,10 @@ class AuthServiceImplTest {
 
         assertSame(authenticationFailure, exception);
 
-        verifyNoInteractions(jwtService);
+        verifyNoInteractions(
+                jwtService,
+                refreshTokenIssuanceService
+        );
     }
 
     private RegistrationRequest createRegistrationRequest() {

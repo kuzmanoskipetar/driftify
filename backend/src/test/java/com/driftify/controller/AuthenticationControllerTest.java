@@ -5,6 +5,9 @@ import com.driftify.model.dto.AuthenticationRequest;
 import com.driftify.model.dto.AuthenticationResponse;
 import com.driftify.model.dto.RegistrationRequest;
 import com.driftify.service.AuthService;
+import com.driftify.service.auth.AuthenticatedSession;
+import com.driftify.service.auth.IssuedRefreshToken;
+import com.driftify.service.auth.RefreshTokenCookieFactory;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,9 +16,12 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseCookie;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+
+import java.time.LocalDateTime;
 
 import static org.hamcrest.Matchers.hasItems;
 import static org.junit.jupiter.api.Assertions.assertAll;
@@ -42,12 +48,16 @@ class AuthenticationControllerTest {
 
     private static final Long USER_ID = 2L;
     private static final String ACCESS_TOKEN = "generated.jwt.token";
+    private static final String RAW_REFRESH_TOKEN = "raw-refresh-token";
 
     @Autowired
     private MockMvc mockMvc;
 
     @MockitoBean
     private AuthService authService;
+
+    @MockitoBean
+    private RefreshTokenCookieFactory refreshTokenCookieFactory;
 
     @Test
     void shouldRegisterUserAndReturnCreatedResourceLocation() throws Exception {
@@ -134,8 +144,29 @@ class AuthenticationControllerTest {
                 .token(ACCESS_TOKEN)
                 .build();
 
+        IssuedRefreshToken refreshToken = new IssuedRefreshToken(
+                RAW_REFRESH_TOKEN,
+                LocalDateTime.of(2027, 1, 1, 12, 0)
+        );
+
+        AuthenticatedSession authenticatedSession = new AuthenticatedSession(
+                response,
+                refreshToken
+        );
+
+        ResponseCookie refreshTokenCookie = ResponseCookie.from(
+                        "driftify_refresh_token",
+                        RAW_REFRESH_TOKEN
+                )
+                .httpOnly(true)
+                .path("/api/v1/auth")
+                .build();
+
         when(authService.authenticate(any(AuthenticationRequest.class)))
-                .thenReturn(response);
+                .thenReturn(authenticatedSession);
+
+        when(refreshTokenCookieFactory.create(refreshToken))
+                .thenReturn(refreshTokenCookie);
 
         mockMvc.perform(post("/auth/authenticate")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -147,11 +178,17 @@ class AuthenticationControllerTest {
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.token").value(ACCESS_TOKEN));
+                .andExpect(jsonPath("$.token").value(ACCESS_TOKEN))
+                .andExpect(jsonPath("$.refreshToken").doesNotExist())
+                .andExpect(header().string(
+                        "Set-Cookie",
+                        refreshTokenCookie.toString()
+                ));
 
         ArgumentCaptor<AuthenticationRequest> requestCaptor = ArgumentCaptor.forClass(AuthenticationRequest.class);
 
         verify(authService).authenticate(requestCaptor.capture());
+        verify(refreshTokenCookieFactory).create(refreshToken);
 
         AuthenticationRequest capturedRequest = requestCaptor.getValue();
 

@@ -5,6 +5,7 @@ import com.driftify.model.dto.AuthenticationRequest;
 import com.driftify.model.dto.AuthenticationResponse;
 import com.driftify.model.dto.RegistrationRequest;
 import com.driftify.service.AuthService;
+import com.driftify.service.RefreshTokenService;
 import com.driftify.service.auth.AuthenticatedSession;
 import com.driftify.service.auth.RefreshTokenCookieFactory;
 import io.swagger.v3.oas.annotations.Operation;
@@ -21,6 +22,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.ResponseCookie;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -37,6 +39,7 @@ import java.net.URI;
 public class AuthenticationController {
 
     private final AuthService authService;
+    private final RefreshTokenService refreshTokenService;
     private final RefreshTokenCookieFactory refreshTokenCookieFactory;
 
     @Operation(
@@ -118,6 +121,44 @@ public class AuthenticationController {
     @PostMapping("/authenticate")
     public ResponseEntity<AuthenticationResponse> authenticate(@RequestBody @Valid AuthenticationRequest request) {
         AuthenticatedSession authenticatedSession = authService.authenticate(request);
+        ResponseCookie refreshTokenCookie = refreshTokenCookieFactory.create(authenticatedSession.refreshToken());
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, refreshTokenCookie.toString())
+                .body(authenticatedSession.response());
+    }
+
+    @Operation(
+            summary = "Refresh an authenticated session",
+            description = "Rotates a valid refresh token and returns a new JWT access token."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Session refreshed successfully",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = AuthenticationResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "Refresh token is missing, invalid, expired, revoked, or reused",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ExceptionResponse.class)
+                    )
+            )
+    })
+    @PostMapping("/refresh")
+    public ResponseEntity<AuthenticationResponse> refresh(
+            @CookieValue(
+                    name = "${application.security.refresh-token.cookie.name}",
+                    required = false
+            )
+            String rawRefreshToken
+    ) {
+        AuthenticatedSession authenticatedSession = refreshTokenService.refresh(rawRefreshToken);
         ResponseCookie refreshTokenCookie = refreshTokenCookieFactory.create(authenticatedSession.refreshToken());
 
         return ResponseEntity.ok()

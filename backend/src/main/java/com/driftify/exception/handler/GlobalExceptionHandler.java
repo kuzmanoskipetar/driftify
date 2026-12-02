@@ -31,6 +31,20 @@ import java.util.stream.Collectors;
 @Slf4j
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(InvalidRefreshTokenException.class)
+    public ResponseEntity<ExceptionResponse> handleInvalidRefreshToken(InvalidRefreshTokenException exception) {
+        ErrorCodes errorCode = ErrorCodes.INVALID_REFRESH_TOKEN;
+
+        return ResponseEntity
+                .status(errorCode.getHttpStatus())
+                .body(ExceptionResponse.builder()
+                        .businessErrorCode(errorCode.getCode())
+                        .businessErrorDescription(errorCode.getDescription())
+                        .error(errorCode.getDescription())
+                        .build()
+                );
+    }
+
     @ExceptionHandler(InvalidTransmissionException.class)
     public ResponseEntity<ExceptionResponse> handleInvalidTransmission(InvalidTransmissionException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)

@@ -45,7 +45,8 @@ public enum ErrorCodes {
     PHONE_NUMBER_ALREADY_EXISTS(335, HttpStatus.CONFLICT, "Phone number is already in use"),
     PAYMENT_PROVIDER_ERROR(336, HttpStatus.BAD_GATEWAY, "Payment provider is temporarily unavailable"),
     INVALID_PAYMENT_WEBHOOK(337, HttpStatus.BAD_REQUEST, "Invalid payment webhook"),
-    INVALID_REQUEST_BODY(338, HttpStatus.BAD_REQUEST, "Invalid request body");
+    INVALID_REQUEST_BODY(338, HttpStatus.BAD_REQUEST, "Invalid request body"),
+    INVALID_REFRESH_TOKEN(339, HttpStatus.UNAUTHORIZED, "Invalid or expired refresh token");
 
     private final int code;
     private final HttpStatus httpStatus;

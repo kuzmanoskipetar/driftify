@@ -5,6 +5,7 @@ import com.driftify.model.dto.AuthenticationRequest;
 import com.driftify.model.dto.AuthenticationResponse;
 import com.driftify.model.dto.RegistrationRequest;
 import com.driftify.service.AuthService;
+import com.driftify.service.RefreshTokenService;
 import com.driftify.service.auth.AuthenticatedSession;
 import com.driftify.service.auth.IssuedRefreshToken;
 import com.driftify.service.auth.RefreshTokenCookieFactory;
@@ -15,6 +16,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseCookie;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -55,6 +57,9 @@ class AuthenticationControllerTest {
 
     @MockitoBean
     private AuthService authService;
+
+    @MockitoBean
+    private RefreshTokenService refreshTokenService;
 
     @MockitoBean
     private RefreshTokenCookieFactory refreshTokenCookieFactory;
@@ -219,6 +224,76 @@ class AuthenticationControllerTest {
                 )));
 
         verifyNoInteractions(authService);
+    }
+
+    @Test
+    void shouldRefreshSessionAndReplaceRefreshTokenCookie() throws Exception {
+        AuthenticationResponse response = AuthenticationResponse.builder()
+                .token("refreshed.jwt.token")
+                .build();
+
+        IssuedRefreshToken replacementRefreshToken = new IssuedRefreshToken(
+                "replacement-refresh-token",
+                LocalDateTime.of(2027, 1, 1, 12, 0)
+        );
+
+        AuthenticatedSession authenticatedSession = new AuthenticatedSession(
+                response,
+                replacementRefreshToken
+        );
+
+        ResponseCookie replacementCookie = ResponseCookie.from(
+                        "driftify_refresh_token",
+                        replacementRefreshToken.value()
+                )
+                .httpOnly(true)
+                .path("/api/v1/auth")
+                .build();
+
+        when(refreshTokenService.refresh(RAW_REFRESH_TOKEN))
+                .thenReturn(authenticatedSession);
+
+        when(refreshTokenCookieFactory.create(replacementRefreshToken))
+                .thenReturn(replacementCookie);
+
+        mockMvc.perform(post("/auth/refresh")
+                        .cookie(new jakarta.servlet.http.Cookie(
+                                "driftify_refresh_token",
+                                RAW_REFRESH_TOKEN
+                        )))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.token").value("refreshed.jwt.token"))
+                .andExpect(jsonPath("$.refreshToken").doesNotExist())
+                .andExpect(header().string(
+                        HttpHeaders.SET_COOKIE,
+                        replacementCookie.toString()
+                ));
+
+        verify(refreshTokenService).refresh(RAW_REFRESH_TOKEN);
+        verify(refreshTokenCookieFactory).create(replacementRefreshToken);
+    }
+
+    @Test
+    void shouldPassMissingRefreshTokenCookieToServiceForSafeRejection() throws Exception {
+        when(refreshTokenService.refresh(null))
+                .thenThrow(new com.driftify.exception.InvalidRefreshTokenException(
+                        "Refresh token is required"
+                ));
+
+        mockMvc.perform(post("/auth/refresh"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.businessErrorCode").value(339))
+                .andExpect(jsonPath("$.businessErrorDescription").value(
+                        "Invalid or expired refresh token"
+                ))
+                .andExpect(jsonPath("$.error").value(
+                        "Invalid or expired refresh token"
+                ));
+
+        verify(refreshTokenService).refresh(null);
+        verifyNoInteractions(refreshTokenCookieFactory);
     }
 
     @Test

@@ -21,6 +21,7 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
 
     private final RefreshTokenHasher refreshTokenHasher;
     private final RefreshTokenRotationPersistenceService rotationPersistenceService;
+    private final RefreshTokenRevocationPersistenceService revocationPersistenceService;
     private final JwtService jwtService;
 
     @Override
@@ -57,5 +58,15 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
                 .build();
 
         return new AuthenticatedSession(response, outcome.refreshToken());
+    }
+
+    @Override
+    public void logout(String rawRefreshToken) {
+        if (rawRefreshToken == null || rawRefreshToken.isBlank()) {
+            return;
+        }
+
+        String tokenHash = refreshTokenHasher.hash(rawRefreshToken);
+        revocationPersistenceService.revokeForLogout(tokenHash);
     }
 }

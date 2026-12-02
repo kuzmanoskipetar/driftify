@@ -165,4 +165,29 @@ public class AuthenticationController {
                 .header(HttpHeaders.SET_COOKIE, refreshTokenCookie.toString())
                 .body(authenticatedSession.response());
     }
+
+    @Operation(
+            summary = "Log out the current session",
+            description = "Revokes the current refresh-token family and removes its browser cookie."
+    )
+    @ApiResponse(
+            responseCode = "204",
+            description = "Session logged out or already inactive",
+            content = @Content
+    )
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(
+            @CookieValue(
+                    name = "${application.security.refresh-token.cookie.name}",
+                    required = false
+            )
+            String rawRefreshToken
+    ) {
+        refreshTokenService.logout(rawRefreshToken);
+        ResponseCookie clearedRefreshTokenCookie = refreshTokenCookieFactory.clear();
+
+        return ResponseEntity.noContent()
+                .header(HttpHeaders.SET_COOKIE, clearedRefreshTokenCookie.toString())
+                .build();
+    }
 }

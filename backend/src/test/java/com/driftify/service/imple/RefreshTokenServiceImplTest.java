@@ -45,6 +45,9 @@ class RefreshTokenServiceImplTest {
     private RefreshTokenRotationPersistenceService rotationPersistenceService;
 
     @Mock
+    private RefreshTokenRevocationPersistenceService revocationPersistenceService;
+
+    @Mock
     private JwtService jwtService;
 
     private RefreshTokenServiceImpl refreshTokenService;
@@ -54,6 +57,7 @@ class RefreshTokenServiceImplTest {
         refreshTokenService = new RefreshTokenServiceImpl(
                 refreshTokenHasher,
                 rotationPersistenceService,
+                revocationPersistenceService,
                 jwtService
         );
     }
@@ -167,6 +171,31 @@ class RefreshTokenServiceImplTest {
         verify(jwtService, never()).generateToken(
                 anyMap(),
                 org.mockito.ArgumentMatchers.any(User.class)
+        );
+    }
+
+    @Test
+    void shouldRevokeRefreshTokenFamilyOnLogout() {
+        when(refreshTokenHasher.hash(RAW_REFRESH_TOKEN))
+                .thenReturn(TOKEN_HASH);
+
+        refreshTokenService.logout(RAW_REFRESH_TOKEN);
+
+        verify(refreshTokenHasher).hash(RAW_REFRESH_TOKEN);
+        verify(revocationPersistenceService).revokeForLogout(TOKEN_HASH);
+
+        verifyNoInteractions(jwtService);
+    }
+
+    @Test
+    void shouldTreatLogoutWithoutRefreshTokenAsSuccessfulNoOp() {
+        refreshTokenService.logout(null);
+
+        verifyNoInteractions(
+                refreshTokenHasher,
+                rotationPersistenceService,
+                revocationPersistenceService,
+                jwtService
         );
     }
 }

@@ -54,4 +54,35 @@ class RefreshTokenCookieFactoryTest {
                 () -> assertFalse(cookie.toString().contains("Domain="))
         );
     }
+
+    @Test
+    void shouldCreateExpiredCookieForLogout() {
+        RefreshTokenProperties refreshTokenProperties = new RefreshTokenProperties(
+                REFRESH_TOKEN_EXPIRATION
+        );
+
+        RefreshTokenCookieProperties cookieProperties = new RefreshTokenCookieProperties(
+                "driftify_refresh_token",
+                "/api/v1/auth",
+                true,
+                "Strict"
+        );
+
+        RefreshTokenCookieFactory cookieFactory = new RefreshTokenCookieFactory(
+                refreshTokenProperties,
+                cookieProperties
+        );
+
+        ResponseCookie cookie = cookieFactory.clear();
+
+        assertAll(
+                () -> assertEquals("driftify_refresh_token", cookie.getName()),
+                () -> assertEquals("", cookie.getValue()),
+                () -> assertEquals("/api/v1/auth", cookie.getPath()),
+                () -> assertEquals("Strict", cookie.getSameSite()),
+                () -> assertEquals(Duration.ZERO, cookie.getMaxAge()),
+                () -> assertTrue(cookie.isHttpOnly()),
+                () -> assertTrue(cookie.isSecure())
+        );
+    }
 }

@@ -34,6 +34,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -294,6 +295,61 @@ class AuthenticationControllerTest {
 
         verify(refreshTokenService).refresh(null);
         verifyNoInteractions(refreshTokenCookieFactory);
+    }
+
+    @Test
+    void shouldLogoutCurrentSessionAndClearRefreshTokenCookie() throws Exception {
+        ResponseCookie clearedCookie = ResponseCookie.from(
+                        "driftify_refresh_token",
+                        ""
+                )
+                .httpOnly(true)
+                .path("/api/v1/auth")
+                .maxAge(0)
+                .build();
+
+        when(refreshTokenCookieFactory.clear())
+                .thenReturn(clearedCookie);
+
+        mockMvc.perform(post("/auth/logout")
+                        .cookie(new jakarta.servlet.http.Cookie(
+                                "driftify_refresh_token",
+                                RAW_REFRESH_TOKEN
+                        )))
+                .andExpect(status().isNoContent())
+                .andExpect(content().string(""))
+                .andExpect(cookie().value("driftify_refresh_token", ""))
+                .andExpect(cookie().path("driftify_refresh_token", "/api/v1/auth"))
+                .andExpect(cookie().httpOnly("driftify_refresh_token", true))
+                .andExpect(cookie().maxAge("driftify_refresh_token", 0));
+
+        verify(refreshTokenService).logout(RAW_REFRESH_TOKEN);
+        verify(refreshTokenCookieFactory).clear();
+    }
+
+    @Test
+    void shouldTreatLogoutWithoutRefreshTokenCookieAsSuccessful() throws Exception {
+        ResponseCookie clearedCookie = ResponseCookie.from(
+                        "driftify_refresh_token",
+                        ""
+                )
+                .httpOnly(true)
+                .path("/api/v1/auth")
+                .maxAge(0)
+                .build();
+
+        when(refreshTokenCookieFactory.clear())
+                .thenReturn(clearedCookie);
+
+        mockMvc.perform(post("/auth/logout"))
+                .andExpect(status().isNoContent())
+                .andExpect(cookie().value("driftify_refresh_token", ""))
+                .andExpect(cookie().path("driftify_refresh_token", "/api/v1/auth"))
+                .andExpect(cookie().httpOnly("driftify_refresh_token", true))
+                .andExpect(cookie().maxAge("driftify_refresh_token", 0));
+
+        verify(refreshTokenService).logout(null);
+        verify(refreshTokenCookieFactory).clear();
     }
 
     @Test

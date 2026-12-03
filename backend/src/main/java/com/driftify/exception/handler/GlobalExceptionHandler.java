@@ -31,6 +31,32 @@ import java.util.stream.Collectors;
 @Slf4j
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(IncorrectCurrentPasswordException.class)
+    public ResponseEntity<ExceptionResponse> handleIncorrectCurrentPassword(IncorrectCurrentPasswordException exception) {
+        ErrorCodes errorCode = ErrorCodes.INCORRECT_CURRENT_PASSWORD;
+
+        return ResponseEntity.status(errorCode.getHttpStatus())
+                .body(ExceptionResponse.builder()
+                        .businessErrorCode(errorCode.getCode())
+                        .businessErrorDescription(errorCode.getDescription())
+                        .error(exception.getMessage())
+                        .build()
+                );
+    }
+
+    @ExceptionHandler(NewPasswordDoesNotMatchException.class)
+    public ResponseEntity<ExceptionResponse> handleNewPasswordDoesNotMatch(NewPasswordDoesNotMatchException exception) {
+        ErrorCodes errorCode = ErrorCodes.NEW_PASSWORD_DOES_NOT_MATCH;
+
+        return ResponseEntity.status(errorCode.getHttpStatus())
+                .body(ExceptionResponse.builder()
+                        .businessErrorCode(errorCode.getCode())
+                        .businessErrorDescription(errorCode.getDescription())
+                        .error(exception.getMessage())
+                        .build()
+                );
+    }
+
     @ExceptionHandler(InvalidRefreshTokenException.class)
     public ResponseEntity<ExceptionResponse> handleInvalidRefreshToken(InvalidRefreshTokenException exception) {
         ErrorCodes errorCode = ErrorCodes.INVALID_REFRESH_TOKEN;

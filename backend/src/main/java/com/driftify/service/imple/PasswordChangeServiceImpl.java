@@ -1,0 +1,62 @@
+package com.driftify.service.imple;
+
+import com.driftify.exception.IncorrectCurrentPasswordException;
+import com.driftify.exception.InvalidOperationException;
+import com.driftify.exception.NewPasswordDoesNotMatchException;
+import com.driftify.exception.UserNotFoundException;
+import com.driftify.model.User;
+import com.driftify.model.dto.PasswordChangeRequest;
+import com.driftify.model.enumeration.RefreshTokenRevocationReason;
+import com.driftify.repository.RefreshTokenRepository;
+import com.driftify.repository.UserRepository;
+import com.driftify.service.PasswordChangeService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Clock;
+import java.time.LocalDateTime;
+
+@Service
+@RequiredArgsConstructor
+public class PasswordChangeServiceImpl implements PasswordChangeService {
+
+    private final UserRepository userRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final Clock clock;
+
+    @Override
+    @Transactional
+    public void changePassword(Long userId, PasswordChangeRequest request) {
+        User user = userRepository.findByIdForUpdate(userId)
+                .orElseThrow(() -> new UserNotFoundException("User not found"));
+
+        validatePasswordChange(user, request);
+
+        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+
+        LocalDateTime revokedAt = LocalDateTime.now(clock);
+        refreshTokenRepository.lockActiveUserTokens(userId);
+        refreshTokenRepository.revokeActiveUserTokens(
+                userId,
+                revokedAt,
+                RefreshTokenRevocationReason.PASSWORD_CHANGED
+        );
+    }
+
+    private void validatePasswordChange(User user, PasswordChangeRequest request) {
+        if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPassword())) {
+            throw new IncorrectCurrentPasswordException("The current password provided is incorrect");
+        }
+
+        if (!request.getNewPassword().equals(request.getConfirmNewPassword())) {
+            throw new NewPasswordDoesNotMatchException("The new password and confirmation do not match");
+        }
+
+        if (passwordEncoder.matches(request.getNewPassword(), user.getPassword())) {
+            throw new InvalidOperationException("The new password must be different from the current password");
+        }
+    }
+}

@@ -5,6 +5,8 @@ import com.driftify.model.User;
 import com.driftify.model.dto.*;
 import com.driftify.model.enumeration.SortField;
 import com.driftify.service.UserService;
+import com.driftify.service.PasswordChangeService;
+import com.driftify.service.auth.RefreshTokenCookieFactory;
 import com.driftify.util.PageableFactory;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -22,6 +24,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -39,6 +43,8 @@ import static com.driftify.config.OpenApiConfig.BEARER_AUTH_SCHEME;
 public class UserController {
 
     private final UserService userService;
+    private final PasswordChangeService passwordChangeService;
+    private final RefreshTokenCookieFactory refreshTokenCookieFactory;
 
     @Operation(
             summary = "Get my profile",
@@ -132,6 +138,50 @@ public class UserController {
             @AuthenticationPrincipal User user
     ) {
         return ResponseEntity.ok(userService.updateMyProfile(user.getId(), updateDTO));
+    }
+
+    @Operation(
+            summary = "Change my password",
+            description = """
+                    Verifies and replaces the authenticated user's password, revokes every
+                    refresh session belonging to the account, and requires a new login.
+                    """
+    )
+    @SecurityRequirement(name = BEARER_AUTH_SCHEME)
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "204",
+                    description = "Password changed and active refresh sessions revoked",
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Request validation failed or the password change is invalid",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ExceptionResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "Authentication is required",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ExceptionResponse.class)
+                    )
+            )
+    })
+    @PatchMapping("/me/password")
+    public ResponseEntity<Void> changeMyPassword(
+            @RequestBody @Valid PasswordChangeRequest request,
+            @AuthenticationPrincipal User user
+    ) {
+        passwordChangeService.changePassword(user.getId(), request);
+        ResponseCookie clearedRefreshTokenCookie = refreshTokenCookieFactory.clear();
+
+        return ResponseEntity.noContent()
+                .header(HttpHeaders.SET_COOKIE, clearedRefreshTokenCookie.toString())
+                .build();
     }
 
     @Operation(

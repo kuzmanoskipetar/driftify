@@ -525,6 +525,8 @@ Refresh tokens follow these rules:
 - Reuse of a revoked token is treated as a possible credential compromise and
   revokes every active token in that family.
 - Logging out revokes the active token family and clears the client cookie.
+- Changing a password requires the current password, revokes every active
+  refresh-token family belonging to the account, and clears the client cookie.
 - A refresh token remains usable until its first successful use or until its
   30-day expiration, whichever happens first.
 

@@ -1,9 +1,13 @@
 package com.driftify.controller;
 
 import com.driftify.config.filter.JwtFilter;
+import com.driftify.exception.IncorrectCurrentPasswordException;
+import com.driftify.exception.NewPasswordDoesNotMatchException;
 import com.driftify.model.User;
 import com.driftify.model.dto.*;
 import com.driftify.service.UserService;
+import com.driftify.service.PasswordChangeService;
+import com.driftify.service.auth.RefreshTokenCookieFactory;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,6 +24,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseCookie;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -56,6 +61,12 @@ class UserControllerTest {
 
     @MockitoBean
     private UserService userService;
+
+    @MockitoBean
+    private PasswordChangeService passwordChangeService;
+
+    @MockitoBean
+    private RefreshTokenCookieFactory refreshTokenCookieFactory;
 
     @BeforeEach
     void setUpAuthentication() {
@@ -307,6 +318,133 @@ class UserControllerTest {
                 ));
 
         verifyNoInteractions(userService);
+    }
+
+    @Test
+    void shouldChangePasswordAndClearRefreshTokenCookie() throws Exception {
+        ResponseCookie clearedCookie = ResponseCookie
+                .from("driftify_refresh_token", "")
+                .path("/api/v1/auth")
+                .maxAge(0)
+                .httpOnly(true)
+                .build();
+
+        when(refreshTokenCookieFactory.clear())
+                .thenReturn(clearedCookie);
+
+        mockMvc.perform(patch("/users/me/password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "currentPassword": "current-password",
+                                  "newPassword": "new-password",
+                                  "confirmNewPassword": "new-password"
+                                }
+                                """))
+                .andExpect(status().isNoContent())
+                .andExpect(cookie().value("driftify_refresh_token", ""))
+                .andExpect(cookie().path("driftify_refresh_token", "/api/v1/auth"))
+                .andExpect(cookie().httpOnly("driftify_refresh_token", true))
+                .andExpect(cookie().maxAge("driftify_refresh_token", 0));
+
+        ArgumentCaptor<PasswordChangeRequest> requestCaptor =
+                ArgumentCaptor.forClass(PasswordChangeRequest.class);
+
+        verify(passwordChangeService).changePassword(eq(USER_ID), requestCaptor.capture());
+        verify(refreshTokenCookieFactory).clear();
+
+        PasswordChangeRequest capturedRequest = requestCaptor.getValue();
+
+        assertAll(
+                () -> assertEquals("current-password", capturedRequest.getCurrentPassword()),
+                () -> assertEquals("new-password", capturedRequest.getNewPassword()),
+                () -> assertEquals("new-password", capturedRequest.getConfirmNewPassword())
+        );
+    }
+
+    @Test
+    void shouldRejectPasswordChangeWithInvalidRequest() throws Exception {
+        mockMvc.perform(patch("/users/me/password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "currentPassword": "",
+                                  "newPassword": "short",
+                                  "confirmNewPassword": ""
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.businessErrorCode").value(330))
+                .andExpect(jsonPath(
+                        "$.validationErrors",
+                        hasItem("currentPassword: Current password is required")
+                ))
+                .andExpect(jsonPath(
+                        "$.validationErrors",
+                        hasItem("newPassword: New password must be at least 6 characters long")
+                ))
+                .andExpect(jsonPath(
+                        "$.validationErrors",
+                        hasItem("confirmNewPassword: New password confirmation is required")
+                ));
+
+        verifyNoInteractions(passwordChangeService, refreshTokenCookieFactory);
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenCurrentPasswordIsIncorrect() throws Exception {
+        doThrow(new IncorrectCurrentPasswordException("The current password provided is incorrect"))
+                .when(passwordChangeService)
+                .changePassword(eq(USER_ID), any(PasswordChangeRequest.class));
+
+        mockMvc.perform(patch("/users/me/password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "currentPassword": "wrong-password",
+                                  "newPassword": "new-password",
+                                  "confirmNewPassword": "new-password"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.businessErrorCode").value(300))
+                .andExpect(jsonPath("$.businessErrorDescription").value(
+                        "The current password provided is incorrect"
+                ))
+                .andExpect(jsonPath("$.error").value(
+                        "The current password provided is incorrect"
+                ));
+
+        verify(passwordChangeService).changePassword(eq(USER_ID), any(PasswordChangeRequest.class));
+        verifyNoInteractions(refreshTokenCookieFactory);
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenNewPasswordsDoNotMatch() throws Exception {
+        doThrow(new NewPasswordDoesNotMatchException("The new password and confirmation do not match"))
+                .when(passwordChangeService)
+                .changePassword(eq(USER_ID), any(PasswordChangeRequest.class));
+
+        mockMvc.perform(patch("/users/me/password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "currentPassword": "current-password",
+                                  "newPassword": "new-password",
+                                  "confirmNewPassword": "different-password"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.businessErrorCode").value(301))
+                .andExpect(jsonPath("$.businessErrorDescription").value(
+                        "The new password does not match"
+                ))
+                .andExpect(jsonPath("$.error").value(
+                        "The new password and confirmation do not match"
+                ));
+
+        verify(passwordChangeService).changePassword(eq(USER_ID), any(PasswordChangeRequest.class));
+        verifyNoInteractions(refreshTokenCookieFactory);
     }
 
     private UserResponseDTO createUserResponse() {

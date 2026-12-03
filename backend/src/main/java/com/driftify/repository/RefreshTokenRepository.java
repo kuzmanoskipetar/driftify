@@ -37,6 +37,15 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
             """)
     List<RefreshToken> lockActiveFamilyTokens(@Param("familyId") UUID familyId);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            SELECT token
+            FROM RefreshToken token
+            WHERE token.user.id = :userId
+              AND token.revokedAt IS NULL
+            """)
+    List<RefreshToken> lockActiveUserTokens(@Param("userId") Long userId);
+
     @Modifying
     @Query("""
             UPDATE RefreshToken token
@@ -48,6 +57,21 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
             """)
     int revokeActiveFamilyTokens(
             @Param("familyId") UUID familyId,
+            @Param("revokedAt") LocalDateTime revokedAt,
+            @Param("revocationReason") RefreshTokenRevocationReason revocationReason
+    );
+
+    @Modifying
+    @Query("""
+            UPDATE RefreshToken token
+            SET token.revokedAt = :revokedAt,
+                token.revocationReason = :revocationReason,
+                token.version = token.version + 1
+            WHERE token.user.id = :userId
+              AND token.revokedAt IS NULL
+            """)
+    int revokeActiveUserTokens(
+            @Param("userId") Long userId,
             @Param("revokedAt") LocalDateTime revokedAt,
             @Param("revocationReason") RefreshTokenRevocationReason revocationReason
     );

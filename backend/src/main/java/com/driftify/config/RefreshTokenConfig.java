@@ -6,7 +6,8 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 @EnableConfigurationProperties({
         RefreshTokenProperties.class,
-        RefreshTokenCookieProperties.class
+        RefreshTokenCookieProperties.class,
+        RefreshTokenCleanupProperties.class
 })
 public class RefreshTokenConfig {
 }

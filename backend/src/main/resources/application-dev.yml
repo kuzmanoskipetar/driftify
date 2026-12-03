@@ -34,7 +34,7 @@ application:
   security:
     jwt:
       secret-key: ${JWT_SECRET}
-      access-token-expiration: ${JWT_ACCESS_TOKEN_EXPIRATION:24h}
+      access-token-expiration: ${JWT_ACCESS_TOKEN_EXPIRATION:15m}
       issuer: ${JWT_ISSUER:driftify-api}
       audience: ${JWT_AUDIENCE:driftify-client}
     refresh-token:
@@ -44,6 +44,10 @@ application:
         path: /api/v1/auth
         secure: ${REFRESH_TOKEN_COOKIE_SECURE:false}
         same-site: ${REFRESH_TOKEN_COOKIE_SAME_SITE:Strict}
+      cleanup:
+        check-interval: ${REFRESH_TOKEN_CLEANUP_CHECK_INTERVAL:1h}
+        retention-period: ${REFRESH_TOKEN_RETENTION_PERIOD:30d}
+        batch-size: ${REFRESH_TOKEN_CLEANUP_BATCH_SIZE:500}
   admin:
     username: ${ADMIN_USERNAME}
     email: ${ADMIN_EMAIL}

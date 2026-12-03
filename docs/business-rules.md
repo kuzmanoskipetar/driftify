@@ -509,12 +509,36 @@ Consequently:
 platform-fee settlement. It must not be presented as an already-transferred
 owner payout until a marketplace payout model is implemented.
 
-## 16. Deferred decisions
+## 16. Authentication sessions
+
+Access tokens are short-lived. Refresh tokens allow an authenticated client to
+obtain a new access token without asking the user to enter their credentials
+again.
+
+Refresh tokens follow these rules:
+
+- A refresh token is stored by the client in an HTTP-only cookie.
+- Only the token hash is stored in the database.
+- Every successful refresh rotates the presented token and issues a new token
+  in the same token family.
+- A rotated token cannot be used successfully again.
+- Reuse of a revoked token is treated as a possible credential compromise and
+  revokes every active token in that family.
+- Logging out revokes the active token family and clears the client cookie.
+- A refresh token remains usable until its first successful use or until its
+  30-day expiration, whichever happens first.
+
+Expired and revoked token records are retained temporarily so that token reuse
+can still be detected and investigated. A scheduled cleanup task deletes token
+records whose expiration occurred at least 30 days earlier. Cleanup runs in
+bounded batches to avoid one large deletion transaction, and the
+`refresh_tokens (expires_at, id)` index supports efficient candidate selection.
+
+## 17. Deferred decisions
 
 The following are intentionally not part of the current business model:
 
 - Email and phone verification
-- Refresh-token rotation
 - Partial availability conflict preview
 - Blind review publication
 - Review categories

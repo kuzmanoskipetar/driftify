@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
@@ -49,5 +50,16 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
             @Param("familyId") UUID familyId,
             @Param("revokedAt") LocalDateTime revokedAt,
             @Param("revocationReason") RefreshTokenRevocationReason revocationReason
+    );
+
+    @Query("""
+            SELECT token.id
+            FROM RefreshToken token
+            WHERE token.expiresAt <= :cleanupCutoff
+            ORDER BY token.expiresAt ASC, token.id ASC
+            """)
+    List<Long> findCleanupCandidateIds(
+            @Param("cleanupCutoff") LocalDateTime cleanupCutoff,
+            Pageable pageable
     );
 }

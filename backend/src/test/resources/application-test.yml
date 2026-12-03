@@ -36,6 +36,10 @@ application:
         path: /api/v1/auth
         secure: false
         same-site: Strict
+      cleanup:
+        check-interval: 1h
+        retention-period: 30d
+        batch-size: 500
   rental:
     no-show:
       check-interval: 5m

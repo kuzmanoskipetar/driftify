@@ -65,6 +65,11 @@ public class User implements UserDetails {
 
     private boolean isPhoneNumberVerified;
 
+    @Column(nullable = false)
+    private int failedLoginAttempts;
+
+    private LocalDateTime lockedUntil;
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -109,7 +114,7 @@ public class User implements UserDetails {
 
     @Override
     public boolean isAccountNonLocked() {
-        return true;
+        return lockedUntil == null;
     }
 
     @Override

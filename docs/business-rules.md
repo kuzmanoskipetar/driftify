@@ -536,6 +536,13 @@ records whose expiration occurred at least 30 days earlier. Cleanup runs in
 bounded batches to avoid one large deletion transaction, and the
 `refresh_tokens (expires_at, id)` index supports efficient candidate selection.
 
+Login failures are tracked per registered account. Five consecutive invalid
+password attempts temporarily lock the account for 15 minutes. A successful
+login resets the failed-attempt counter. After the lock duration passes, the
+next authentication attempt automatically unlocks the account before checking
+the submitted credentials. Unknown usernames receive the same generic invalid
+credentials response and do not create persistent login-attempt records.
+
 ## 17. Deferred decisions
 
 The following are intentionally not part of the current business model:

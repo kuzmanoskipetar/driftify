@@ -20,6 +20,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseCookie;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.LockedException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -372,6 +373,32 @@ class AuthenticationControllerTest {
                         "Invalid username or password"
                 ))
                 .andExpect(jsonPath("$.error").value("Bad credentials"));
+
+        verify(authService).authenticate(any(AuthenticationRequest.class));
+    }
+
+    @Test
+    void shouldReturnForbiddenWhenAccountIsTemporarilyLocked() throws Exception {
+        when(authService.authenticate(any(AuthenticationRequest.class)))
+                .thenThrow(new LockedException("This account has been temporarily locked"));
+
+        mockMvc.perform(post("/auth/authenticate")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "username": "drift_user",
+                                  "password": "wrong-password"
+                                }
+                                """))
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.businessErrorCode").value(302))
+                .andExpect(jsonPath("$.businessErrorDescription").value(
+                        "This account has been temporarily locked"
+                ))
+                .andExpect(jsonPath("$.error").value(
+                        "This account has been temporarily locked"
+                ));
 
         verify(authService).authenticate(any(AuthenticationRequest.class));
     }

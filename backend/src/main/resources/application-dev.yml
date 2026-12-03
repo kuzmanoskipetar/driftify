@@ -48,6 +48,9 @@ application:
         check-interval: ${REFRESH_TOKEN_CLEANUP_CHECK_INTERVAL:1h}
         retention-period: ${REFRESH_TOKEN_RETENTION_PERIOD:30d}
         batch-size: ${REFRESH_TOKEN_CLEANUP_BATCH_SIZE:500}
+    login-protection:
+      max-failed-attempts: ${LOGIN_MAX_FAILED_ATTEMPTS:5}
+      lock-duration: ${LOGIN_LOCK_DURATION:15m}
   admin:
     username: ${ADMIN_USERNAME}
     email: ${ADMIN_EMAIL}

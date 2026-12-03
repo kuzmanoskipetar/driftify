@@ -40,6 +40,9 @@ application:
         check-interval: 1h
         retention-period: 30d
         batch-size: 500
+    login-protection:
+      max-failed-attempts: 5
+      lock-duration: 15m
   rental:
     no-show:
       check-interval: 5m

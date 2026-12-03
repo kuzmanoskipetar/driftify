@@ -14,12 +14,15 @@ import com.driftify.repository.RoleRepository;
 import com.driftify.repository.UserRepository;
 import com.driftify.service.AuthService;
 import com.driftify.service.JwtService;
+import com.driftify.service.LoginAttemptService;
 import com.driftify.service.RefreshTokenIssuanceService;
 import com.driftify.service.auth.AuthenticatedSession;
 import com.driftify.service.auth.IssuedRefreshToken;
 import com.driftify.util.IdentityNormalizer;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.LockedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -39,6 +42,7 @@ public class AuthServiceImpl implements AuthService {
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
     private final RefreshTokenIssuanceService refreshTokenIssuanceService;
+    private final LoginAttemptService loginAttemptService;
 
     @Transactional
     @Override
@@ -56,15 +60,29 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public AuthenticatedSession authenticate(AuthenticationRequest request) {
-        Authentication authenticate = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(
-                        IdentityNormalizer.normalizeUsername(request.getUsername()),
-                        request.getPassword()
-                )
-        );
+        String username = IdentityNormalizer.normalizeUsername(request.getUsername());
+        loginAttemptService.unlockIfLockExpired(username);
+
+        Authentication authenticate;
+
+        try {
+            authenticate = authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(
+                            username,
+                            request.getPassword()
+                    )
+            );
+        } catch (BadCredentialsException exception) {
+            if (loginAttemptService.recordFailedAttemptAndCheckLocked(username)) {
+                throw new LockedException("This account has been temporarily locked", exception);
+            }
+
+            throw exception;
+        }
 
         HashMap<String, Object> claims = new HashMap<>();
         User user = (User) authenticate.getPrincipal();
+        loginAttemptService.resetFailedAttemptsAfterSuccessfulAuthentication(user.getId());
         claims.put("fullName", user.getFirstName() + " " + user.getLastName());
         String jwt = jwtService.generateToken(claims, user);
         IssuedRefreshToken refreshToken = refreshTokenIssuanceService.issueToken(user.getId());

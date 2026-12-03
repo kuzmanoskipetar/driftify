@@ -524,7 +524,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(LockedException.class)
     public ResponseEntity<ExceptionResponse> handleLockedException(LockedException exp) {
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+        return ResponseEntity.status(ErrorCodes.ACCOUNT_LOCKED.getHttpStatus())
                 .body(
                         ExceptionResponse.builder()
                                 .businessErrorCode(ErrorCodes.ACCOUNT_LOCKED.getCode())

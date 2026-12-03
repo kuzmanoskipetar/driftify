@@ -13,6 +13,7 @@ import com.driftify.model.enumeration.RoleName;
 import com.driftify.repository.RoleRepository;
 import com.driftify.repository.UserRepository;
 import com.driftify.service.JwtService;
+import com.driftify.service.LoginAttemptService;
 import com.driftify.service.RefreshTokenIssuanceService;
 import com.driftify.service.auth.AuthenticatedSession;
 import com.driftify.service.auth.IssuedRefreshToken;
@@ -24,6 +25,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.LockedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -66,6 +68,9 @@ class AuthServiceImplTest {
     @Mock
     private RefreshTokenIssuanceService refreshTokenIssuanceService;
 
+    @Mock
+    private LoginAttemptService loginAttemptService;
+
     private AuthServiceImpl authService;
 
     @BeforeEach
@@ -76,7 +81,8 @@ class AuthServiceImplTest {
                 userRepository,
                 authenticationManager,
                 jwtService,
-                refreshTokenIssuanceService
+                refreshTokenIssuanceService,
+                loginAttemptService
         );
     }
 
@@ -323,6 +329,8 @@ class AuthServiceImplTest {
         );
 
         verify(refreshTokenIssuanceService).issueToken(USER_ID);
+        verify(loginAttemptService).unlockIfLockExpired(USERNAME);
+        verify(loginAttemptService).resetFailedAttemptsAfterSuccessfulAuthentication(USER_ID);
     }
 
     @Test
@@ -337,12 +345,56 @@ class AuthServiceImplTest {
         when(authenticationManager.authenticate(any(Authentication.class)))
                 .thenThrow(authenticationFailure);
 
+        when(loginAttemptService.recordFailedAttemptAndCheckLocked(USERNAME))
+                .thenReturn(false);
+
         BadCredentialsException exception = assertThrows(
                 BadCredentialsException.class,
                 () -> authService.authenticate(request)
         );
 
         assertSame(authenticationFailure, exception);
+
+        verify(loginAttemptService).unlockIfLockExpired(USERNAME);
+        verify(loginAttemptService).recordFailedAttemptAndCheckLocked(USERNAME);
+        verify(loginAttemptService, never())
+                .resetFailedAttemptsAfterSuccessfulAuthentication(anyLong());
+
+        verifyNoInteractions(
+                jwtService,
+                refreshTokenIssuanceService
+        );
+    }
+
+    @Test
+    void shouldLockAccountWhenMaximumFailedAttemptsIsReached() {
+        AuthenticationRequest request = AuthenticationRequest.builder()
+                .username(USERNAME)
+                .password(PASSWORD)
+                .build();
+
+        BadCredentialsException authenticationFailure = new BadCredentialsException("Bad credentials");
+
+        when(authenticationManager.authenticate(any(Authentication.class)))
+                .thenThrow(authenticationFailure);
+
+        when(loginAttemptService.recordFailedAttemptAndCheckLocked(USERNAME))
+                .thenReturn(true);
+
+        LockedException exception = assertThrows(
+                LockedException.class,
+                () -> authService.authenticate(request)
+        );
+
+        assertAll(
+                () -> assertEquals("This account has been temporarily locked", exception.getMessage()),
+                () -> assertSame(authenticationFailure, exception.getCause())
+        );
+
+        verify(loginAttemptService).unlockIfLockExpired(USERNAME);
+        verify(loginAttemptService).recordFailedAttemptAndCheckLocked(USERNAME);
+        verify(loginAttemptService, never())
+                .resetFailedAttemptsAfterSuccessfulAuthentication(anyLong());
 
         verifyNoInteractions(
                 jwtService,

@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -33,6 +34,9 @@ class DatabaseSchemaTest {
     @Autowired
     private CarRepository carRepository;
 
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
     @DynamicPropertySource
     static void configureDatabase(DynamicPropertyRegistry registry) {
         registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
@@ -45,8 +49,36 @@ class DatabaseSchemaTest {
         assertNotNull(flyway.info().current());
 
         assertAll(
-                () -> assertEquals("11", flyway.info().current().getVersion().getVersion()),
+                () -> assertEquals("30", flyway.info().current().getVersion().getVersion()),
                 () -> assertEquals(0, flyway.info().pending().length)
+        );
+    }
+
+    @Test
+    void shouldRemoveUnusedLegacyTokenStorage() {
+        Long tokenTableCount = jdbcTemplate.queryForObject(
+                """
+                        SELECT COUNT(*)
+                        FROM information_schema.tables
+                        WHERE table_schema = 'public'
+                          AND table_name = 'tokens'
+                        """,
+                Long.class
+        );
+
+        Long tokenSequenceCount = jdbcTemplate.queryForObject(
+                """
+                        SELECT COUNT(*)
+                        FROM information_schema.sequences
+                        WHERE sequence_schema = 'public'
+                          AND sequence_name = 'tokens_seq'
+                        """,
+                Long.class
+        );
+
+        assertAll(
+                () -> assertEquals(0L, tokenTableCount),
+                () -> assertEquals(0L, tokenSequenceCount)
         );
     }
 

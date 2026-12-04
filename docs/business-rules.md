@@ -543,6 +543,12 @@ next authentication attempt automatically unlocks the account before checking
 the submitted credentials. Unknown usernames receive the same generic invalid
 credentials response and do not create persistent login-attempt records.
 
+Browser clients may call the API only from explicitly configured CORS origins.
+Cross-origin requests may include credentials because refresh tokens are stored
+in HTTP-only cookies, so wildcard origins are not permitted. Preflight results
+may be cached by the browser for one hour. API responses also apply restrictive
+content-type, framing, referrer, content-security and browser-permission headers.
+
 ## 17. Deferred decisions
 
 The following are intentionally not part of the current business model:

@@ -43,6 +43,8 @@ application:
     login-protection:
       max-failed-attempts: 5
       lock-duration: 15m
+    cors:
+      allowed-origins: http://localhost:5173
   rental:
     no-show:
       check-interval: 5m

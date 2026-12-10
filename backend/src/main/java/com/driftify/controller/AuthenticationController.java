@@ -116,6 +116,18 @@ public class AuthenticationController {
                             mediaType = "application/json",
                             schema = @Schema(implementation = ExceptionResponse.class)
                     )
+            ),
+            @ApiResponse(
+                    responseCode = "429",
+                    description = "Too many login requests were sent from the client address",
+                    headers = @Header(
+                            name = "Retry-After",
+                            description = "Seconds until this client address may attempt authentication again"
+                    ),
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ExceptionResponse.class)
+                    )
             )
     })
     @PostMapping("/authenticate")

@@ -43,6 +43,10 @@ application:
     login-protection:
       max-failed-attempts: 5
       lock-duration: 15m
+    login-rate-limit:
+      max-requests: 1000
+      window: 1m
+      max-tracked-addresses: 10000
     cors:
       allowed-origins: http://localhost:5173
   rental:

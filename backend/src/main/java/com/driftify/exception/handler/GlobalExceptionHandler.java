@@ -7,6 +7,7 @@ import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.PropertyAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -30,6 +31,22 @@ import java.util.stream.Collectors;
 @RestControllerAdvice
 @Slf4j
 public class GlobalExceptionHandler {
+
+    @ExceptionHandler(LoginRateLimitExceededException.class)
+    public ResponseEntity<ExceptionResponse> handleLoginRateLimitExceeded(
+            LoginRateLimitExceededException exception
+    ) {
+        ErrorCodes errorCode = ErrorCodes.LOGIN_RATE_LIMIT_EXCEEDED;
+
+        return ResponseEntity.status(errorCode.getHttpStatus())
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(exception.getRetryAfterSeconds()))
+                .body(ExceptionResponse.builder()
+                        .businessErrorCode(errorCode.getCode())
+                        .businessErrorDescription(errorCode.getDescription())
+                        .error(errorCode.getDescription())
+                        .build()
+                );
+    }
 
     @ExceptionHandler(IncorrectCurrentPasswordException.class)
     public ResponseEntity<ExceptionResponse> handleIncorrectCurrentPassword(IncorrectCurrentPasswordException exception) {

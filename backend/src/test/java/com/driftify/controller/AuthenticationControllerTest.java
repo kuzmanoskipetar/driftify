@@ -1,6 +1,8 @@
 package com.driftify.controller;
 
 import com.driftify.config.filter.JwtFilter;
+import com.driftify.config.LoginRateLimitInterceptor;
+import com.driftify.config.LoginRateLimitWebConfig;
 import com.driftify.model.dto.AuthenticationRequest;
 import com.driftify.model.dto.AuthenticationResponse;
 import com.driftify.model.dto.RegistrationRequest;
@@ -8,7 +10,10 @@ import com.driftify.service.AuthService;
 import com.driftify.service.RefreshTokenService;
 import com.driftify.service.auth.AuthenticatedSession;
 import com.driftify.service.auth.IssuedRefreshToken;
+import com.driftify.service.auth.LoginRateLimitDecision;
+import com.driftify.service.auth.LoginRateLimiter;
 import com.driftify.service.auth.RefreshTokenCookieFactory;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,6 +21,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseCookie;
@@ -30,6 +36,7 @@ import static org.hamcrest.Matchers.hasItems;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -48,6 +55,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         )
 )
 @AutoConfigureMockMvc(addFilters = false)
+@Import({
+        LoginRateLimitInterceptor.class,
+        LoginRateLimitWebConfig.class
+})
 class AuthenticationControllerTest {
 
     private static final Long USER_ID = 2L;
@@ -65,6 +76,15 @@ class AuthenticationControllerTest {
 
     @MockitoBean
     private RefreshTokenCookieFactory refreshTokenCookieFactory;
+
+    @MockitoBean
+    private LoginRateLimiter loginRateLimiter;
+
+    @BeforeEach
+    void setUp() {
+        when(loginRateLimiter.checkRequest(anyString()))
+                .thenReturn(LoginRateLimitDecision.permitted());
+    }
 
     @Test
     void shouldRegisterUserAndReturnCreatedResourceLocation() throws Exception {
@@ -209,6 +229,34 @@ class AuthenticationControllerTest {
                         capturedRequest.getPassword()
                 )
         );
+    }
+
+    @Test
+    void shouldRejectAuthenticationWhenClientExceedsRateLimit() throws Exception {
+        when(loginRateLimiter.checkRequest(anyString()))
+                .thenReturn(LoginRateLimitDecision.rejected(42));
+
+        mockMvc.perform(post("/auth/authenticate")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "username": "drift_user",
+                                  "password": "password123"
+                                }
+                                """))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().string(HttpHeaders.RETRY_AFTER, "42"))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.businessErrorCode").value(340))
+                .andExpect(jsonPath("$.businessErrorDescription").value(
+                        "Too many login requests"
+                ))
+                .andExpect(jsonPath("$.error").value(
+                        "Too many login requests"
+                ));
+
+        verify(loginRateLimiter).checkRequest(anyString());
+        verifyNoInteractions(authService);
     }
 
     @Test

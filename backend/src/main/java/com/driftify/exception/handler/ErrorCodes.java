@@ -46,7 +46,8 @@ public enum ErrorCodes {
     PAYMENT_PROVIDER_ERROR(336, HttpStatus.BAD_GATEWAY, "Payment provider is temporarily unavailable"),
     INVALID_PAYMENT_WEBHOOK(337, HttpStatus.BAD_REQUEST, "Invalid payment webhook"),
     INVALID_REQUEST_BODY(338, HttpStatus.BAD_REQUEST, "Invalid request body"),
-    INVALID_REFRESH_TOKEN(339, HttpStatus.UNAUTHORIZED, "Invalid or expired refresh token");
+    INVALID_REFRESH_TOKEN(339, HttpStatus.UNAUTHORIZED, "Invalid or expired refresh token"),
+    LOGIN_RATE_LIMIT_EXCEEDED(340, HttpStatus.TOO_MANY_REQUESTS, "Too many login requests");
 
     private final int code;
     private final HttpStatus httpStatus;

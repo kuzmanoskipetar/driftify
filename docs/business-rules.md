@@ -543,6 +543,20 @@ next authentication attempt automatically unlocks the account before checking
 the submitted credentials. Unknown usernames receive the same generic invalid
 credentials response and do not create persistent login-attempt records.
 
+Login requests are also limited per client IP address before credentials are
+checked. A client may submit at most 20 login requests in a one-minute window;
+additional attempts receive HTTP `429 Too Many Requests` and a `Retry-After`
+header. Both successful and unsuccessful login requests count toward this
+limit because the rule protects the authentication endpoint and its expensive
+password hashing, not only individual accounts.
+
+The current limiter uses a bounded in-memory cache and therefore applies per
+application instance. It is appropriate for the current single-instance
+deployment. A future multi-instance deployment must move these counters to a
+shared store such as Redis. When Driftify runs behind a reverse proxy, the
+proxy address must be resolved through trusted forwarding configuration rather
+than accepting an arbitrary client-supplied forwarding header.
+
 Browser clients may call the API only from explicitly configured CORS origins.
 Cross-origin requests may include credentials because refresh tokens are stored
 in HTTP-only cookies, so wildcard origins are not permitted. Preflight results

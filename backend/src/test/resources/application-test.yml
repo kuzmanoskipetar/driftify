@@ -47,6 +47,8 @@ application:
       max-requests: 1000
       window: 1m
       max-tracked-addresses: 10000
+    email-verification:
+      expiration: 24h
     cors:
       allowed-origins: http://localhost:5173
   rental:

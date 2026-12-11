@@ -3,10 +3,12 @@ package com.driftify.controller;
 import com.driftify.config.filter.JwtFilter;
 import com.driftify.config.LoginRateLimitInterceptor;
 import com.driftify.config.LoginRateLimitWebConfig;
+import com.driftify.exception.InvalidEmailVerificationTokenException;
 import com.driftify.model.dto.AuthenticationRequest;
 import com.driftify.model.dto.AuthenticationResponse;
 import com.driftify.model.dto.RegistrationRequest;
 import com.driftify.service.AuthService;
+import com.driftify.service.EmailVerificationService;
 import com.driftify.service.RefreshTokenService;
 import com.driftify.service.auth.AuthenticatedSession;
 import com.driftify.service.auth.IssuedRefreshToken;
@@ -37,6 +39,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -64,6 +67,7 @@ class AuthenticationControllerTest {
     private static final Long USER_ID = 2L;
     private static final String ACCESS_TOKEN = "generated.jwt.token";
     private static final String RAW_REFRESH_TOKEN = "raw-refresh-token";
+    private static final String RAW_EMAIL_VERIFICATION_TOKEN = "raw-email-verification-token";
 
     @Autowired
     private MockMvc mockMvc;
@@ -76,6 +80,9 @@ class AuthenticationControllerTest {
 
     @MockitoBean
     private RefreshTokenCookieFactory refreshTokenCookieFactory;
+
+    @MockitoBean
+    private EmailVerificationService emailVerificationService;
 
     @MockitoBean
     private LoginRateLimiter loginRateLimiter;
@@ -142,6 +149,62 @@ class AuthenticationControllerTest {
                         capturedRequest.getPhoneNumber()
                 )
         );
+    }
+
+    @Test
+    void shouldVerifyEmailAndDisableResponseCaching() throws Exception {
+        mockMvc.perform(post("/auth/email-verification/confirm")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "token": "raw-email-verification-token"
+                                }
+                                """))
+                .andExpect(status().isNoContent())
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
+                .andExpect(content().string(""));
+
+        verify(emailVerificationService).verify(RAW_EMAIL_VERIFICATION_TOKEN);
+    }
+
+    @Test
+    void shouldRejectMissingEmailVerificationToken() throws Exception {
+        mockMvc.perform(post("/auth/email-verification/confirm")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "token": " "
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.validationErrors").value(
+                        hasItems("token: Verification token is required")
+                ));
+
+        verifyNoInteractions(emailVerificationService);
+    }
+
+    @Test
+    void shouldReturnGenericErrorForInvalidEmailVerificationToken() throws Exception {
+        doThrow(new InvalidEmailVerificationTokenException(
+                "Internal token state must not be exposed"
+        )).when(emailVerificationService).verify(RAW_EMAIL_VERIFICATION_TOKEN);
+
+        mockMvc.perform(post("/auth/email-verification/confirm")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "token": "raw-email-verification-token"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.businessErrorCode").value(341))
+                .andExpect(jsonPath("$.businessErrorDescription").value(
+                        "Invalid or expired email verification token"
+                ))
+                .andExpect(jsonPath("$.error").value(
+                        "Invalid or expired email verification token"
+                ));
     }
 
     @Test

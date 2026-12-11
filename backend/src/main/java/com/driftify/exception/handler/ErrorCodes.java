@@ -47,7 +47,8 @@ public enum ErrorCodes {
     INVALID_PAYMENT_WEBHOOK(337, HttpStatus.BAD_REQUEST, "Invalid payment webhook"),
     INVALID_REQUEST_BODY(338, HttpStatus.BAD_REQUEST, "Invalid request body"),
     INVALID_REFRESH_TOKEN(339, HttpStatus.UNAUTHORIZED, "Invalid or expired refresh token"),
-    LOGIN_RATE_LIMIT_EXCEEDED(340, HttpStatus.TOO_MANY_REQUESTS, "Too many login requests");
+    LOGIN_RATE_LIMIT_EXCEEDED(340, HttpStatus.TOO_MANY_REQUESTS, "Too many login requests"),
+    INVALID_EMAIL_VERIFICATION_TOKEN(341, HttpStatus.BAD_REQUEST, "Invalid or expired email verification token");
 
     private final int code;
     private final HttpStatus httpStatus;

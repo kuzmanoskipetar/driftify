@@ -3,8 +3,10 @@ package com.driftify.controller;
 import com.driftify.exception.handler.ExceptionResponse;
 import com.driftify.model.dto.AuthenticationRequest;
 import com.driftify.model.dto.AuthenticationResponse;
+import com.driftify.model.dto.EmailVerificationRequest;
 import com.driftify.model.dto.RegistrationRequest;
 import com.driftify.service.AuthService;
+import com.driftify.service.EmailVerificationService;
 import com.driftify.service.RefreshTokenService;
 import com.driftify.service.auth.AuthenticatedSession;
 import com.driftify.service.auth.RefreshTokenCookieFactory;
@@ -17,6 +19,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.ResponseCookie;
@@ -41,6 +44,7 @@ public class AuthenticationController {
     private final AuthService authService;
     private final RefreshTokenService refreshTokenService;
     private final RefreshTokenCookieFactory refreshTokenCookieFactory;
+    private final EmailVerificationService emailVerificationService;
 
     @Operation(
             summary = "Register a user",
@@ -85,6 +89,34 @@ public class AuthenticationController {
 
         return ResponseEntity
                 .created(createdUserLocation)
+                .build();
+    }
+
+    @Operation(
+            summary = "Verify an email address",
+            description = "Consumes a valid email-verification token and marks the account's email address as verified."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "204",
+                    description = "Email address verified successfully",
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Verification token is missing, invalid, expired, invalidated, or already used",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ExceptionResponse.class)
+                    )
+            )
+    })
+    @PostMapping("/email-verification/confirm")
+    public ResponseEntity<Void> verifyEmail(@RequestBody @Valid EmailVerificationRequest request) {
+        emailVerificationService.verify(request.getToken());
+
+        return ResponseEntity.noContent()
+                .cacheControl(CacheControl.noStore())
                 .build();
     }
 

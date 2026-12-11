@@ -49,6 +49,8 @@ application:
       max-tracked-addresses: 10000
     email-verification:
       expiration: 24h
+      verification-url: http://localhost:5173/verify-email
+      sender: no-reply@driftify.test
     cors:
       allowed-origins: http://localhost:5173
   rental:

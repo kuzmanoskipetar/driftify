@@ -12,10 +12,13 @@ import com.driftify.model.dto.RegistrationRequest;
 import com.driftify.model.enumeration.RoleName;
 import com.driftify.repository.RoleRepository;
 import com.driftify.repository.UserRepository;
+import com.driftify.service.EmailVerificationTokenIssuanceService;
 import com.driftify.service.JwtService;
 import com.driftify.service.LoginAttemptService;
 import com.driftify.service.RefreshTokenIssuanceService;
 import com.driftify.service.auth.AuthenticatedSession;
+import com.driftify.service.auth.EmailVerificationRequestedEvent;
+import com.driftify.service.auth.IssuedEmailVerificationToken;
 import com.driftify.service.auth.IssuedRefreshToken;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -23,6 +26,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.LockedException;
@@ -49,6 +53,9 @@ class AuthServiceImplTest {
     private static final String ENCODED_PASSWORD = "encoded-password";
     private static final String JWT = "generated-jwt";
     private static final String RAW_REFRESH_TOKEN = "raw-refresh-token";
+    private static final String RAW_EMAIL_VERIFICATION_TOKEN = "raw-email-verification-token";
+    private static final LocalDateTime EMAIL_VERIFICATION_EXPIRES_AT =
+            LocalDateTime.of(2027, 1, 1, 12, 0);
 
     @Mock
     private RoleRepository roleRepository;
@@ -71,6 +78,12 @@ class AuthServiceImplTest {
     @Mock
     private LoginAttemptService loginAttemptService;
 
+    @Mock
+    private EmailVerificationTokenIssuanceService emailVerificationTokenIssuanceService;
+
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
+
     private AuthServiceImpl authService;
 
     @BeforeEach
@@ -82,7 +95,9 @@ class AuthServiceImplTest {
                 authenticationManager,
                 jwtService,
                 refreshTokenIssuanceService,
-                loginAttemptService
+                loginAttemptService,
+                emailVerificationTokenIssuanceService,
+                eventPublisher
         );
     }
 
@@ -114,6 +129,15 @@ class AuthServiceImplTest {
                     return user;
                 });
 
+        IssuedEmailVerificationToken issuedVerificationToken =
+                new IssuedEmailVerificationToken(
+                        RAW_EMAIL_VERIFICATION_TOKEN,
+                        EMAIL_VERIFICATION_EXPIRES_AT
+                );
+
+        when(emailVerificationTokenIssuanceService.issueToken(USER_ID))
+                .thenReturn(issuedVerificationToken);
+
         Long createdUserId = authService.register(request);
 
         ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
@@ -137,6 +161,14 @@ class AuthServiceImplTest {
         );
 
         verify(passwordEncoder).encode(PASSWORD);
+        verify(emailVerificationTokenIssuanceService).issueToken(USER_ID);
+
+        verify(eventPublisher).publishEvent(new EmailVerificationRequestedEvent(
+                EMAIL,
+                "John",
+                RAW_EMAIL_VERIFICATION_TOKEN,
+                EMAIL_VERIFICATION_EXPIRES_AT
+        ));
     }
 
     @Test

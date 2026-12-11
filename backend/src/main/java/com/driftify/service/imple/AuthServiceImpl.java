@@ -13,13 +13,17 @@ import com.driftify.model.enumeration.RoleName;
 import com.driftify.repository.RoleRepository;
 import com.driftify.repository.UserRepository;
 import com.driftify.service.AuthService;
+import com.driftify.service.EmailVerificationTokenIssuanceService;
 import com.driftify.service.JwtService;
 import com.driftify.service.LoginAttemptService;
 import com.driftify.service.RefreshTokenIssuanceService;
 import com.driftify.service.auth.AuthenticatedSession;
+import com.driftify.service.auth.EmailVerificationRequestedEvent;
+import com.driftify.service.auth.IssuedEmailVerificationToken;
 import com.driftify.service.auth.IssuedRefreshToken;
 import com.driftify.util.IdentityNormalizer;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.LockedException;
@@ -43,6 +47,8 @@ public class AuthServiceImpl implements AuthService {
     private final JwtService jwtService;
     private final RefreshTokenIssuanceService refreshTokenIssuanceService;
     private final LoginAttemptService loginAttemptService;
+    private final EmailVerificationTokenIssuanceService emailVerificationTokenIssuanceService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     @Override
@@ -54,6 +60,15 @@ public class AuthServiceImpl implements AuthService {
         User user = buildUser(registrationData, getUserRole());
 
         User savedUser = userRepository.save(user);
+
+        IssuedEmailVerificationToken verificationToken = emailVerificationTokenIssuanceService.issueToken(savedUser.getId());
+
+        eventPublisher.publishEvent(new EmailVerificationRequestedEvent(
+                savedUser.getEmail(),
+                savedUser.getFirstName(),
+                verificationToken.value(),
+                verificationToken.expiresAt()
+        ));
 
         return savedUser.getId();
     }

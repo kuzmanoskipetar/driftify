@@ -17,6 +17,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.net.URI;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -51,7 +52,11 @@ class EmailVerificationTokenIssuanceServiceImplTest {
     @BeforeEach
     void setUp() {
         EmailVerificationProperties properties =
-                new EmailVerificationProperties(Duration.ofHours(24));
+                new EmailVerificationProperties(
+                        Duration.ofHours(24),
+                        URI.create("http://localhost:5173/verify-email"),
+                        "no-reply@driftify.test"
+                );
         Clock clock = Clock.fixed(
                 CURRENT_TIME.toInstant(ZoneOffset.UTC),
                 ZoneOffset.UTC

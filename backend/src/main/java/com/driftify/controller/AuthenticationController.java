@@ -4,6 +4,7 @@ import com.driftify.exception.handler.ExceptionResponse;
 import com.driftify.model.dto.AuthenticationRequest;
 import com.driftify.model.dto.AuthenticationResponse;
 import com.driftify.model.dto.EmailVerificationRequest;
+import com.driftify.model.dto.EmailVerificationResendRequest;
 import com.driftify.model.dto.RegistrationRequest;
 import com.driftify.service.AuthService;
 import com.driftify.service.EmailVerificationService;
@@ -114,6 +115,34 @@ public class AuthenticationController {
     @PostMapping("/email-verification/confirm")
     public ResponseEntity<Void> verifyEmail(@RequestBody @Valid EmailVerificationRequest request) {
         emailVerificationService.verify(request.getToken());
+
+        return ResponseEntity.noContent()
+                .cacheControl(CacheControl.noStore())
+                .build();
+    }
+
+    @Operation(
+            summary = "Resend an email-verification link",
+            description = "Requests a new verification link without revealing whether the email belongs to an eligible account."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "204",
+                    description = "Request accepted regardless of whether an eligible account exists",
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Email is missing or malformed",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ExceptionResponse.class)
+                    )
+            )
+    })
+    @PostMapping("/email-verification/resend")
+    public ResponseEntity<Void> resendEmailVerification(@RequestBody @Valid EmailVerificationResendRequest request) {
+        emailVerificationService.resend(request.getEmail());
 
         return ResponseEntity.noContent()
                 .cacheControl(CacheControl.noStore())

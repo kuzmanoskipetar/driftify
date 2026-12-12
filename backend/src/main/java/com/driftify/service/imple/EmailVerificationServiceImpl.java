@@ -2,10 +2,17 @@ package com.driftify.service.imple;
 
 import com.driftify.exception.InvalidEmailVerificationTokenException;
 import com.driftify.model.EmailVerificationToken;
+import com.driftify.model.User;
 import com.driftify.repository.EmailVerificationTokenRepository;
+import com.driftify.repository.UserRepository;
 import com.driftify.service.EmailVerificationService;
+import com.driftify.service.EmailVerificationTokenIssuanceService;
+import com.driftify.service.auth.EmailVerificationRequestedEvent;
 import com.driftify.service.auth.EmailVerificationTokenHasher;
+import com.driftify.service.auth.IssuedEmailVerificationToken;
+import com.driftify.util.IdentityNormalizer;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,7 +24,10 @@ import java.time.LocalDateTime;
 public class EmailVerificationServiceImpl implements EmailVerificationService {
 
     private final EmailVerificationTokenRepository emailVerificationTokenRepository;
+    private final UserRepository userRepository;
     private final EmailVerificationTokenHasher tokenHasher;
+    private final EmailVerificationTokenIssuanceService tokenIssuanceService;
+    private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
 
     @Override
@@ -44,6 +54,28 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
 
         token.setVerifiedAt(verifiedAt);
         token.getUser().setEmailVerified(true);
+    }
+
+    @Override
+    @Transactional
+    public void resend(String email) {
+        String normalizedEmail = IdentityNormalizer.normalizeEmail(email);
+
+        User user = userRepository.findUserByEmailIgnoreCase(normalizedEmail)
+                .orElse(null);
+
+        if (user == null || user.isEmailVerified()) {
+            return;
+        }
+
+        IssuedEmailVerificationToken verificationToken = tokenIssuanceService.issueToken(user.getId());
+
+        eventPublisher.publishEvent(new EmailVerificationRequestedEvent(
+                user.getEmail(),
+                user.getFirstName(),
+                verificationToken.value(),
+                verificationToken.expiresAt()
+        ));
     }
 
     private InvalidEmailVerificationTokenException invalidToken() {

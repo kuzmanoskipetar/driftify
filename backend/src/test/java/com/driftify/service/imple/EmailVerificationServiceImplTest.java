@@ -4,12 +4,17 @@ import com.driftify.exception.InvalidEmailVerificationTokenException;
 import com.driftify.model.EmailVerificationToken;
 import com.driftify.model.User;
 import com.driftify.repository.EmailVerificationTokenRepository;
+import com.driftify.repository.UserRepository;
+import com.driftify.service.EmailVerificationTokenIssuanceService;
+import com.driftify.service.auth.EmailVerificationRequestedEvent;
 import com.driftify.service.auth.EmailVerificationTokenHasher;
+import com.driftify.service.auth.IssuedEmailVerificationToken;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -24,6 +29,7 @@ class EmailVerificationServiceImplTest {
 
     private static final String RAW_TOKEN = "raw-email-verification-token";
     private static final String TOKEN_HASH = "a".repeat(64);
+    private static final String EMAIL = "drift.user@example.com";
     private static final LocalDateTime CURRENT_TIME = LocalDateTime.of(2026, 12, 11, 12, 0);
 
     @Mock
@@ -31,6 +37,15 @@ class EmailVerificationServiceImplTest {
 
     @Mock
     private EmailVerificationTokenHasher tokenHasher;
+
+    @Mock
+    private UserRepository userRepository;
+
+    @Mock
+    private EmailVerificationTokenIssuanceService tokenIssuanceService;
+
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
 
     private EmailVerificationServiceImpl emailVerificationService;
 
@@ -43,7 +58,10 @@ class EmailVerificationServiceImplTest {
 
         emailVerificationService = new EmailVerificationServiceImpl(
                 emailVerificationTokenRepository,
+                userRepository,
                 tokenHasher,
+                tokenIssuanceService,
+                eventPublisher,
                 clock
         );
     }
@@ -148,6 +166,66 @@ class EmailVerificationServiceImplTest {
         assertThrows(
                 InvalidEmailVerificationTokenException.class,
                 () -> emailVerificationService.verify(RAW_TOKEN)
+        );
+    }
+
+    @Test
+    void shouldIssueReplacementTokenAndRequestDeliveryForUnverifiedUser() {
+        User user = User.builder()
+                .id(100L)
+                .firstName("John")
+                .email(EMAIL)
+                .isEmailVerified(false)
+                .build();
+        IssuedEmailVerificationToken issuedToken = new IssuedEmailVerificationToken(
+                RAW_TOKEN,
+                CURRENT_TIME.plusHours(24)
+        );
+
+        when(userRepository.findUserByEmailIgnoreCase(EMAIL))
+                .thenReturn(Optional.of(user));
+        when(tokenIssuanceService.issueToken(100L))
+                .thenReturn(issuedToken);
+
+        emailVerificationService.resend("  DRIFT.USER@EXAMPLE.COM  ");
+
+        verify(tokenIssuanceService).issueToken(100L);
+        verify(eventPublisher).publishEvent(new EmailVerificationRequestedEvent(
+                EMAIL,
+                "John",
+                RAW_TOKEN,
+                CURRENT_TIME.plusHours(24)
+        ));
+    }
+
+    @Test
+    void shouldSilentlyIgnoreResendForUnknownEmail() {
+        when(userRepository.findUserByEmailIgnoreCase(EMAIL))
+                .thenReturn(Optional.empty());
+
+        emailVerificationService.resend(EMAIL);
+
+        verifyNoInteractions(
+                tokenIssuanceService,
+                eventPublisher
+        );
+    }
+
+    @Test
+    void shouldSilentlyIgnoreResendForVerifiedUser() {
+        User user = User.builder()
+                .email(EMAIL)
+                .isEmailVerified(true)
+                .build();
+
+        when(userRepository.findUserByEmailIgnoreCase(EMAIL))
+                .thenReturn(Optional.of(user));
+
+        emailVerificationService.resend(EMAIL);
+
+        verifyNoInteractions(
+                tokenIssuanceService,
+                eventPublisher
         );
     }
 

@@ -208,6 +208,39 @@ class AuthenticationControllerTest {
     }
 
     @Test
+    void shouldAcceptEmailVerificationResendWithoutExposingAccountState() throws Exception {
+        mockMvc.perform(post("/auth/email-verification/resend")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "drift.user@example.com"
+                                }
+                                """))
+                .andExpect(status().isNoContent())
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
+                .andExpect(content().string(""));
+
+        verify(emailVerificationService).resend("drift.user@example.com");
+    }
+
+    @Test
+    void shouldRejectMalformedEmailVerificationResendAddress() throws Exception {
+        mockMvc.perform(post("/auth/email-verification/resend")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "not-an-email"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.validationErrors").value(
+                        hasItems("email: Email is invalid")
+                ));
+
+        verifyNoInteractions(emailVerificationService);
+    }
+
+    @Test
     void shouldRejectRegistrationWithMissingRequiredFields() throws Exception {
         mockMvc.perform(post("/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)

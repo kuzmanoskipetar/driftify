@@ -568,11 +568,13 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(DisabledException.class)
     public ResponseEntity<ExceptionResponse> handleDisabledException(DisabledException exp) {
+        ErrorCodes errorCode = ErrorCodes.ACCOUNT_DISABLED;
+
         return ResponseEntity
-                .status(HttpStatus.UNAUTHORIZED)
+                .status(errorCode.getHttpStatus())
                 .body(ExceptionResponse.builder()
-                        .businessErrorCode(ErrorCodes.ACCOUNT_DISABLED.getCode())
-                        .businessErrorDescription(ErrorCodes.ACCOUNT_DISABLED.getDescription())
+                        .businessErrorCode(errorCode.getCode())
+                        .businessErrorDescription(errorCode.getDescription())
                         .error(exp.getMessage())
                         .build()
                 );

@@ -46,6 +46,10 @@ public class RefreshTokenRotationPersistenceService {
             return RefreshTokenRotationOutcome.invalid();
         }
 
+        if (!currentToken.getUser().isEnabled()) {
+            return RefreshTokenRotationOutcome.accountDisabled();
+        }
+
         return rotateActiveToken(currentToken, now);
     }
 

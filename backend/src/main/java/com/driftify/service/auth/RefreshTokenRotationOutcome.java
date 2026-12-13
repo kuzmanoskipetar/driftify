@@ -20,6 +20,10 @@ public record RefreshTokenRotationOutcome(
         return new RefreshTokenRotationOutcome(Status.INVALID, null, null, null, 0);
     }
 
+    public static RefreshTokenRotationOutcome accountDisabled() {
+        return new RefreshTokenRotationOutcome(Status.ACCOUNT_DISABLED, null, null, null, 0);
+    }
+
     public static RefreshTokenRotationOutcome reuseDetected(User user, UUID familyId, int revokedTokenCount) {
         return new RefreshTokenRotationOutcome(Status.REUSE_DETECTED, user, null, familyId, revokedTokenCount);
     }
@@ -27,6 +31,7 @@ public record RefreshTokenRotationOutcome(
     public enum Status {
         ROTATED,
         REUSE_DETECTED,
+        ACCOUNT_DISABLED,
         INVALID
     }
 }

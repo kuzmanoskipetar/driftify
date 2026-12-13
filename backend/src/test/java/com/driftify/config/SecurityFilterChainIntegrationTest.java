@@ -20,6 +20,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -179,6 +180,35 @@ class SecurityFilterChainIntegrationTest {
                         .header("Authorization", "Bearer valid-token"))
                 .andExpect(status().isOk())
                 .andExpect(content().string("protected"));
+
+        verify(jwtService).extractUsername("valid-token");
+        verify(userDetailsService).loadUserByUsername("drift_user");
+        verify(jwtService).validateToken("valid-token", userDetails);
+    }
+
+    @Test
+    void shouldRejectAccessTokenWhenAccountIsNotVerified() throws Exception {
+        UserDetails userDetails = User.withUsername("drift_user")
+                .password("password")
+                .roles("USER")
+                .disabled(true)
+                .build();
+
+        when(jwtService.extractUsername("valid-token"))
+                .thenReturn("drift_user");
+
+        when(userDetailsService.loadUserByUsername("drift_user"))
+                .thenReturn(userDetails);
+
+        when(jwtService.validateToken(eq("valid-token"), any(UserDetails.class)))
+                .thenReturn(true);
+
+        mockMvc.perform(get("/test/protected")
+                        .header("Authorization", "Bearer valid-token"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.businessErrorCode").value(303))
+                .andExpect(jsonPath("$.businessErrorDescription").value("This account is disabled"))
+                .andExpect(jsonPath("$.error").value("This account is disabled"));
 
         verify(jwtService).extractUsername("valid-token");
         verify(userDetailsService).loadUserByUsername("drift_user");

@@ -8,6 +8,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.stereotype.Component;
@@ -23,9 +24,15 @@ public class JwtAuthenticationEntryPoint implements AuthenticationEntryPoint {
     @Override
     public void commence(HttpServletRequest request, HttpServletResponse response, AuthenticationException authenticationException) throws IOException {
 
-        ErrorCodes errorCode = authenticationException instanceof BadCredentialsException
-                        ? ErrorCodes.INVALID_TOKEN
-                        : ErrorCodes.AUTHENTICATION_REQUIRED;
+        ErrorCodes errorCode;
+
+        if (authenticationException instanceof DisabledException) {
+            errorCode = ErrorCodes.ACCOUNT_DISABLED;
+        } else if (authenticationException instanceof BadCredentialsException) {
+            errorCode = ErrorCodes.INVALID_TOKEN;
+        } else {
+            errorCode = ErrorCodes.AUTHENTICATION_REQUIRED;
+        }
 
         ExceptionResponse errorResponse = ExceptionResponse.builder()
                 .businessErrorCode(errorCode.getCode())

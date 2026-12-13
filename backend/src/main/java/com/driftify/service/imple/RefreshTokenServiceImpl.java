@@ -10,6 +10,7 @@ import com.driftify.service.auth.RefreshTokenHasher;
 import com.driftify.service.auth.RefreshTokenRotationOutcome;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.stereotype.Service;
 
 import java.util.HashMap;
@@ -42,6 +43,10 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
             );
 
             throw new InvalidRefreshTokenException("Refresh token reuse detected");
+        }
+
+        if (outcome.status() == RefreshTokenRotationOutcome.Status.ACCOUNT_DISABLED) {
+            throw new DisabledException("Email verification is required");
         }
 
         if (outcome.status() != RefreshTokenRotationOutcome.Status.ROTATED) {

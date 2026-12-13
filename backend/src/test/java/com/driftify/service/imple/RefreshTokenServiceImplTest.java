@@ -15,6 +15,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.authentication.DisabledException;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -167,6 +168,27 @@ class RefreshTokenServiceImplTest {
         );
 
         assertEquals("Refresh token reuse detected", exception.getMessage());
+
+        verify(jwtService, never()).generateToken(
+                anyMap(),
+                org.mockito.ArgumentMatchers.any(User.class)
+        );
+    }
+
+    @Test
+    void shouldRejectRefreshForUnverifiedAccountWithoutIssuingAccessToken() {
+        when(refreshTokenHasher.hash(RAW_REFRESH_TOKEN))
+                .thenReturn(TOKEN_HASH);
+
+        when(rotationPersistenceService.rotate(TOKEN_HASH))
+                .thenReturn(RefreshTokenRotationOutcome.accountDisabled());
+
+        DisabledException exception = assertThrows(
+                DisabledException.class,
+                () -> refreshTokenService.refresh(RAW_REFRESH_TOKEN)
+        );
+
+        assertEquals("Email verification is required", exception.getMessage());
 
         verify(jwtService, never()).generateToken(
                 anyMap(),

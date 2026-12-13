@@ -73,6 +73,7 @@ class RefreshTokenRotationPersistenceServiceTest {
     void shouldRotateActiveRefreshTokenWithinSameFamily() {
         User user = User.builder()
                 .id(1L)
+                .isEmailVerified(true)
                 .build();
 
         UUID familyId = UUID.randomUUID();
@@ -177,6 +178,36 @@ class RefreshTokenRotationPersistenceServiceTest {
         RefreshTokenRotationOutcome outcome = rotationPersistenceService.rotate(CURRENT_TOKEN_HASH);
 
         assertEquals(RefreshTokenRotationOutcome.Status.INVALID, outcome.status());
+
+        verify(refreshTokenRepository, never()).save(any(RefreshToken.class));
+
+        verifyNoInteractions(
+                refreshTokenGenerator,
+                refreshTokenHasher
+        );
+    }
+
+    @Test
+    void shouldRejectRefreshTokenForUnverifiedAccountWithoutRotatingIt() {
+        RefreshToken currentToken = createToken(
+                User.builder()
+                        .id(1L)
+                        .isEmailVerified(false)
+                        .build(),
+                UUID.randomUUID(),
+                NOW.plusDays(1)
+        );
+
+        when(refreshTokenRepository.findByTokenHashForUpdate(CURRENT_TOKEN_HASH))
+                .thenReturn(Optional.of(currentToken));
+
+        RefreshTokenRotationOutcome outcome = rotationPersistenceService.rotate(CURRENT_TOKEN_HASH);
+
+        assertAll(
+                () -> assertEquals(RefreshTokenRotationOutcome.Status.ACCOUNT_DISABLED, outcome.status()),
+                () -> assertNull(currentToken.getRevokedAt()),
+                () -> assertNull(currentToken.getRevocationReason())
+        );
 
         verify(refreshTokenRepository, never()).save(any(RefreshToken.class));
 

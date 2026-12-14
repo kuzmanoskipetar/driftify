@@ -13,8 +13,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.stereotype.Service;
 
-import java.util.HashMap;
-
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -54,10 +52,7 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
         }
 
         User user = outcome.user();
-        HashMap<String, Object> claims = new HashMap<>();
-        claims.put("fullName", user.getFirstName() + " " + user.getLastName());
-
-        String accessToken = jwtService.generateToken(claims, user);
+        String accessToken = jwtService.generateToken(user);
         AuthenticationResponse response = AuthenticationResponse.builder()
                 .token(accessToken)
                 .build();

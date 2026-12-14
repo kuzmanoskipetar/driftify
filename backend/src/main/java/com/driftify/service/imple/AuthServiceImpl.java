@@ -33,7 +33,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.HashMap;
 import java.util.List;
 
 @Service
@@ -95,11 +94,9 @@ public class AuthServiceImpl implements AuthService {
             throw exception;
         }
 
-        HashMap<String, Object> claims = new HashMap<>();
         User user = (User) authenticate.getPrincipal();
         loginAttemptService.resetFailedAttemptsAfterSuccessfulAuthentication(user.getId());
-        claims.put("fullName", user.getFirstName() + " " + user.getLastName());
-        String jwt = jwtService.generateToken(claims, user);
+        String jwt = jwtService.generateToken(user);
         IssuedRefreshToken refreshToken = refreshTokenIssuanceService.issueToken(user.getId());
 
         AuthenticationResponse response = AuthenticationResponse.builder()

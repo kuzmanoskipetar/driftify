@@ -33,7 +33,6 @@ import org.springframework.security.authentication.LockedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-import java.util.Map;
 import java.util.Optional;
 import java.time.LocalDateTime;
 
@@ -323,7 +322,7 @@ class AuthServiceImplTest {
         when(authentication.getPrincipal())
                 .thenReturn(authenticatedUser);
 
-        when(jwtService.generateToken(anyMap(), same(authenticatedUser)))
+        when(jwtService.generateToken(same(authenticatedUser)))
                 .thenReturn(JWT);
 
         IssuedRefreshToken issuedRefreshToken = new IssuedRefreshToken(
@@ -342,22 +341,13 @@ class AuthServiceImplTest {
 
         Authentication submittedAuthenticationToken = authenticationCaptor.getValue();
 
-        @SuppressWarnings("unchecked")
-        ArgumentCaptor<Map<String, Object>> claimsCaptor = ArgumentCaptor.forClass(Map.class);
-
-        verify(jwtService).generateToken(
-                claimsCaptor.capture(),
-                same(authenticatedUser)
-        );
-
-        Map<String, Object> claims = claimsCaptor.getValue();
+        verify(jwtService).generateToken(same(authenticatedUser));
 
         assertAll(
                 () -> assertEquals(JWT, authenticatedSession.response().getToken()),
                 () -> assertSame(issuedRefreshToken, authenticatedSession.refreshToken()),
                 () -> assertEquals(USERNAME, submittedAuthenticationToken.getName()),
-                () -> assertEquals(PASSWORD, submittedAuthenticationToken.getCredentials()),
-                () -> assertEquals("John Doe", claims.get("fullName"))
+                () -> assertEquals(PASSWORD, submittedAuthenticationToken.getCredentials())
         );
 
         verify(refreshTokenIssuanceService).issueToken(USER_ID);

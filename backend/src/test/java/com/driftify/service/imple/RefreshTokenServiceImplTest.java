@@ -12,14 +12,12 @@ import com.driftify.service.auth.RefreshTokenRotationOutcome;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.DisabledException;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
@@ -87,23 +85,16 @@ class RefreshTokenServiceImplTest {
                         replacementRefreshToken
                 ));
 
-        when(jwtService.generateToken(anyMap(), org.mockito.ArgumentMatchers.same(user)))
+        when(jwtService.generateToken(org.mockito.ArgumentMatchers.same(user)))
                 .thenReturn(ACCESS_TOKEN);
 
         AuthenticatedSession authenticatedSession = refreshTokenService.refresh(RAW_REFRESH_TOKEN);
 
-        @SuppressWarnings("unchecked")
-        ArgumentCaptor<Map<String, Object>> claimsCaptor = ArgumentCaptor.forClass(Map.class);
-
-        verify(jwtService).generateToken(
-                claimsCaptor.capture(),
-                org.mockito.ArgumentMatchers.same(user)
-        );
+        verify(jwtService).generateToken(org.mockito.ArgumentMatchers.same(user));
 
         assertAll(
                 () -> assertEquals(ACCESS_TOKEN, authenticatedSession.response().getToken()),
-                () -> assertSame(replacementRefreshToken, authenticatedSession.refreshToken()),
-                () -> assertEquals("John Doe", claimsCaptor.getValue().get("fullName"))
+                () -> assertSame(replacementRefreshToken, authenticatedSession.refreshToken())
         );
     }
 
@@ -139,7 +130,6 @@ class RefreshTokenServiceImplTest {
         assertEquals("Refresh token is invalid or expired", exception.getMessage());
 
         verify(jwtService, never()).generateToken(
-                anyMap(),
                 org.mockito.ArgumentMatchers.any(User.class)
         );
     }
@@ -170,7 +160,6 @@ class RefreshTokenServiceImplTest {
         assertEquals("Refresh token reuse detected", exception.getMessage());
 
         verify(jwtService, never()).generateToken(
-                anyMap(),
                 org.mockito.ArgumentMatchers.any(User.class)
         );
     }
@@ -191,7 +180,6 @@ class RefreshTokenServiceImplTest {
         assertEquals("Email verification is required", exception.getMessage());
 
         verify(jwtService, never()).generateToken(
-                anyMap(),
                 org.mockito.ArgumentMatchers.any(User.class)
         );
     }

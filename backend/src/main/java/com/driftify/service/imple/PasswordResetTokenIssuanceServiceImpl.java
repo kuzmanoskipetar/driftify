@@ -1,0 +1,55 @@
+package com.driftify.service.imple;
+
+import com.driftify.config.PasswordResetProperties;
+import com.driftify.exception.UserNotFoundException;
+import com.driftify.model.PasswordResetToken;
+import com.driftify.model.User;
+import com.driftify.repository.PasswordResetTokenRepository;
+import com.driftify.repository.UserRepository;
+import com.driftify.service.PasswordResetTokenIssuanceService;
+import com.driftify.service.auth.IssuedPasswordResetToken;
+import com.driftify.service.auth.PasswordResetTokenGenerator;
+import com.driftify.service.auth.PasswordResetTokenHasher;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Clock;
+import java.time.LocalDateTime;
+
+@Service
+@RequiredArgsConstructor
+public class PasswordResetTokenIssuanceServiceImpl implements PasswordResetTokenIssuanceService {
+
+    private final PasswordResetTokenRepository passwordResetTokenRepository;
+    private final UserRepository userRepository;
+    private final PasswordResetTokenGenerator tokenGenerator;
+    private final PasswordResetTokenHasher tokenHasher;
+    private final PasswordResetProperties properties;
+    private final Clock clock;
+
+    @Override
+    @Transactional
+    public IssuedPasswordResetToken issueToken(Long userId) {
+        User user = userRepository.findByIdForUpdate(userId)
+                .orElseThrow(() -> new UserNotFoundException("User not found"));
+
+        LocalDateTime createdAt = LocalDateTime.now(clock);
+        passwordResetTokenRepository.invalidateOutstandingUserTokens(userId, createdAt);
+
+        String rawToken = tokenGenerator.generate();
+        String tokenHash = tokenHasher.hash(rawToken);
+        LocalDateTime expiresAt = createdAt.plus(properties.expiration());
+
+        PasswordResetToken resetToken = PasswordResetToken.builder()
+                .user(user)
+                .tokenHash(tokenHash)
+                .createdAt(createdAt)
+                .expiresAt(expiresAt)
+                .build();
+
+        passwordResetTokenRepository.save(resetToken);
+
+        return new IssuedPasswordResetToken(rawToken, expiresAt);
+    }
+}

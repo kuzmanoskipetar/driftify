@@ -5,9 +5,12 @@ import com.driftify.model.dto.AuthenticationRequest;
 import com.driftify.model.dto.AuthenticationResponse;
 import com.driftify.model.dto.EmailVerificationRequest;
 import com.driftify.model.dto.EmailVerificationResendRequest;
+import com.driftify.model.dto.PasswordResetConfirmRequest;
+import com.driftify.model.dto.PasswordResetRequest;
 import com.driftify.model.dto.RegistrationRequest;
 import com.driftify.service.AuthService;
 import com.driftify.service.EmailVerificationService;
+import com.driftify.service.PasswordResetService;
 import com.driftify.service.RefreshTokenService;
 import com.driftify.service.auth.AuthenticatedSession;
 import com.driftify.service.auth.RefreshTokenCookieFactory;
@@ -46,6 +49,7 @@ public class AuthenticationController {
     private final RefreshTokenService refreshTokenService;
     private final RefreshTokenCookieFactory refreshTokenCookieFactory;
     private final EmailVerificationService emailVerificationService;
+    private final PasswordResetService passwordResetService;
 
     @Operation(
             summary = "Register a user",
@@ -143,6 +147,62 @@ public class AuthenticationController {
     @PostMapping("/email-verification/resend")
     public ResponseEntity<Void> resendEmailVerification(@RequestBody @Valid EmailVerificationResendRequest request) {
         emailVerificationService.resend(request.getEmail());
+
+        return ResponseEntity.noContent()
+                .cacheControl(CacheControl.noStore())
+                .build();
+    }
+
+    @Operation(
+            summary = "Request a password reset",
+            description = "Requests a password-reset link without revealing whether the email belongs to an eligible account."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "204",
+                    description = "Request accepted regardless of whether an eligible account exists",
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Email is missing or malformed",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ExceptionResponse.class)
+                    )
+            )
+    })
+    @PostMapping("/password-reset/request")
+    public ResponseEntity<Void> requestPasswordReset(@RequestBody @Valid PasswordResetRequest request) {
+        passwordResetService.requestReset(request.getEmail());
+
+        return ResponseEntity.noContent()
+                .cacheControl(CacheControl.noStore())
+                .build();
+    }
+
+    @Operation(
+            summary = "Reset a forgotten password",
+            description = "Consumes a valid password-reset token, replaces the password, and revokes active sessions."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "204",
+                    description = "Password reset successfully",
+                    content = @Content
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Request validation failed or the password-reset token is invalid, expired, invalidated, or already used",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ExceptionResponse.class)
+                    )
+            )
+    })
+    @PostMapping("/password-reset/confirm")
+    public ResponseEntity<Void> confirmPasswordReset(@RequestBody @Valid PasswordResetConfirmRequest request) {
+        passwordResetService.resetPassword(request);
 
         return ResponseEntity.noContent()
                 .cacheControl(CacheControl.noStore())

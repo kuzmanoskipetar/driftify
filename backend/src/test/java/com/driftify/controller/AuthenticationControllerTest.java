@@ -4,11 +4,14 @@ import com.driftify.config.filter.JwtFilter;
 import com.driftify.config.LoginRateLimitInterceptor;
 import com.driftify.config.LoginRateLimitWebConfig;
 import com.driftify.exception.InvalidEmailVerificationTokenException;
+import com.driftify.exception.InvalidPasswordResetTokenException;
 import com.driftify.model.dto.AuthenticationRequest;
 import com.driftify.model.dto.AuthenticationResponse;
+import com.driftify.model.dto.PasswordResetConfirmRequest;
 import com.driftify.model.dto.RegistrationRequest;
 import com.driftify.service.AuthService;
 import com.driftify.service.EmailVerificationService;
+import com.driftify.service.PasswordResetService;
 import com.driftify.service.RefreshTokenService;
 import com.driftify.service.auth.AuthenticatedSession;
 import com.driftify.service.auth.IssuedRefreshToken;
@@ -83,6 +86,9 @@ class AuthenticationControllerTest {
 
     @MockitoBean
     private EmailVerificationService emailVerificationService;
+
+    @MockitoBean
+    private PasswordResetService passwordResetService;
 
     @MockitoBean
     private LoginRateLimiter loginRateLimiter;
@@ -238,6 +244,93 @@ class AuthenticationControllerTest {
                 ));
 
         verifyNoInteractions(emailVerificationService);
+    }
+
+    @Test
+    void shouldAcceptPasswordResetRequestWithoutExposingAccountState() throws Exception {
+        mockMvc.perform(post("/auth/password-reset/request")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "drift.user@example.com"
+                                }
+                                """))
+                .andExpect(status().isNoContent())
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
+                .andExpect(content().string(""));
+
+        verify(passwordResetService).requestReset("drift.user@example.com");
+    }
+
+    @Test
+    void shouldRejectMalformedPasswordResetAddress() throws Exception {
+        mockMvc.perform(post("/auth/password-reset/request")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "not-an-email"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.validationErrors").value(
+                        hasItems("email: Email is invalid")
+                ));
+
+        verifyNoInteractions(passwordResetService);
+    }
+
+    @Test
+    void shouldConfirmPasswordResetAndDisableResponseCaching() throws Exception {
+        mockMvc.perform(post("/auth/password-reset/confirm")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "token": "raw-password-reset-token",
+                                  "newPassword": "NewPassword1!",
+                                  "confirmNewPassword": "NewPassword1!"
+                                }
+                                """))
+                .andExpect(status().isNoContent())
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
+                .andExpect(content().string(""));
+
+        ArgumentCaptor<PasswordResetConfirmRequest> requestCaptor =
+                ArgumentCaptor.forClass(PasswordResetConfirmRequest.class);
+
+        verify(passwordResetService).resetPassword(requestCaptor.capture());
+
+        PasswordResetConfirmRequest capturedRequest = requestCaptor.getValue();
+
+        assertAll(
+                () -> assertEquals("raw-password-reset-token", capturedRequest.getToken()),
+                () -> assertEquals("NewPassword1!", capturedRequest.getNewPassword()),
+                () -> assertEquals("NewPassword1!", capturedRequest.getConfirmNewPassword())
+        );
+    }
+
+    @Test
+    void shouldReturnGenericErrorForInvalidPasswordResetToken() throws Exception {
+        doThrow(new InvalidPasswordResetTokenException(
+                "Internal token state must not be exposed"
+        )).when(passwordResetService).resetPassword(any(PasswordResetConfirmRequest.class));
+
+        mockMvc.perform(post("/auth/password-reset/confirm")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "token": "raw-password-reset-token",
+                                  "newPassword": "NewPassword1!",
+                                  "confirmNewPassword": "NewPassword1!"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.businessErrorCode").value(343))
+                .andExpect(jsonPath("$.businessErrorDescription").value(
+                        "Invalid or expired password reset token"
+                ))
+                .andExpect(jsonPath("$.error").value(
+                        "Invalid or expired password reset token"
+                ));
     }
 
     @Test

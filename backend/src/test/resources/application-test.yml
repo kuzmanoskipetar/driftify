@@ -51,6 +51,10 @@ application:
       expiration: 24h
       verification-url: http://localhost:5173/verify-email
       sender: no-reply@driftify.test
+    password-reset:
+      expiration: 30m
+      reset-url: http://localhost:5173/reset-password
+      sender: no-reply@driftify.test
     cors:
       allowed-origins: http://localhost:5173
   rental:

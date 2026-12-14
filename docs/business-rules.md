@@ -584,6 +584,15 @@ non-whitespace special character. The policy applies when registering or
 changing a password; login accepts the account's existing password and does not
 reapply password-creation policy.
 
+Forgotten passwords are recovered through a neutral email-based flow. A reset
+request returns the same response regardless of whether a verified account
+exists for the supplied address. Eligible requests create a random, single-use
+token that expires after 30 minutes by default; only its SHA-256 hash is stored.
+Issuing another token invalidates earlier outstanding tokens. Successfully
+resetting a password consumes the token, clears temporary login-lock state and
+revokes every active refresh session belonging to the account. Unknown,
+expired, invalidated and already-used tokens return the same generic error.
+
 Phone numbers are required in international form with an explicit country
 calling code. Driftify validates them against current international numbering
 plans and stores them canonically in E.164 format. Formatting characters such

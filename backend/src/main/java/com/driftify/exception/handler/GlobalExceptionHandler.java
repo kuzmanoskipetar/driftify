@@ -32,6 +32,21 @@ import java.util.stream.Collectors;
 @Slf4j
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(InvalidPasswordResetTokenException.class)
+    public ResponseEntity<ExceptionResponse> handleInvalidPasswordResetToken(
+            InvalidPasswordResetTokenException exception
+    ) {
+        ErrorCodes errorCode = ErrorCodes.INVALID_PASSWORD_RESET_TOKEN;
+
+        return ResponseEntity.status(errorCode.getHttpStatus())
+                .body(ExceptionResponse.builder()
+                        .businessErrorCode(errorCode.getCode())
+                        .businessErrorDescription(errorCode.getDescription())
+                        .error(errorCode.getDescription())
+                        .build()
+                );
+    }
+
     @ExceptionHandler(InvalidEmailVerificationTokenException.class)
     public ResponseEntity<ExceptionResponse> handleInvalidEmailVerificationToken(
             InvalidEmailVerificationTokenException exception

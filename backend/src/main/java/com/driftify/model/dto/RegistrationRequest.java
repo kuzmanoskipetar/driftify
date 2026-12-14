@@ -27,5 +27,6 @@ public class RegistrationRequest {
     private String email;
 
     @NotBlank(message = "Phone number is required")
+    @Size(min = 7, max = 30, message = "Phone number must be between 7 and 30 characters")
     private String phoneNumber;
 }

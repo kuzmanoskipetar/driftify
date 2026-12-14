@@ -1,5 +1,6 @@
 package com.driftify.util;
 
+import com.driftify.exception.InvalidPhoneNumberException;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -34,12 +35,42 @@ class IdentityNormalizerTest {
     }
 
     @Test
-    void shouldNormalizePhoneNumberWithoutChangingItsContents() {
+    void shouldNormalizeInternationalPhoneNumberToE164() {
         String normalizedPhoneNumber = IdentityNormalizer.normalizePhoneNumber(
-                "  +389 70 123 456  "
+                "  +389 (70) 123-456  "
         );
 
-        assertEquals("+389 70 123 456", normalizedPhoneNumber);
+        assertEquals("+38970123456", normalizedPhoneNumber);
+    }
+
+    @Test
+    void shouldRejectPhoneNumberWithoutInternationalCountryCode() {
+        InvalidPhoneNumberException exception = assertThrows(
+                InvalidPhoneNumberException.class,
+                () -> IdentityNormalizer.normalizePhoneNumber("070 123 456")
+        );
+
+        assertEquals("Phone number must be a valid international number", exception.getMessage());
+    }
+
+    @Test
+    void shouldRejectInvalidInternationalPhoneNumber() {
+        InvalidPhoneNumberException exception = assertThrows(
+                InvalidPhoneNumberException.class,
+                () -> IdentityNormalizer.normalizePhoneNumber("+389123")
+        );
+
+        assertEquals("Phone number must be a valid international number", exception.getMessage());
+    }
+
+    @Test
+    void shouldRejectPhoneNumberExtension() {
+        InvalidPhoneNumberException exception = assertThrows(
+                InvalidPhoneNumberException.class,
+                () -> IdentityNormalizer.normalizePhoneNumber("+38970123456 ext. 12")
+        );
+
+        assertEquals("Phone number must be a valid international number", exception.getMessage());
     }
 
     @Test
@@ -66,8 +97,15 @@ class IdentityNormalizerTest {
         assertAll(
                 () -> assertEquals("", IdentityNormalizer.normalizeUsername("   ")),
                 () -> assertEquals("", IdentityNormalizer.normalizeEmail("   ")),
-                () -> assertEquals("", IdentityNormalizer.normalizeName("   ")),
-                () -> assertEquals("", IdentityNormalizer.normalizePhoneNumber("   "))
+                () -> assertEquals("", IdentityNormalizer.normalizeName("   "))
+        );
+    }
+
+    @Test
+    void shouldRejectWhitespaceOnlyPhoneNumber() {
+        assertThrows(
+                InvalidPhoneNumberException.class,
+                () -> IdentityNormalizer.normalizePhoneNumber("   ")
         );
     }
 }

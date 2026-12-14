@@ -35,10 +35,10 @@ public class UserUpdateDTO {
             description = "Updated phone number; changing it resets phone verification",
             example = "+38970123456",
             minLength = 7,
-            maxLength = 20
+            maxLength = 30
     )
     @Pattern(regexp = ".*\\S.*", message = "Phone number cannot be blank")
-    @Size(min = 7, max = 20, message = "Phone number must be between 7 and 20 characters")
+    @Size(min = 7, max = 30, message = "Phone number must be between 7 and 30 characters")
     private String phoneNumber;
 
     @Schema(

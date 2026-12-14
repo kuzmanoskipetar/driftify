@@ -118,7 +118,7 @@ class UserServiceImplTest {
         UserUpdateDTO updateDTO = UserUpdateDTO.builder()
                 .firstName("  John  ")
                 .lastName("  Doe  ")
-                .phoneNumber("  " + UPDATED_PHONE_NUMBER + "  ")
+                .phoneNumber("  +389 (70) 222-222  ")
                 .profilePictureURL("https://example.com/profile.jpg")
                 .build();
 

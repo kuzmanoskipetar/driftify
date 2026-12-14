@@ -431,7 +431,7 @@ class AuthServiceImplTest {
                 .lastName("  Doe  ")
                 .password(PASSWORD)
                 .email("  DRIFT.USER@EXAMPLE.COM  ")
-                .phoneNumber("  +38970123456  ")
+                .phoneNumber("  +389 (70) 123-456  ")
                 .build();
     }
 

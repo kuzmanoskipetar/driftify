@@ -543,6 +543,19 @@ public class GlobalExceptionHandler {
                 );
     }
 
+    @ExceptionHandler(InvalidPhoneNumberException.class)
+    public ResponseEntity<ExceptionResponse> handleInvalidPhoneNumberException(InvalidPhoneNumberException exception) {
+        ErrorCodes errorCode = ErrorCodes.INVALID_PHONE_NUMBER;
+
+        return ResponseEntity.status(errorCode.getHttpStatus())
+                .body(ExceptionResponse.builder()
+                        .businessErrorCode(errorCode.getCode())
+                        .businessErrorDescription(errorCode.getDescription())
+                        .error(exception.getMessage())
+                        .build()
+                );
+    }
+
     @ExceptionHandler(RoleNotFoundException.class)
     public ResponseEntity<ExceptionResponse> handleRoleNotFoundException(RoleNotFoundException exp) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)

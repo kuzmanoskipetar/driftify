@@ -48,7 +48,8 @@ public enum ErrorCodes {
     INVALID_REQUEST_BODY(338, HttpStatus.BAD_REQUEST, "Invalid request body"),
     INVALID_REFRESH_TOKEN(339, HttpStatus.UNAUTHORIZED, "Invalid or expired refresh token"),
     LOGIN_RATE_LIMIT_EXCEEDED(340, HttpStatus.TOO_MANY_REQUESTS, "Too many login requests"),
-    INVALID_EMAIL_VERIFICATION_TOKEN(341, HttpStatus.BAD_REQUEST, "Invalid or expired email verification token");
+    INVALID_EMAIL_VERIFICATION_TOKEN(341, HttpStatus.BAD_REQUEST, "Invalid or expired email verification token"),
+    INVALID_PHONE_NUMBER(342, HttpStatus.BAD_REQUEST, "Invalid phone number");
 
     private final int code;
     private final HttpStatus httpStatus;

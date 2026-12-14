@@ -1,8 +1,15 @@
 package com.driftify.util;
 
+import com.driftify.exception.InvalidPhoneNumberException;
+import com.google.i18n.phonenumbers.NumberParseException;
+import com.google.i18n.phonenumbers.PhoneNumberUtil;
+import com.google.i18n.phonenumbers.Phonenumber.PhoneNumber;
+
 import java.util.Locale;
 
 public final class IdentityNormalizer {
+
+    private static final PhoneNumberUtil PHONE_NUMBER_UTIL = PhoneNumberUtil.getInstance();
 
     private IdentityNormalizer() {
     }
@@ -20,7 +27,34 @@ public final class IdentityNormalizer {
     }
 
     public static String normalizePhoneNumber(String phoneNumber) {
-        return stripNullable(phoneNumber);
+        String strippedPhoneNumber = stripNullable(phoneNumber);
+
+        if (strippedPhoneNumber == null) {
+            return null;
+        }
+
+        if (!strippedPhoneNumber.startsWith("+")) {
+            throw invalidPhoneNumber();
+        }
+
+        try {
+            PhoneNumber parsedPhoneNumber = PHONE_NUMBER_UTIL.parse(strippedPhoneNumber, null);
+
+            if (parsedPhoneNumber.hasExtension() || !PHONE_NUMBER_UTIL.isValidNumber(parsedPhoneNumber)) {
+                throw invalidPhoneNumber();
+            }
+
+            return PHONE_NUMBER_UTIL.format(
+                    parsedPhoneNumber,
+                    PhoneNumberUtil.PhoneNumberFormat.E164
+            );
+        } catch (NumberParseException exception) {
+            throw new InvalidPhoneNumberException("Phone number must be a valid international number", exception);
+        }
+    }
+
+    private static InvalidPhoneNumberException invalidPhoneNumber() {
+        return new InvalidPhoneNumberException("Phone number must be a valid international number");
     }
 
     private static String normalizeCaseInsensitiveValue(String value) {

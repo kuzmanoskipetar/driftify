@@ -578,6 +578,13 @@ in HTTP-only cookies, so wildcard origins are not permitted. Preflight results
 may be cached by the browser for one hour. API responses also apply restrictive
 content-type, framing, referrer, content-security and browser-permission headers.
 
+Phone numbers are required in international form with an explicit country
+calling code. Driftify validates them against current international numbering
+plans and stores them canonically in E.164 format. Formatting characters such
+as spaces, parentheses and dashes are accepted at the application boundary but
+are not persisted. Phone-number verification remains a separate deferred
+decision.
+
 ## 17. Deferred decisions
 
 The following are intentionally not part of the current business model:

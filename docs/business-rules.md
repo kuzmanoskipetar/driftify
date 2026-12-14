@@ -511,6 +511,21 @@ owner payout until a marketplace payout model is implemented.
 
 ## 16. Authentication sessions
 
+Newly registered accounts must verify their email address before they can
+authenticate. Registration issues a random, single-use verification token,
+sends its raw value to the registered email address and stores only its hash in
+the database. Verification tokens expire after 24 hours by default.
+
+Confirming a valid token marks the email as verified and consumes the token in
+one transaction. Consumed, expired or unknown tokens cannot verify an account.
+Requesting another verification email invalidates earlier active tokens and
+issues a fresh one. Resend requests return the same neutral response when the
+address is unknown or already verified, so the endpoint does not reveal which
+email addresses are registered.
+
+An account whose email is not verified is disabled for authentication. It
+cannot obtain a session through password login or refresh-token rotation.
+
 Access tokens are short-lived. Refresh tokens allow an authenticated client to
 obtain a new access token without asking the user to enter their credentials
 again.
@@ -567,7 +582,7 @@ content-type, framing, referrer, content-security and browser-permission headers
 
 The following are intentionally not part of the current business model:
 
-- Email and phone verification
+- Phone verification
 - Partial availability conflict preview
 - Blind review publication
 - Review categories

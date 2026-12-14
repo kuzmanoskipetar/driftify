@@ -1,5 +1,6 @@
 package com.driftify.model.dto;
 
+import com.driftify.validation.annotation.StrongPassword;
 import jakarta.validation.constraints.*;
 import lombok.Builder;
 import lombok.Getter;
@@ -19,7 +20,7 @@ public class RegistrationRequest {
     private String lastName;
 
     @NotBlank(message = "Password is required")
-    @Size(min = 6, message = "Password must be at least 6 characters long")
+    @StrongPassword
     private String password;
 
     @NotBlank(message = "Email is required")

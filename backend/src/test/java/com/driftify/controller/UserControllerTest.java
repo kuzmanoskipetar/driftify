@@ -337,8 +337,8 @@ class UserControllerTest {
                         .content("""
                                 {
                                   "currentPassword": "current-password",
-                                  "newPassword": "new-password",
-                                  "confirmNewPassword": "new-password"
+                                  "newPassword": "NewPassword1!",
+                                  "confirmNewPassword": "NewPassword1!"
                                 }
                                 """))
                 .andExpect(status().isNoContent())
@@ -357,8 +357,8 @@ class UserControllerTest {
 
         assertAll(
                 () -> assertEquals("current-password", capturedRequest.getCurrentPassword()),
-                () -> assertEquals("new-password", capturedRequest.getNewPassword()),
-                () -> assertEquals("new-password", capturedRequest.getConfirmNewPassword())
+                () -> assertEquals("NewPassword1!", capturedRequest.getNewPassword()),
+                () -> assertEquals("NewPassword1!", capturedRequest.getConfirmNewPassword())
         );
     }
 
@@ -381,7 +381,7 @@ class UserControllerTest {
                 ))
                 .andExpect(jsonPath(
                         "$.validationErrors",
-                        hasItem("newPassword: New password must be at least 6 characters long")
+                        hasItem("newPassword: New password must be between 8 and 128 characters long and include uppercase, lowercase, number, and special characters")
                 ))
                 .andExpect(jsonPath(
                         "$.validationErrors",
@@ -402,8 +402,8 @@ class UserControllerTest {
                         .content("""
                                 {
                                   "currentPassword": "wrong-password",
-                                  "newPassword": "new-password",
-                                  "confirmNewPassword": "new-password"
+                                  "newPassword": "NewPassword1!",
+                                  "confirmNewPassword": "NewPassword1!"
                                 }
                                 """))
                 .andExpect(status().isBadRequest())
@@ -430,7 +430,7 @@ class UserControllerTest {
                         .content("""
                                 {
                                   "currentPassword": "current-password",
-                                  "newPassword": "new-password",
+                                  "newPassword": "NewPassword1!",
                                   "confirmNewPassword": "different-password"
                                 }
                                 """))

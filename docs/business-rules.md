@@ -578,6 +578,12 @@ in HTTP-only cookies, so wildcard origins are not permitted. Preflight results
 may be cached by the browser for one hour. API responses also apply restrictive
 content-type, framing, referrer, content-security and browser-permission headers.
 
+New passwords must contain between 8 and 128 Unicode characters, including at
+least one uppercase letter, one lowercase letter, one digit and one
+non-whitespace special character. The policy applies when registering or
+changing a password; login accepts the account's existing password and does not
+reapply password-creation policy.
+
 Phone numbers are required in international form with an explicit country
 calling code. Driftify validates them against current international numbering
 plans and stores them canonically in E.164 format. Formatting characters such

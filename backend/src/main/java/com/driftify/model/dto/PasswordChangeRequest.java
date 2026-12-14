@@ -1,7 +1,7 @@
 package com.driftify.model.dto;
 
+import com.driftify.validation.annotation.StrongPassword;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -13,7 +13,7 @@ public class PasswordChangeRequest {
     private String currentPassword;
 
     @NotBlank(message = "New password is required")
-    @Size(min = 6, message = "New password must be at least 6 characters long")
+    @StrongPassword(message = "New password must be between 8 and 128 characters long and include uppercase, lowercase, number, and special characters")
     private String newPassword;
 
     @NotBlank(message = "New password confirmation is required")

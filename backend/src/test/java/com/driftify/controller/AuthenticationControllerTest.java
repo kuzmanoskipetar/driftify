@@ -105,7 +105,7 @@ class AuthenticationControllerTest {
                                   "username": "drift_user",
                                   "firstName": "Driftify",
                                   "lastName": "User",
-                                  "password": "password123",
+                                  "password": "StrongPassword1!",
                                   "email": "driftify@example.com",
                                   "phoneNumber": "+38970123456"
                                 }
@@ -137,7 +137,7 @@ class AuthenticationControllerTest {
                         capturedRequest.getLastName()
                 ),
                 () -> assertEquals(
-                        "password123",
+                        "StrongPassword1!",
                         capturedRequest.getPassword()
                 ),
                 () -> assertEquals(

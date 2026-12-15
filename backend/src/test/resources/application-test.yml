@@ -55,6 +55,11 @@ application:
       expiration: 30m
       reset-url: http://localhost:5173/reset-password
       sender: no-reply@driftify.test
+    one-time-token:
+      cleanup:
+        check-interval: 1h
+        retention-period: 30d
+        batch-size: 500
     cors:
       allowed-origins: http://localhost:5173
   rental:

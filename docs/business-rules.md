@@ -592,6 +592,9 @@ Issuing another token invalidates earlier outstanding tokens. Successfully
 resetting a password consumes the token, clears temporary login-lock state and
 revokes every active refresh session belonging to the account. Unknown,
 expired, invalidated and already-used tokens return the same generic error.
+Email-verification and password-reset token records are retained for 30 days
+after their verification, use, invalidation or expiration, then removed in
+bounded scheduled batches.
 
 Phone numbers are required in international form with an explicit country
 calling code. Driftify validates them against current international numbering

@@ -75,7 +75,7 @@ public class AuthenticationController {
             ),
             @ApiResponse(
                     responseCode = "409",
-                    description = "Username, email, or phone number is already in use",
+                    description = "Username or email is already in use",
                     content = @Content(
                             mediaType = "application/json",
                             schema = @Schema(implementation = ExceptionResponse.class)

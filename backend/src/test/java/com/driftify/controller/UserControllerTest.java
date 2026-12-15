@@ -174,8 +174,7 @@ class UserControllerTest {
     @ParameterizedTest
     @CsvSource({
             "firstName, 'firstName: First name cannot be blank'",
-            "lastName, 'lastName: Last name cannot be blank'",
-            "phoneNumber, 'phoneNumber: Phone number cannot be blank'"
+            "lastName, 'lastName: Last name cannot be blank'"
     })
     void shouldRejectProfileUpdateWithWhitespaceOnlyIdentityField(String fieldName, String expectedMessage) throws Exception {
         mockMvc.perform(patch("/users/me")
@@ -195,6 +194,30 @@ class UserControllerTest {
                 ));
 
         verifyNoInteractions(userService);
+    }
+
+    @Test
+    void shouldAllowBlankPhoneNumberForRemoval() throws Exception {
+        UserResponseDTO response = createUserResponse();
+        response.setPhoneNumber(null);
+
+        when(userService.updateMyProfile(eq(USER_ID), any(UserUpdateDTO.class)))
+                .thenReturn(response);
+
+        mockMvc.perform(patch("/users/me")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "phoneNumber": "   "
+                                }
+                                """))
+                .andExpect(status().isOk());
+
+        ArgumentCaptor<UserUpdateDTO> updateCaptor = ArgumentCaptor.forClass(UserUpdateDTO.class);
+
+        verify(userService).updateMyProfile(eq(USER_ID), updateCaptor.capture());
+
+        assertEquals("   ", updateCaptor.getValue().getPhoneNumber());
     }
 
     @Test
@@ -457,7 +480,6 @@ class UserControllerTest {
                 .phoneNumber("+38970123456")
                 .profilePictureURL("https://example.com/profile.jpg")
                 .emailVerified(true)
-                .phoneNumberVerified(false)
                 .createdAt(LocalDateTime.of(
                         2026,
                         1,

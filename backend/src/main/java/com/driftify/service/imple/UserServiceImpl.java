@@ -1,7 +1,6 @@
 package com.driftify.service.imple;
 
 import com.driftify.exception.InvalidOperationException;
-import com.driftify.exception.PhoneNumberAlreadyExistsException;
 import com.driftify.mapper.CarResponseMapper;
 import com.driftify.model.Car;
 import com.driftify.model.User;
@@ -167,24 +166,20 @@ public class UserServiceImpl implements UserService {
         Optional.ofNullable(updateDTO.getLastName())
                 .map(IdentityNormalizer::normalizeName)
                 .ifPresent(user::setLastName);
-        updatePhoneNumber(
-                user,
-                IdentityNormalizer.normalizePhoneNumber(updateDTO.getPhoneNumber())
-        );
+        updatePhoneNumber(user, updateDTO.getPhoneNumber());
         Optional.ofNullable(updateDTO.getProfilePictureURL())
                 .ifPresent(user::setProfilePictureURL);
     }
 
-    private void updatePhoneNumber(User user, String newPhoneNumber) {
-        if (newPhoneNumber == null || newPhoneNumber.equals(user.getPhoneNumber())) {
+    private void updatePhoneNumber(User user, String requestedPhoneNumber) {
+        if (requestedPhoneNumber == null) {
             return;
         }
 
-        if (userRepository.existsByPhoneNumberAndIdNot(newPhoneNumber, user.getId())) {
-            throw new PhoneNumberAlreadyExistsException("Phone number is already in use");
-        }
+        String normalizedPhoneNumber = IdentityNormalizer.normalizePhoneNumber(requestedPhoneNumber);
 
-        user.setPhoneNumber(newPhoneNumber);
-        user.setPhoneNumberVerified(false);
+        if (!Objects.equals(normalizedPhoneNumber, user.getPhoneNumber())) {
+            user.setPhoneNumber(normalizedPhoneNumber);
+        }
     }
 }

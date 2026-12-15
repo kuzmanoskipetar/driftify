@@ -54,7 +54,6 @@ public class ModelMapperConfig {
 
         modelMapper.createTypeMap(User.class, UserResponseDTO.class).addMappings(mapper -> {
             mapper.map(User::isEmailVerified, UserResponseDTO::setEmailVerified);
-            mapper.map(User::isPhoneNumberVerified, UserResponseDTO::setPhoneNumberVerified);
         });
 
         modelMapper.createTypeMap(User.class, UserPublicResponseDTO.class).addMappings(mapper -> mapper.map(User::getCreatedAt, UserPublicResponseDTO::setMemberSince));

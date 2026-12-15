@@ -1,7 +1,6 @@
 package com.driftify.service.imple;
 
 import com.driftify.exception.EmailAlreadyExistsException;
-import com.driftify.exception.PhoneNumberAlreadyExistsException;
 import com.driftify.exception.RoleNotFoundException;
 import com.driftify.exception.UsernameAlreadyExistsException;
 import com.driftify.model.Role;
@@ -111,9 +110,6 @@ class AuthServiceImplTest {
         when(userRepository.existsByEmailIgnoreCase(EMAIL))
                 .thenReturn(false);
 
-        when(userRepository.existsByPhoneNumber(PHONE_NUMBER))
-                .thenReturn(false);
-
         when(roleRepository.findByName(RoleName.ROLE_USER))
                 .thenReturn(Optional.of(userRole));
 
@@ -155,8 +151,7 @@ class AuthServiceImplTest {
                 () -> assertEquals(ENCODED_PASSWORD, savedUser.getPassword()),
                 () -> assertEquals(1, savedUser.getRoles().size()),
                 () -> assertSame(userRole, savedUser.getRoles().get(0)),
-                () -> assertFalse(savedUser.isEmailVerified()),
-                () -> assertFalse(savedUser.isPhoneNumberVerified())
+                () -> assertFalse(savedUser.isEmailVerified())
         );
 
         verify(passwordEncoder).encode(PASSWORD);
@@ -188,8 +183,6 @@ class AuthServiceImplTest {
         );
 
         verify(userRepository, never()).existsByEmailIgnoreCase(anyString());
-        verify(userRepository, never()).existsByPhoneNumber(anyString());
-
         verifyNoInteractions(
                 roleRepository,
                 passwordEncoder,
@@ -220,41 +213,6 @@ class AuthServiceImplTest {
                 exception.getMessage()
         );
 
-        verify(userRepository, never()).existsByPhoneNumber(anyString());
-
-        verifyNoInteractions(
-                roleRepository,
-                passwordEncoder,
-                authenticationManager,
-                jwtService
-        );
-
-        verify(userRepository, never()).save(any(User.class));
-    }
-
-    @Test
-    void shouldRejectRegistrationWhenPhoneNumberAlreadyExists() {
-        RegistrationRequest request = createRegistrationRequest();
-
-        when(userRepository.existsByUsernameIgnoreCase(USERNAME))
-                .thenReturn(false);
-
-        when(userRepository.existsByEmailIgnoreCase(EMAIL))
-                .thenReturn(false);
-
-        when(userRepository.existsByPhoneNumber(PHONE_NUMBER))
-                .thenReturn(true);
-
-        PhoneNumberAlreadyExistsException exception = assertThrows(
-                PhoneNumberAlreadyExistsException.class,
-                () -> authService.register(request)
-        );
-
-        assertEquals(
-                "Phone number is already in use.",
-                exception.getMessage()
-        );
-
         verifyNoInteractions(
                 roleRepository,
                 passwordEncoder,
@@ -273,9 +231,6 @@ class AuthServiceImplTest {
                 .thenReturn(false);
 
         when(userRepository.existsByEmailIgnoreCase(EMAIL))
-                .thenReturn(false);
-
-        when(userRepository.existsByPhoneNumber(PHONE_NUMBER))
                 .thenReturn(false);
 
         when(roleRepository.findByName(RoleName.ROLE_USER))

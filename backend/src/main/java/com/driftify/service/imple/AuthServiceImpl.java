@@ -1,7 +1,6 @@
 package com.driftify.service.imple;
 
 import com.driftify.exception.EmailAlreadyExistsException;
-import com.driftify.exception.PhoneNumberAlreadyExistsException;
 import com.driftify.exception.RoleNotFoundException;
 import com.driftify.exception.UsernameAlreadyExistsException;
 import com.driftify.model.Role;
@@ -115,9 +114,6 @@ public class AuthServiceImpl implements AuthService {
             throw new EmailAlreadyExistsException("Error: Email is already in use.");
         }
 
-        if (userRepository.existsByPhoneNumber(registrationData.phoneNumber())) {
-            throw new PhoneNumberAlreadyExistsException("Phone number is already in use.");
-        }
     }
 
     private Role getUserRole() {
@@ -135,7 +131,6 @@ public class AuthServiceImpl implements AuthService {
                 .email(registrationData.email())
                 .phoneNumber(registrationData.phoneNumber())
                 .isEmailVerified(false)
-                .isPhoneNumberVerified(false)
                 .build();
     }
 

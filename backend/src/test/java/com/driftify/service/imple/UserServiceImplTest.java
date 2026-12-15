@@ -1,7 +1,6 @@
 package com.driftify.service.imple;
 
 import com.driftify.exception.InvalidOperationException;
-import com.driftify.exception.PhoneNumberAlreadyExistsException;
 import com.driftify.mapper.CarResponseMapper;
 import com.driftify.model.Car;
 import com.driftify.model.User;
@@ -112,7 +111,7 @@ class UserServiceImplTest {
     }
 
     @Test
-    void shouldUpdateProfileWithNormalizedFieldsAndInvalidatePhoneVerification() {
+    void shouldUpdateProfileWithNormalizedFields() {
         User user = createUser();
 
         UserUpdateDTO updateDTO = UserUpdateDTO.builder()
@@ -132,9 +131,6 @@ class UserServiceImplTest {
         when(userValidationService.getUserOrThrow(USER_ID))
                 .thenReturn(user);
 
-        when(userRepository.existsByPhoneNumberAndIdNot(UPDATED_PHONE_NUMBER, USER_ID))
-                .thenReturn(false);
-
         when(userRepository.save(user))
                 .thenReturn(user);
 
@@ -151,23 +147,17 @@ class UserServiceImplTest {
                 () -> assertEquals("John", user.getFirstName()),
                 () -> assertEquals("Doe", user.getLastName()),
                 () -> assertEquals(UPDATED_PHONE_NUMBER, user.getPhoneNumber()),
-                () -> assertFalse(user.isPhoneNumberVerified()),
                 () -> assertEquals(
                         "https://example.com/profile.jpg",
                         user.getProfilePictureURL()
                 )
         );
 
-        verify(userRepository).existsByPhoneNumberAndIdNot(
-                UPDATED_PHONE_NUMBER,
-                USER_ID
-        );
-
         verify(userRepository).save(user);
     }
 
     @Test
-    void shouldPreservePhoneVerificationWhenPhoneNumberDoesNotChange() {
+    void shouldPreservePhoneNumberWhenNormalizedValueDoesNotChange() {
         User user = createUser();
 
         UserUpdateDTO updateDTO = UserUpdateDTO.builder()
@@ -177,7 +167,6 @@ class UserServiceImplTest {
         UserResponseDTO expectedResponse = UserResponseDTO.builder()
                 .id(USER_ID)
                 .phoneNumber(PHONE_NUMBER)
-                .phoneNumberVerified(true)
                 .build();
 
         when(userValidationService.getUserOrThrow(USER_ID))
@@ -196,50 +185,44 @@ class UserServiceImplTest {
 
         assertAll(
                 () -> assertSame(expectedResponse, actualResponse),
-                () -> assertEquals(PHONE_NUMBER, user.getPhoneNumber()),
-                () -> assertTrue(user.isPhoneNumberVerified())
-        );
-
-        verify(userRepository, never()).existsByPhoneNumberAndIdNot(
-                anyString(),
-                anyLong()
+                () -> assertEquals(PHONE_NUMBER, user.getPhoneNumber())
         );
 
         verify(userRepository).save(user);
     }
 
     @Test
-    void shouldRejectProfileUpdateWhenPhoneNumberBelongsToAnotherUser() {
+    void shouldRemoveOptionalPhoneNumberWhenBlankValueIsProvided() {
         User user = createUser();
 
         UserUpdateDTO updateDTO = UserUpdateDTO.builder()
-                .phoneNumber(UPDATED_PHONE_NUMBER)
+                .phoneNumber("   ")
+                .build();
+
+        UserResponseDTO expectedResponse = UserResponseDTO.builder()
+                .id(USER_ID)
                 .build();
 
         when(userValidationService.getUserOrThrow(USER_ID))
                 .thenReturn(user);
 
-        when(userRepository.existsByPhoneNumberAndIdNot(UPDATED_PHONE_NUMBER, USER_ID))
-                .thenReturn(true);
+        when(userRepository.save(user))
+                .thenReturn(user);
 
-        PhoneNumberAlreadyExistsException exception = assertThrows(
-                PhoneNumberAlreadyExistsException.class,
-                () -> userService.updateMyProfile(USER_ID, updateDTO)
-        );
+        when(modelMapper.map(user, UserResponseDTO.class))
+                .thenReturn(expectedResponse);
 
-        assertEquals(
-                "Phone number is already in use",
-                exception.getMessage()
+        UserResponseDTO actualResponse = userService.updateMyProfile(
+                USER_ID,
+                updateDTO
         );
 
         assertAll(
-                () -> assertEquals(PHONE_NUMBER, user.getPhoneNumber()),
-                () -> assertTrue(user.isPhoneNumberVerified())
+                () -> assertSame(expectedResponse, actualResponse),
+                () -> assertNull(user.getPhoneNumber())
         );
 
-        verify(userRepository, never()).save(any(User.class));
-
-        verifyNoInteractions(modelMapper);
+        verify(userRepository).save(user);
     }
 
     @Test
@@ -478,7 +461,6 @@ class UserServiceImplTest {
                 .firstName("Original")
                 .lastName("Name")
                 .phoneNumber(PHONE_NUMBER)
-                .isPhoneNumberVerified(true)
                 .build();
     }
 

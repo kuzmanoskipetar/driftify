@@ -86,7 +86,7 @@ public class UserController {
             summary = "Update my profile",
             description = """
                     Partially updates the authenticated user's profile. At least one field must
-                    be provided. Changing the phone number resets phone verification.
+                    be provided. A blank phone number removes the optional contact number.
                     """
     )
     @SecurityRequirement(name = BEARER_AUTH_SCHEME)
@@ -118,14 +118,6 @@ public class UserController {
             @ApiResponse(
                     responseCode = "404",
                     description = "Authenticated user was not found",
-                    content = @Content(
-                            mediaType = "application/json",
-                            schema = @Schema(implementation = ExceptionResponse.class)
-                    )
-            ),
-            @ApiResponse(
-                    responseCode = "409",
-                    description = "Phone number is already used by another account",
                     content = @Content(
                             mediaType = "application/json",
                             schema = @Schema(implementation = ExceptionResponse.class)

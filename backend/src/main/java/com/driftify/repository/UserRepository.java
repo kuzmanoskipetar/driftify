@@ -25,10 +25,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query("SELECT user FROM User user WHERE LOWER(user.username) = LOWER(:username)")
     Optional<User> findByUsernameIgnoreCaseForUpdate(@Param("username") String username);
 
-    boolean existsByPhoneNumber(String phoneNumber);
-
-    boolean existsByPhoneNumberAndIdNot(String phoneNumber, Long excludedUserId);
-
     boolean existsByUsernameIgnoreCase(String username);
 
     boolean existsByEmailIgnoreCase(String email);

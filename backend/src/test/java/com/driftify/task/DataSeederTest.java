@@ -97,9 +97,6 @@ class DataSeederTest {
         when(userRepository.existsByEmailIgnoreCase(ADMIN_EMAIL))
                 .thenReturn(false);
 
-        when(userRepository.existsByPhoneNumber(ADMIN_PHONE_NUMBER))
-                .thenReturn(false);
-
         when(passwordEncoder.encode(ADMIN_PASSWORD))
                 .thenReturn(ENCODED_PASSWORD);
 
@@ -139,8 +136,7 @@ class DataSeederTest {
                 () -> assertEquals(ENCODED_PASSWORD, savedAdmin.getPassword()),
                 () -> assertEquals(1, savedAdmin.getRoles().size()),
                 () -> assertSame(adminRole, savedAdmin.getRoles().get(0)),
-                () -> assertTrue(savedAdmin.isEmailVerified()),
-                () -> assertFalse(savedAdmin.isPhoneNumberVerified())
+                () -> assertTrue(savedAdmin.isEmailVerified())
         );
 
         verify(passwordEncoder).encode(ADMIN_PASSWORD);
@@ -166,7 +162,6 @@ class DataSeederTest {
 
         verify(roleRepository, never()).save(any(Role.class));
         verify(userRepository, never()).existsByEmailIgnoreCase(anyString());
-        verify(userRepository, never()).existsByPhoneNumber(anyString());
         verify(userRepository, never()).save(any(User.class));
 
         verifyNoInteractions(passwordEncoder);
@@ -223,38 +218,6 @@ class DataSeederTest {
 
         assertEquals(
                 "Configured admin email is already used by another user",
-                exception.getMessage()
-        );
-
-        verify(userRepository, never()).existsByPhoneNumber(anyString());
-        verify(userRepository, never()).save(any(User.class));
-
-        verifyNoInteractions(passwordEncoder);
-    }
-
-    @Test
-    void shouldRejectConfiguredAdminPhoneNumberUsedByAnotherUser() {
-        Role userRole = createRole(1L, RoleName.ROLE_USER);
-        Role adminRole = createRole(2L, RoleName.ROLE_ADMIN);
-
-        stubExistingRoles(userRole, adminRole);
-
-        when(userRepository.findUserByUsernameIgnoreCase(ADMIN_USERNAME))
-                .thenReturn(Optional.empty());
-
-        when(userRepository.existsByEmailIgnoreCase(ADMIN_EMAIL))
-                .thenReturn(false);
-
-        when(userRepository.existsByPhoneNumber(ADMIN_PHONE_NUMBER))
-                .thenReturn(true);
-
-        IllegalStateException exception = assertThrows(
-                IllegalStateException.class,
-                () -> dataSeeder.run(applicationArguments)
-        );
-
-        assertEquals(
-                "Configured admin phone number is already used by another user",
                 exception.getMessage()
         );
 

@@ -199,9 +199,6 @@ public class GlobalExceptionHandler {
                 case "uq_users_email" ->
                         handleEmailAlreadyExistsException(new EmailAlreadyExistsException("Email is already in use."));
 
-                case "uq_users_phone_number" ->
-                        handlePhoneNumberAlreadyExistsException(new PhoneNumberAlreadyExistsException("Phone number is already in use."));
-
                 default -> buildGenericDataConflictResponse();
             };
         }
@@ -543,17 +540,6 @@ public class GlobalExceptionHandler {
                         .businessErrorCode(ErrorCodes.USERNAME_ALREADY_EXISTS.getCode())
                         .businessErrorDescription(ErrorCodes.USERNAME_ALREADY_EXISTS.getDescription())
                         .error(exp.getMessage())
-                        .build()
-                );
-    }
-
-    @ExceptionHandler(PhoneNumberAlreadyExistsException.class)
-    public ResponseEntity<ExceptionResponse> handlePhoneNumberAlreadyExistsException(PhoneNumberAlreadyExistsException exception) {
-        return ResponseEntity.status(ErrorCodes.PHONE_NUMBER_ALREADY_EXISTS.getHttpStatus())
-                .body(ExceptionResponse.builder()
-                        .businessErrorCode(ErrorCodes.PHONE_NUMBER_ALREADY_EXISTS.getCode())
-                        .businessErrorDescription(ErrorCodes.PHONE_NUMBER_ALREADY_EXISTS.getDescription())
-                        .error(exception.getMessage())
                         .build()
                 );
     }

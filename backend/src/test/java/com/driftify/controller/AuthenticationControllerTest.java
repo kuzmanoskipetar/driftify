@@ -40,6 +40,7 @@ import java.time.LocalDateTime;
 import static org.hamcrest.Matchers.hasItems;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
@@ -155,6 +156,31 @@ class AuthenticationControllerTest {
                         capturedRequest.getPhoneNumber()
                 )
         );
+    }
+
+    @Test
+    void shouldRegisterUserWithoutPhoneNumber() throws Exception {
+        when(authService.register(any(RegistrationRequest.class)))
+                .thenReturn(USER_ID);
+
+        mockMvc.perform(post("/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "username": "drift_user",
+                                  "firstName": "Driftify",
+                                  "lastName": "User",
+                                  "password": "StrongPassword1!",
+                                  "email": "driftify@example.com"
+                                }
+                                """))
+                .andExpect(status().isCreated());
+
+        ArgumentCaptor<RegistrationRequest> requestCaptor = ArgumentCaptor.forClass(RegistrationRequest.class);
+
+        verify(authService).register(requestCaptor.capture());
+
+        assertNull(requestCaptor.getValue().getPhoneNumber());
     }
 
     @Test
@@ -347,8 +373,7 @@ class AuthenticationControllerTest {
                         "firstName: First name is required",
                         "lastName: Last name is required",
                         "password: Password is required",
-                        "email: Email is required",
-                        "phoneNumber: Phone number is required"
+                        "email: Email is required"
                 )));
 
         verifyNoInteractions(authService);

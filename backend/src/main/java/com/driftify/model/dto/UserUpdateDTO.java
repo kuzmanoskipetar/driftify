@@ -32,13 +32,11 @@ public class UserUpdateDTO {
     private String lastName;
 
     @Schema(
-            description = "Updated phone number; changing it resets phone verification",
+            description = "Optional updated phone number in international format; blank removes it",
             example = "+38970123456",
-            minLength = 7,
             maxLength = 30
     )
-    @Pattern(regexp = ".*\\S.*", message = "Phone number cannot be blank")
-    @Size(min = 7, max = 30, message = "Phone number must be between 7 and 30 characters")
+    @Size(max = 30, message = "Phone number must not exceed 30 characters")
     private String phoneNumber;
 
     @Schema(

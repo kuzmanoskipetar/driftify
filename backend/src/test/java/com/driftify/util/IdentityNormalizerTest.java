@@ -102,10 +102,7 @@ class IdentityNormalizerTest {
     }
 
     @Test
-    void shouldRejectWhitespaceOnlyPhoneNumber() {
-        assertThrows(
-                InvalidPhoneNumberException.class,
-                () -> IdentityNormalizer.normalizePhoneNumber("   ")
-        );
+    void shouldNormalizeWhitespaceOnlyPhoneNumberToNull() {
+        assertNull(IdentityNormalizer.normalizePhoneNumber("   "));
     }
 }

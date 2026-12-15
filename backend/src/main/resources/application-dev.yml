@@ -86,7 +86,7 @@ application:
     username: ${ADMIN_USERNAME}
     email: ${ADMIN_EMAIL}
     password: ${ADMIN_PASSWORD}
-    phone-number: ${ADMIN_PHONE_NUMBER}
+    phone-number: ${ADMIN_PHONE_NUMBER:}
   rental:
     no-show:
       check-interval: ${RENTAL_NO_SHOW_CHECK_INTERVAL:5m}

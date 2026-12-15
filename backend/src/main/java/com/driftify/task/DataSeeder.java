@@ -72,7 +72,7 @@ public class DataSeeder implements ApplicationRunner {
             return;
         }
 
-        validateAdminIdentityAvailability();
+        validateAdminEmailAvailability();
 
         User admin = buildAdminUser(adminRole);
 
@@ -96,14 +96,11 @@ public class DataSeeder implements ApplicationRunner {
         }
     }
 
-    private void validateAdminIdentityAvailability() {
+    private void validateAdminEmailAvailability() {
         if (userRepository.existsByEmailIgnoreCase(adminEmail)) {
             throw new IllegalStateException("Configured admin email is already used by another user");
         }
 
-        if (userRepository.existsByPhoneNumber(adminPhoneNumber)) {
-            throw new IllegalStateException("Configured admin phone number is already used by another user");
-        }
     }
 
     private User buildAdminUser(Role adminRole) {
@@ -116,7 +113,6 @@ public class DataSeeder implements ApplicationRunner {
                 .password(passwordEncoder.encode(adminPassword))
                 .roles(List.of(adminRole))
                 .isEmailVerified(true)
-                .isPhoneNumberVerified(false)
                 .build();
     }
 }

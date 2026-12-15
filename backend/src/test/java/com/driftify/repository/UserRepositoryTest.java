@@ -20,7 +20,9 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -67,14 +69,15 @@ class UserRepositoryTest {
     }
 
     @Test
-    void shouldExcludeCurrentUserWhenCheckingPhoneNumber() {
+    void shouldAllowMissingAndDuplicatePhoneNumbers() {
         User firstUser = saveUser("first_phone_user", "first-phone-user@driftify.com", "+38970000311");
-        User secondUser = saveUser("second_phone_user", "second-phone-user@driftify.com", "+38970000312");
+        User secondUser = saveUser("second_phone_user", "second-phone-user@driftify.com", "+38970000311");
+        User userWithoutPhone = saveUser("missing_phone_user", "missing-phone-user@driftify.com", null);
 
         assertAll(
-                () -> assertTrue(userRepository.existsByPhoneNumber("+38970000311")),
-                () -> assertFalse(userRepository.existsByPhoneNumberAndIdNot("+38970000311", firstUser.getId())),
-                () -> assertTrue(userRepository.existsByPhoneNumberAndIdNot("+38970000311", secondUser.getId()))
+                () -> assertEquals("+38970000311", firstUser.getPhoneNumber()),
+                () -> assertEquals("+38970000311", secondUser.getPhoneNumber()),
+                () -> assertNull(userWithoutPhone.getPhoneNumber())
         );
     }
 
@@ -103,17 +106,6 @@ class UserRepositoryTest {
     }
 
     @Test
-    void shouldRejectDuplicatePhoneNumber() {
-        saveUser("first_phone_duplicate", "first-phone-duplicate@driftify.com", "+38970000341");
-
-        User duplicateUser = buildUser("second_phone_duplicate", "second-phone-duplicate@driftify.com", "+38970000341");
-
-        assertThrows(
-                DataIntegrityViolationException.class,
-                () -> userRepository.saveAndFlush(duplicateUser)
-        );
-    }
-
     @ParameterizedTest
     @MethodSource("nonCanonicalIdentities")
     void shouldRejectNonCanonicalIdentityValues(String username, String email, String phoneNumber) {

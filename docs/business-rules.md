@@ -596,18 +596,18 @@ Email-verification and password-reset token records are retained for 30 days
 after their verification, use, invalidation or expiration, then removed in
 bounded scheduled batches.
 
-Phone numbers are required in international form with an explicit country
-calling code. Driftify validates them against current international numbering
-plans and stores them canonically in E.164 format. Formatting characters such
-as spaces, parentheses and dashes are accepted at the application boundary but
-are not persisted. Phone-number verification remains a separate deferred
-decision.
+Phone numbers are optional contact information. They are neither unique nor
+used as proof of identity, and Driftify does not verify ownership of them. When
+provided, a phone number must use an explicit international country calling
+code. Driftify validates it against current international numbering plans and
+stores it canonically in E.164 format. Formatting characters such as spaces,
+parentheses and dashes are accepted at the application boundary but are not
+persisted.
 
 ## 17. Deferred decisions
 
 The following are intentionally not part of the current business model:
 
-- Phone verification
 - Partial availability conflict preview
 - Blind review publication
 - Review categories

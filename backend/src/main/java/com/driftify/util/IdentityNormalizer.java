@@ -29,7 +29,7 @@ public final class IdentityNormalizer {
     public static String normalizePhoneNumber(String phoneNumber) {
         String strippedPhoneNumber = stripNullable(phoneNumber);
 
-        if (strippedPhoneNumber == null) {
+        if (strippedPhoneNumber == null || strippedPhoneNumber.isBlank()) {
             return null;
         }
 

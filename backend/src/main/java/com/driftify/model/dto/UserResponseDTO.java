@@ -18,6 +18,5 @@ public class UserResponseDTO {
     private String phoneNumber;
     private String profilePictureURL;
     private boolean emailVerified;
-    private boolean phoneNumberVerified;
     private LocalDateTime createdAt;
 }

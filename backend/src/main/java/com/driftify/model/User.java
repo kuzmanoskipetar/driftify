@@ -24,10 +24,6 @@ import java.util.stream.Collectors;
                 @UniqueConstraint(
                         name = "uq_users_email",
                         columnNames = "email"
-                ),
-                @UniqueConstraint(
-                        name = "uq_users_phone_number",
-                        columnNames = "phone_number"
                 )
         }
 )
@@ -56,14 +52,11 @@ public class User implements UserDetails {
     @Column(nullable = false)
     private String email;
 
-    @Column(nullable = false)
     private String phoneNumber;
 
     private String profilePictureURL;
 
     private boolean isEmailVerified;
-
-    private boolean isPhoneNumberVerified;
 
     @Column(nullable = false)
     private int failedLoginAttempts;

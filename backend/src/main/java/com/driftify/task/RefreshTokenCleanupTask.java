@@ -20,6 +20,8 @@ public class RefreshTokenCleanupTask {
 
             if (deletedTokenCount > 0) {
                 log.info("Deleted {} expired refresh token(s) past retention", deletedTokenCount);
+            } else {
+                log.debug("Refresh token cleanup completed: no expired tokens past retention found");
             }
         } catch (RuntimeException exception) {
             log.error("Failed to clean up expired refresh tokens", exception);

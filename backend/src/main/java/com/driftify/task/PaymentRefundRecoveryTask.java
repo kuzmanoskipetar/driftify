@@ -33,18 +33,43 @@ public class PaymentRefundRecoveryTask {
 
         List<PaymentRefundRecoveryCandidate> candidates = paymentRefundRepository.findRecoveryCandidates(recoveryCutoff, batchLimit);
 
-        candidates.forEach(this::recoverCandidate);
+        if (candidates.isEmpty()) {
+            log.debug("Payment refund recovery completed: no eligible refunds found");
+            return;
+        }
+
+        int recoveredCount = 0;
+        int failedCount = 0;
+
+        for (PaymentRefundRecoveryCandidate candidate : candidates) {
+            if (recoverCandidate(candidate)) {
+                recoveredCount++;
+            } else {
+                failedCount++;
+            }
+        }
+
+        log.info(
+                "Payment refund recovery completed: candidates={}, recovered={}, failed={}",
+                candidates.size(),
+                recoveredCount,
+                failedCount
+        );
     }
 
-    private void recoverCandidate(PaymentRefundRecoveryCandidate candidate) {
+    private boolean recoverCandidate(PaymentRefundRecoveryCandidate candidate) {
         try {
             paymentRefundService.retryRefund(candidate.paymentId(), candidate.refundId());
+
+            return true;
         } catch (RuntimeException exception) {
             log.error(
                     "Failed to recover requested payment refund with ID: {}",
                     candidate.refundId(),
                     exception
             );
+
+            return false;
         }
     }
 }

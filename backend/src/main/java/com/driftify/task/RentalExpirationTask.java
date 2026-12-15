@@ -2,6 +2,7 @@ package com.driftify.task;
 
 import com.driftify.repository.RentalRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -10,6 +11,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class RentalExpirationTask {
@@ -25,6 +27,15 @@ public class RentalExpirationTask {
     public void expireStalePendingRentals() {
         LocalDate today = LocalDate.now(clock);
 
-        rentalRepository.expirePendingRentalsStartingBefore(today, LocalDateTime.now(clock));
+        int expiredRentalCount = rentalRepository.expirePendingRentalsStartingBefore(
+                today,
+                LocalDateTime.now(clock)
+        );
+
+        if (expiredRentalCount > 0) {
+            log.info("Rental expiration completed: expired={}", expiredRentalCount);
+        } else {
+            log.debug("Rental expiration completed: no eligible rentals found");
+        }
     }
 }

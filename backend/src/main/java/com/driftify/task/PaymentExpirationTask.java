@@ -38,18 +38,55 @@ public class PaymentExpirationTask {
                 batchLimit
         );
 
-        candidates.forEach(this::expireCandidate);
+        if (candidates.isEmpty()) {
+            log.debug("Payment expiration completed: no eligible payments found");
+            return;
+        }
+
+        int expiredCount = 0;
+        int skippedCount = 0;
+        int failedCount = 0;
+
+        for (PaymentExpirationCandidate candidate : candidates) {
+            ExpirationOutcome outcome = expireCandidate(candidate);
+
+            switch (outcome) {
+                case EXPIRED -> expiredCount++;
+                case SKIPPED -> skippedCount++;
+                case FAILED -> failedCount++;
+            }
+        }
+
+        log.info(
+                "Payment expiration completed: candidates={}, expired={}, skipped={}, failed={}",
+                candidates.size(),
+                expiredCount,
+                skippedCount,
+                failedCount
+        );
     }
 
-    private void expireCandidate(PaymentExpirationCandidate candidate) {
+    private ExpirationOutcome expireCandidate(PaymentExpirationCandidate candidate) {
         try {
-            paymentExpirationService.expirePayment(candidate);
+            boolean expired = paymentExpirationService.expirePayment(candidate);
+
+            return expired
+                    ? ExpirationOutcome.EXPIRED
+                    : ExpirationOutcome.SKIPPED;
         } catch (RuntimeException exception) {
             log.error(
                     "Failed to expire overdue payment with ID: {}",
                     candidate.paymentId(),
                     exception
             );
+
+            return ExpirationOutcome.FAILED;
         }
+    }
+
+    private enum ExpirationOutcome {
+        EXPIRED,
+        SKIPPED,
+        FAILED
     }
 }

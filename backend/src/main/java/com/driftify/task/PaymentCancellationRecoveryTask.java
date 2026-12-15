@@ -34,18 +34,43 @@ public class PaymentCancellationRecoveryTask {
         List<PaymentCancellationCandidate> candidates = paymentRepository
                 .findProviderCancellationCandidates(recoveryCutoff, batchLimit);
 
-        candidates.forEach(this::recoverCandidate);
+        if (candidates.isEmpty()) {
+            log.debug("Provider payment cancellation recovery completed: no eligible payments found");
+            return;
+        }
+
+        int recoveredCount = 0;
+        int failedCount = 0;
+
+        for (PaymentCancellationCandidate candidate : candidates) {
+            if (recoverCandidate(candidate)) {
+                recoveredCount++;
+            } else {
+                failedCount++;
+            }
+        }
+
+        log.info(
+                "Provider payment cancellation recovery completed: candidates={}, recovered={}, failed={}",
+                candidates.size(),
+                recoveredCount,
+                failedCount
+        );
     }
 
-    private void recoverCandidate(PaymentCancellationCandidate candidate) {
+    private boolean recoverCandidate(PaymentCancellationCandidate candidate) {
         try {
             paymentCancellationService.cancelProviderPayment(candidate);
+
+            return true;
         } catch (RuntimeException exception) {
             log.error(
                     "Failed to recover provider cancellation for payment with ID: {}",
                     candidate.paymentId(),
                     exception
             );
+
+            return false;
         }
     }
 }

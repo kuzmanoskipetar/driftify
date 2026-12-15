@@ -34,18 +34,43 @@ public class PaymentRefundReconciliationTask {
         List<PaymentRefundReconciliationCandidate> candidates = paymentRefundRepository
                 .findReconciliationCandidates(reconciliationCutoff, batchLimit);
 
-        candidates.forEach(this::reconcileCandidate);
+        if (candidates.isEmpty()) {
+            log.debug("Payment refund reconciliation completed: no eligible refunds found");
+            return;
+        }
+
+        int reconciledCount = 0;
+        int failedCount = 0;
+
+        for (PaymentRefundReconciliationCandidate candidate : candidates) {
+            if (reconcileCandidate(candidate)) {
+                reconciledCount++;
+            } else {
+                failedCount++;
+            }
+        }
+
+        log.info(
+                "Payment refund reconciliation completed: candidates={}, reconciled={}, failed={}",
+                candidates.size(),
+                reconciledCount,
+                failedCount
+        );
     }
 
-    private void reconcileCandidate(PaymentRefundReconciliationCandidate candidate) {
+    private boolean reconcileCandidate(PaymentRefundReconciliationCandidate candidate) {
         try {
             paymentRefundService.reconcileRefund(candidate);
+
+            return true;
         } catch (RuntimeException exception) {
             log.error(
                     "Failed to reconcile payment refund with ID: {}",
                     candidate.refundId(),
                     exception
             );
+
+            return false;
         }
     }
 }

@@ -25,6 +25,8 @@ public class OneTimeTokenCleanupTask {
                         result.emailVerificationTokenCount(),
                         result.passwordResetTokenCount()
                 );
+            } else {
+                log.debug("One-time security token cleanup completed: no tokens past retention found");
             }
         } catch (RuntimeException exception) {
             log.error("Failed to clean up one-time security tokens", exception);

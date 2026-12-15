@@ -74,5 +74,5 @@ public interface CarAvailabilityRepository extends JpaRepository<CarAvailability
             @Param("excludedReason") UnavailabilityReason excludedReason
     );
 
-    void deleteByUnavailableDateBefore(LocalDate today);
+    long deleteByUnavailableDateBefore(LocalDate today);
 }

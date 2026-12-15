@@ -157,7 +157,7 @@ public interface RentalRepository extends JpaRepository<Rental, Long> {
                    :expiredAt
             FROM updated_rentals
             """, nativeQuery = true)
-    void expirePendingRentalsStartingBefore(
+    int expirePendingRentalsStartingBefore(
             @Param("today") LocalDate today,
             @Param("expiredAt") LocalDateTime expiredAt
     );
@@ -205,7 +205,7 @@ public interface RentalRepository extends JpaRepository<Rental, Long> {
                    :noShowAt
             FROM updated_rentals
             """, nativeQuery = true)
-    void markPaidApprovedRentalsAsNoShow(
+    int markPaidApprovedRentalsAsNoShow(
             @Param("noShowAt") LocalDateTime noShowAt,
             @Param("batchSize") int batchSize
     );

@@ -3,6 +3,7 @@ package com.driftify.task;
 import com.driftify.config.RentalNoShowProperties;
 import com.driftify.repository.RentalRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -10,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.LocalDateTime;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class RentalNoShowTask {
@@ -21,6 +23,15 @@ public class RentalNoShowTask {
     @Scheduled(fixedDelayString = "${application.rental.no-show.check-interval}")
     @Transactional
     public void markOverdueRentalsAsNoShow() {
-        rentalRepository.markPaidApprovedRentalsAsNoShow(LocalDateTime.now(clock), noShowProperties.batchSize());
+        int noShowRentalCount = rentalRepository.markPaidApprovedRentalsAsNoShow(
+                LocalDateTime.now(clock),
+                noShowProperties.batchSize()
+        );
+
+        if (noShowRentalCount > 0) {
+            log.info("Rental no-show processing completed: marked={}", noShowRentalCount);
+        } else {
+            log.debug("Rental no-show processing completed: no eligible rentals found");
+        }
     }
 }

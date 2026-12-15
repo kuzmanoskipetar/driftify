@@ -29,6 +29,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
@@ -291,6 +292,10 @@ class RentalRepositoryTest {
                 today,
                 expiredAt
         );
+        rentalRepository.expirePendingRentalsStartingBefore(
+                today,
+                expiredAt.plusMinutes(5)
+        );
 
         entityManager.clear();
 
@@ -346,6 +351,7 @@ class RentalRepositoryTest {
         LocalDateTime noShowAt = LocalDateTime.of(2026, 11, 30, 10, 5);
 
         rentalRepository.markPaidApprovedRentalsAsNoShow(noShowAt, 100);
+        rentalRepository.markPaidApprovedRentalsAsNoShow(noShowAt.plusMinutes(5), 100);
 
         entityManager.clear();
 
@@ -482,9 +488,12 @@ class RentalRepositoryTest {
             RentalStatus newStatus,
             LocalDateTime transitionedAt
     ) {
-        RentalStatusHistory history = historyRepository
-                .findByRentalIdOrderByTransitionedAtAscIdAsc(rentalId)
-                .get(0);
+        List<RentalStatusHistory> historyEntries = historyRepository
+                .findByRentalIdOrderByTransitionedAtAscIdAsc(rentalId);
+
+        assertEquals(1, historyEntries.size());
+
+        RentalStatusHistory history = historyEntries.get(0);
 
         assertAll(
                 () -> assertEquals(oldStatus, history.getOldStatus()),

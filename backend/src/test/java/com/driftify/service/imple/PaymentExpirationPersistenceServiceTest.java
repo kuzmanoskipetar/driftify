@@ -177,6 +177,30 @@ class PaymentExpirationPersistenceServiceTest {
     }
 
     @Test
+    void shouldNotRepeatAlreadyCompletedExpirationEffects() {
+        Payment payment = prepareEligibleEntities();
+        PaymentExpirationCandidate candidate = createCandidate();
+
+        boolean firstExpiration = paymentExpirationPersistenceService.expireIfStillEligible(candidate);
+        boolean repeatedExpiration = paymentExpirationPersistenceService.expireIfStillEligible(candidate);
+
+        assertAll(
+                () -> assertTrue(firstExpiration),
+                () -> assertFalse(repeatedExpiration),
+                () -> assertEquals(PaymentState.CANCELLED, payment.getStatus()),
+                () -> assertEquals(RentalStatus.EXPIRED, payment.getRental().getStatus())
+        );
+
+        verify(historyService, times(1)).recordSystemTransition(
+                payment.getRental(),
+                RentalStatus.APPROVED,
+                RentalStatus.EXPIRED,
+                CURRENT_TIME
+        );
+        verify(carAvailabilityService, times(1)).unblockCarDatesInternal(CAR_ID, START_DATE, END_DATE);
+    }
+
+    @Test
     void shouldThrowWhenRentalDoesNotExist() {
         Car car = createCar(CAR_ID);
 

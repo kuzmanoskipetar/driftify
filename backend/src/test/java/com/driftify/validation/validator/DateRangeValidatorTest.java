@@ -2,32 +2,51 @@ package com.driftify.validation.validator;
 
 import com.driftify.model.dto.CarSearchRequestDTO;
 import jakarta.validation.ConstraintViolation;
-import jakarta.validation.Validation;
 import jakarta.validation.Validator;
-import jakarta.validation.ValidatorFactory;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class DateRangeValidatorTest {
 
-    private static ValidatorFactory validatorFactory;
+    private static final ZoneId BUSINESS_ZONE = ZoneId.of("Europe/Skopje");
+    private static final LocalDate TODAY = LocalDate.of(2026, 9, 29);
+
+    private static AnnotationConfigApplicationContext applicationContext;
+    private static LocalValidatorFactoryBean validatorFactory;
     private static Validator validator;
 
     @BeforeAll
     static void setUpValidator() {
-        validatorFactory = Validation.buildDefaultValidatorFactory();
-        validator = validatorFactory.getValidator();
+        Clock clock = Clock.fixed(
+                Instant.parse("2026-09-29T10:15:30Z"),
+                BUSINESS_ZONE
+        );
+
+        applicationContext = new AnnotationConfigApplicationContext();
+        applicationContext.registerBean(Clock.class, () -> clock);
+        applicationContext.refresh();
+
+        validatorFactory = new LocalValidatorFactoryBean();
+        validatorFactory.setApplicationContext(applicationContext);
+        validatorFactory.afterPropertiesSet();
+        validator = validatorFactory;
     }
 
     @AfterAll
     static void closeValidatorFactory() {
         validatorFactory.close();
+        applicationContext.close();
     }
 
     @Test
@@ -43,7 +62,7 @@ class DateRangeValidatorTest {
     @Test
     void shouldRequireEndDateWhenStartDateIsProvided() {
         CarSearchRequestDTO request = CarSearchRequestDTO.builder()
-                .startDate(LocalDate.now().plusDays(1))
+                .startDate(TODAY.plusDays(1))
                 .build();
 
         ConstraintViolation<CarSearchRequestDTO> violation = assertSingleViolation(request);
@@ -63,7 +82,7 @@ class DateRangeValidatorTest {
     @Test
     void shouldRequireStartDateWhenEndDateIsProvided() {
         CarSearchRequestDTO request = CarSearchRequestDTO.builder()
-                .endDate(LocalDate.now().plusDays(2))
+                .endDate(TODAY.plusDays(2))
                 .build();
 
         ConstraintViolation<CarSearchRequestDTO> violation = assertSingleViolation(request);
@@ -83,8 +102,8 @@ class DateRangeValidatorTest {
     @Test
     void shouldRejectStartDateInThePast() {
         CarSearchRequestDTO request = CarSearchRequestDTO.builder()
-                .startDate(LocalDate.now().minusDays(1))
-                .endDate(LocalDate.now().plusDays(1))
+                .startDate(TODAY.minusDays(1))
+                .endDate(TODAY.plusDays(1))
                 .build();
 
         ConstraintViolation<CarSearchRequestDTO> violation = assertSingleViolation(request);
@@ -103,7 +122,7 @@ class DateRangeValidatorTest {
 
     @Test
     void shouldRejectSameStartAndEndDate() {
-        LocalDate rentalDate = LocalDate.now().plusDays(1);
+        LocalDate rentalDate = TODAY.plusDays(1);
 
         CarSearchRequestDTO request = CarSearchRequestDTO.builder()
                 .startDate(rentalDate)
@@ -127,8 +146,8 @@ class DateRangeValidatorTest {
     @Test
     void shouldRejectEndDateBeforeStartDate() {
         CarSearchRequestDTO request = CarSearchRequestDTO.builder()
-                .startDate(LocalDate.now().plusDays(2))
-                .endDate(LocalDate.now().plusDays(1))
+                .startDate(TODAY.plusDays(2))
+                .endDate(TODAY.plusDays(1))
                 .build();
 
         ConstraintViolation<CarSearchRequestDTO> violation = assertSingleViolation(request);
@@ -148,8 +167,8 @@ class DateRangeValidatorTest {
     @Test
     void shouldAllowValidFutureDateRange() {
         CarSearchRequestDTO request = CarSearchRequestDTO.builder()
-                .startDate(LocalDate.now().plusDays(1))
-                .endDate(LocalDate.now().plusDays(3))
+                .startDate(TODAY.plusDays(1))
+                .endDate(TODAY.plusDays(3))
                 .build();
 
         Set<ConstraintViolation<CarSearchRequestDTO>> violations = validator.validate(request);

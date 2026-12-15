@@ -23,6 +23,8 @@ spring:
       mode: never
 
 application:
+  time:
+    zone: Europe/Skopje
   security:
     jwt:
       secret-key: MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=

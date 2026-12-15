@@ -17,7 +17,10 @@ public class RentalExpirationTask {
     private final RentalRepository rentalRepository;
     private final Clock clock;
 
-    @Scheduled(cron = "0 0 0 * * ?")
+    @Scheduled(
+            cron = "0 0 0 * * ?",
+            zone = "${application.time.zone}"
+    )
     @Transactional
     public void expireStalePendingRentals() {
         LocalDate today = LocalDate.now(clock);

@@ -16,7 +16,10 @@ public class CarAvailabilityCleanupTask {
     private final CarAvailabilityRepository carAvailabilityRepository;
     private final Clock clock;
 
-    @Scheduled(cron = "0 0 0 * * ?")
+    @Scheduled(
+            cron = "0 0 0 * * ?",
+            zone = "${application.time.zone}"
+    )
     @Transactional
     public void cleanupExpiredRecords() {
         LocalDate today = LocalDate.now(clock);

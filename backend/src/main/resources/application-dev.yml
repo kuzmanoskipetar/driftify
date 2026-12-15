@@ -43,6 +43,8 @@ server:
   port: 8081
 
 application:
+  time:
+    zone: ${APPLICATION_TIME_ZONE:Europe/Skopje}
   security:
     jwt:
       secret-key: ${JWT_SECRET}

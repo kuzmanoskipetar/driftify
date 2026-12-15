@@ -5,9 +5,16 @@ import com.driftify.validation.annotation.ValidDateRange;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 
+import java.time.Clock;
 import java.time.LocalDate;
 
 public class DateRangeValidator implements ConstraintValidator<ValidDateRange, CarSearchRequestDTO> {
+
+    private final Clock clock;
+
+    public DateRangeValidator(Clock clock) {
+        this.clock = clock;
+    }
 
     @Override
     public boolean isValid(CarSearchRequestDTO searchRequest, ConstraintValidatorContext context) {
@@ -30,7 +37,7 @@ public class DateRangeValidator implements ConstraintValidator<ValidDateRange, C
             return addViolation(context, missingField, "Start date and end date must be provided together.");
         }
 
-        if (startDate.isBefore(LocalDate.now())) {
+        if (startDate.isBefore(LocalDate.now(clock))) {
             return addViolation(context, "startDate", "Start date cannot be in the past.");
         }
 

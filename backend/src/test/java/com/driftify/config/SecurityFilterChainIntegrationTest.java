@@ -88,6 +88,15 @@ class SecurityFilterChainIntegrationTest {
     }
 
     @Test
+    void shouldAllowHealthCheckWithoutAuthentication() throws Exception {
+        mockMvc.perform(get("/actuator/health"))
+                .andExpect(status().isOk())
+                .andExpect(content().string("healthy"));
+
+        verifyNoInteractions(jwtService, userDetailsService);
+    }
+
+    @Test
     void shouldAllowPreflightRequestFromConfiguredOrigin() throws Exception {
         mockMvc.perform(options("/test/protected")
                         .header("Origin", ALLOWED_ORIGIN)
@@ -254,6 +263,11 @@ class SecurityFilterChainIntegrationTest {
         @PostMapping("/payments/webhooks/stripe")
         String stripeWebhookEndpoint() {
             return "webhook";
+        }
+
+        @GetMapping("/actuator/health")
+        String healthEndpoint() {
+            return "healthy";
         }
 
         @GetMapping("/cars/{carId}/private-owner-statistics")

@@ -56,8 +56,8 @@ class CarSearchQueryPlanIntegrationTest {
                 FROM cars car
                 WHERE car.deleted_at IS NULL
                   AND (
-                      similarity(LOWER(car.city), LOWER('Munih')) > 0.22
-                      OR similarity(LOWER(car.country), LOWER('Munih')) > 0.22
+                      car.city % 'Munih'
+                      OR car.country % 'Munih'
                   )
                 """);
 
@@ -80,6 +80,8 @@ class CarSearchQueryPlanIntegrationTest {
         assertAll(
                 () -> assertFalse(fuzzyLocationPlan.isBlank()),
                 () -> assertTrue(fuzzyLocationPlan.contains("cars")),
+                () -> assertTrue(fuzzyLocationPlan.contains("trgm_idx_city")),
+                () -> assertTrue(fuzzyLocationPlan.contains("trgm_idx_country")),
                 () -> assertFalse(availabilityPlan.isBlank()),
                 () -> assertTrue(availabilityPlan.contains("car_availability"))
         );
@@ -172,6 +174,15 @@ class CarSearchQueryPlanIntegrationTest {
                 FROM ranked_cars ranked_car
                 WHERE MOD(ranked_car.row_number, 10) = 0
                 """, ownerId);
+
+        jdbcTemplate.queryForObject(
+                "SELECT gin_clean_pending_list('trgm_idx_city')",
+                Long.class
+        );
+        jdbcTemplate.queryForObject(
+                "SELECT gin_clean_pending_list('trgm_idx_country')",
+                Long.class
+        );
 
         jdbcTemplate.execute("ANALYZE cars");
         jdbcTemplate.execute("ANALYZE car_availability");

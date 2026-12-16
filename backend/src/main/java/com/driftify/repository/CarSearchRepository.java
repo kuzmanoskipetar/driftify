@@ -20,8 +20,8 @@ public interface CarSearchRepository extends JpaRepository<Car, Long> {
             AND
             (
                 :location IS NULL
-                OR similarity(LOWER(c.city), LOWER(:location)) > 0.22
-                OR similarity(LOWER(c.country), LOWER(:location)) > 0.22
+                OR c.city % :location
+                OR c.country % :location
             )
             AND
             (
@@ -59,8 +59,8 @@ public interface CarSearchRepository extends JpaRepository<Car, Long> {
             AND
             (
                 :location IS NULL
-                OR similarity(LOWER(c.city), LOWER(:location)) > 0.22
-                OR similarity(LOWER(c.country), LOWER(:location)) > 0.22
+                OR c.city % :location
+                OR c.country % :location
             )
             AND
             (

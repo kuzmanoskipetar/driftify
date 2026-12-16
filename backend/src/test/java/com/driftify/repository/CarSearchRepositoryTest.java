@@ -150,7 +150,7 @@ class CarSearchRepositoryTest {
         );
 
         Page<Car> result = carSearchRepository.searchCars(
-                "Munih",
+                "munih",
                 null,
                 null,
                 null,

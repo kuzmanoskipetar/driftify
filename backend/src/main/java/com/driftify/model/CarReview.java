@@ -1,12 +1,10 @@
 package com.driftify.model;
 
+import com.driftify.model.audit.CreationAuditedEntity;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import lombok.*;
-import org.hibernate.annotations.CreationTimestamp;
-
-import java.time.LocalDateTime;
 
 @Entity
 @Table(
@@ -21,7 +19,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class CarReview {
+public class CarReview extends CreationAuditedEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
@@ -50,10 +48,6 @@ public class CarReview {
 
     @Column(columnDefinition = "text")
     private String comment;
-
-    @CreationTimestamp
-    @Column(nullable = false, updatable = false)
-    private LocalDateTime createdAt;
 
     public String getReviewerFullName() {
         return reviewer.getFirstName() + " " + reviewer.getLastName();

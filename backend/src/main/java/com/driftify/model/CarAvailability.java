@@ -1,12 +1,11 @@
 package com.driftify.model;
 
+import com.driftify.model.audit.CreationAuditedEntity;
 import com.driftify.model.enumeration.UnavailabilityReason;
 import jakarta.persistence.*;
 import lombok.*;
-import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 
 @Entity
 @Table(
@@ -21,7 +20,7 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 @Builder
-public class CarAvailability {
+public class CarAvailability extends CreationAuditedEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
@@ -42,7 +41,4 @@ public class CarAvailability {
     @Column(nullable = false)
     private UnavailabilityReason reason;
 
-    @CreationTimestamp
-    @Column(nullable = false, updatable = false)
-    private LocalDateTime createdAt;
 }

@@ -1,5 +1,6 @@
 package com.driftify.model;
 
+import com.driftify.model.audit.CreationAuditedEntity;
 import com.driftify.model.enumeration.PaymentCurrency;
 import com.driftify.model.enumeration.PaymentProvider;
 import com.driftify.model.enumeration.PaymentState;
@@ -7,7 +8,6 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import lombok.*;
-import org.hibernate.annotations.CreationTimestamp;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -27,7 +27,7 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 @Builder
-public class Payment {
+public class Payment extends CreationAuditedEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
@@ -135,10 +135,6 @@ public class Payment {
 
     @Column(name = "payment_due_at", nullable = false)
     private LocalDateTime paymentDueAt;
-
-    @CreationTimestamp
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
 
     @Column(name = "status_updated_at", nullable = false)
     private LocalDateTime statusUpdatedAt;

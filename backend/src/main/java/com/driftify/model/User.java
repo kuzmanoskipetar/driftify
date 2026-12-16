@@ -1,9 +1,8 @@
 package com.driftify.model;
 
+import com.driftify.model.audit.AuditableEntity;
 import jakarta.persistence.*;
 import lombok.*;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -32,7 +31,7 @@ import java.util.stream.Collectors;
 @Getter
 @Setter
 @Builder
-public class User implements UserDetails {
+public class User extends AuditableEntity implements UserDetails {
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
     private Long id;
@@ -62,14 +61,6 @@ public class User implements UserDetails {
     private int failedLoginAttempts;
 
     private LocalDateTime lockedUntil;
-
-    @CreationTimestamp
-    @Column(nullable = false, updatable = false)
-    private LocalDateTime createdAt;
-
-    @UpdateTimestamp
-    @Column(insertable = false)
-    private LocalDateTime updatedAt;
 
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(

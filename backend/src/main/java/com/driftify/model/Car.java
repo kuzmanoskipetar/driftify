@@ -1,5 +1,6 @@
 package com.driftify.model;
 
+import com.driftify.model.audit.AuditableEntity;
 import com.driftify.model.embedded.Address;
 import com.driftify.model.enumeration.FuelType;
 import com.driftify.model.enumeration.Transmission;
@@ -9,9 +10,7 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import lombok.*;
 import org.hibernate.annotations.BatchSize;
-import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.Type;
-import org.hibernate.annotations.UpdateTimestamp;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -27,7 +26,7 @@ import java.util.Map;
 @Getter
 @Setter
 @Builder
-public class Car {
+public class Car extends AuditableEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
     private Long id;
@@ -124,14 +123,6 @@ public class Car {
 
     @Embedded
     private Address location;
-
-    @CreationTimestamp
-    @Column(nullable = false, updatable = false)
-    private LocalDateTime createdAt;
-
-    @UpdateTimestamp
-    @Column(insertable = false)
-    private LocalDateTime updatedAt;
 
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;

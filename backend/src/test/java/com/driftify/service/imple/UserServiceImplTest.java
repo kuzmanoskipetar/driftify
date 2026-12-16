@@ -17,6 +17,7 @@ import com.driftify.repository.RentalRepository;
 import com.driftify.repository.RenterReviewRepository;
 import com.driftify.repository.UserRepository;
 import com.driftify.repository.projection.RatingStats;
+import com.driftify.repository.projection.RentalDashboardStats;
 import com.driftify.service.UserValidationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -324,6 +325,22 @@ class UserServiceImplTest {
 
         RatingStats ownerRatingStats = createRatingStats(4.76, 9L);
         RatingStats renterRatingStats = createRatingStats(4.94, 6L);
+        RentalDashboardStats ownerRentalStats = createRentalDashboardStats(
+                null,
+                2L,
+                1L,
+                1L,
+                4L,
+                12L
+        );
+        RentalDashboardStats renterRentalStats = createRentalDashboardStats(
+                15L,
+                1L,
+                2L,
+                0L,
+                1L,
+                7L
+        );
 
         when(userValidationService.getUserOrThrow(USER_ID))
                 .thenReturn(user);
@@ -340,41 +357,14 @@ class UserServiceImplTest {
         when(carRepository.countByOwnerIdAndDeletedAtIsNull(USER_ID))
                 .thenReturn(3L);
 
-        when(rentalRepository.countByCarOwnerIdAndStatus(USER_ID, RentalStatus.PENDING))
-                .thenReturn(2L);
-
-        when(rentalRepository.countByCarOwnerIdAndStatus(USER_ID, RentalStatus.APPROVED))
-                .thenReturn(1L);
-
-        when(rentalRepository.countByCarOwnerIdAndStatus(USER_ID, RentalStatus.PICKED_UP))
-                .thenReturn(1L);
-
-        when(rentalRepository.countByCarOwnerIdAndStatus(USER_ID, RentalStatus.RETURNED))
-                .thenReturn(4L);
-
-        when(rentalRepository.countByCarOwnerIdAndStatus(USER_ID, RentalStatus.COMPLETED))
-                .thenReturn(12L);
+        when(rentalRepository.findDashboardStatsByCarOwnerId(USER_ID))
+                .thenReturn(ownerRentalStats);
 
         when(paymentRepository.calculateNetRevenueForOwner(USER_ID))
                 .thenReturn(new BigDecimal("4200.00"));
 
-        when(rentalRepository.countByRenterId(USER_ID))
-                .thenReturn(15L);
-
-        when(rentalRepository.countByRenterIdAndStatus(USER_ID, RentalStatus.PENDING))
-                .thenReturn(1L);
-
-        when(rentalRepository.countByRenterIdAndStatus(USER_ID, RentalStatus.APPROVED))
-                .thenReturn(2L);
-
-        when(rentalRepository.countByRenterIdAndStatus(USER_ID, RentalStatus.PICKED_UP))
-                .thenReturn(0L);
-
-        when(rentalRepository.countByRenterIdAndStatus(USER_ID, RentalStatus.RETURNED))
-                .thenReturn(1L);
-
-        when(rentalRepository.countByRenterIdAndStatus(USER_ID, RentalStatus.COMPLETED))
-                .thenReturn(7L);
+        when(rentalRepository.findDashboardStatsByRenterId(USER_ID))
+                .thenReturn(renterRentalStats);
 
         when(paymentRepository.calculateNetSpentByRenter(USER_ID))
                 .thenReturn(new BigDecimal("1600.00"));
@@ -474,5 +464,38 @@ class UserServiceImplTest {
                 .thenReturn(reviewCount);
 
         return ratingStats;
+    }
+
+    private RentalDashboardStats createRentalDashboardStats(
+            Long totalRentals,
+            Long pendingRequests,
+            Long upcomingRentals,
+            Long ongoingRentals,
+            Long awaitingCompletion,
+            Long completedRentals
+    ) {
+        RentalDashboardStats rentalStats = mock(RentalDashboardStats.class);
+
+        if (totalRentals != null) {
+            when(rentalStats.getTotalRentals())
+                    .thenReturn(totalRentals);
+        }
+
+        when(rentalStats.getPendingRequests())
+                .thenReturn(pendingRequests);
+
+        when(rentalStats.getUpcomingRentals())
+                .thenReturn(upcomingRentals);
+
+        when(rentalStats.getOngoingRentals())
+                .thenReturn(ongoingRentals);
+
+        when(rentalStats.getAwaitingCompletion())
+                .thenReturn(awaitingCompletion);
+
+        when(rentalStats.getCompletedRentals())
+                .thenReturn(completedRentals);
+
+        return rentalStats;
     }
 }

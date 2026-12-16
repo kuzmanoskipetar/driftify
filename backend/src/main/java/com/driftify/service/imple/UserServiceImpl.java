@@ -8,6 +8,7 @@ import com.driftify.model.dto.*;
 import com.driftify.model.enumeration.RentalStatus;
 import com.driftify.repository.*;
 import com.driftify.repository.projection.RatingStats;
+import com.driftify.repository.projection.RentalDashboardStats;
 import com.driftify.service.UserService;
 import com.driftify.service.UserValidationService;
 import com.driftify.util.IdentityNormalizer;
@@ -113,14 +114,15 @@ public class UserServiceImpl implements UserService {
 
     private DashboardResponseDTO.OwnerStats buildOwnerStats(Long userId) {
         RatingStats ratingStats = carReviewRepository.findRatingStatsByOwnerId(userId);
+        RentalDashboardStats rentalStats = rentalRepository.findDashboardStatsByCarOwnerId(userId);
 
         return DashboardResponseDTO.OwnerStats.builder()
                 .totalListings(carRepository.countByOwnerIdAndDeletedAtIsNull(userId))
-                .pendingRequests(rentalRepository.countByCarOwnerIdAndStatus(userId, RentalStatus.PENDING))
-                .upcomingRentals(rentalRepository.countByCarOwnerIdAndStatus(userId, RentalStatus.APPROVED))
-                .ongoingRentals(rentalRepository.countByCarOwnerIdAndStatus(userId, RentalStatus.PICKED_UP))
-                .awaitingCompletion(rentalRepository.countByCarOwnerIdAndStatus(userId, RentalStatus.RETURNED))
-                .completedRentals(rentalRepository.countByCarOwnerIdAndStatus(userId, RentalStatus.COMPLETED))
+                .pendingRequests(rentalStats.getPendingRequests())
+                .upcomingRentals(rentalStats.getUpcomingRentals())
+                .ongoingRentals(rentalStats.getOngoingRentals())
+                .awaitingCompletion(rentalStats.getAwaitingCompletion())
+                .completedRentals(rentalStats.getCompletedRentals())
                 .totalRevenue(paymentRepository.calculateNetRevenueForOwner(userId))
                 .averageRating(roundRating(ratingStats.getAverageRating()))
                 .reviewCount(ratingStats.getReviewCount())
@@ -129,14 +131,15 @@ public class UserServiceImpl implements UserService {
 
     private DashboardResponseDTO.RenterStats buildRenterStats(Long userId) {
         RatingStats ratingStats = renterReviewRepository.findRatingStatsByRenterId(userId);
+        RentalDashboardStats rentalStats = rentalRepository.findDashboardStatsByRenterId(userId);
 
         return DashboardResponseDTO.RenterStats.builder()
-                .totalRentalRequests(rentalRepository.countByRenterId(userId))
-                .pendingRequests(rentalRepository.countByRenterIdAndStatus(userId, RentalStatus.PENDING))
-                .upcomingRentals(rentalRepository.countByRenterIdAndStatus(userId, RentalStatus.APPROVED))
-                .ongoingRentals(rentalRepository.countByRenterIdAndStatus(userId, RentalStatus.PICKED_UP))
-                .awaitingCompletion(rentalRepository.countByRenterIdAndStatus(userId, RentalStatus.RETURNED))
-                .completedRentals(rentalRepository.countByRenterIdAndStatus(userId, RentalStatus.COMPLETED))
+                .totalRentalRequests(rentalStats.getTotalRentals())
+                .pendingRequests(rentalStats.getPendingRequests())
+                .upcomingRentals(rentalStats.getUpcomingRentals())
+                .ongoingRentals(rentalStats.getOngoingRentals())
+                .awaitingCompletion(rentalStats.getAwaitingCompletion())
+                .completedRentals(rentalStats.getCompletedRentals())
                 .totalSpent(paymentRepository.calculateNetSpentByRenter(userId))
                 .averageRating(roundRating(ratingStats.getAverageRating()))
                 .reviewCount(ratingStats.getReviewCount())

@@ -24,7 +24,10 @@ import java.util.ArrayList;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-@DataJpaTest(showSql = false)
+@DataJpaTest(
+        showSql = false,
+        properties = "logging.level.org.hibernate.engine.internal.StatisticalLoggingSessionEventListener=OFF"
+)
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ActiveProfiles("test")
 @Testcontainers
@@ -36,7 +39,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 })
 class DashboardQueryCountIntegrationTest {
 
-    private static final long EXPECTED_DASHBOARD_QUERY_COUNT = 17L;
+    private static final long EXPECTED_DASHBOARD_QUERY_COUNT = 8L;
 
     @Container
     private static final PostgreSQLContainer<?> POSTGRES =

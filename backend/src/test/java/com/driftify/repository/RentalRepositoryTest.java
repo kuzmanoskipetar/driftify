@@ -13,6 +13,7 @@ import com.driftify.model.enumeration.PaymentStatus;
 import com.driftify.model.enumeration.RentalStatus;
 import com.driftify.model.enumeration.RentalTransitionActorType;
 import com.driftify.model.enumeration.Transmission;
+import com.driftify.repository.projection.RentalDashboardStats;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
@@ -466,10 +467,20 @@ class RentalRepositoryTest {
                 "500.00"
         );
 
+        RentalDashboardStats ownerStats = rentalRepository
+                .findDashboardStatsByCarOwnerId(owner.getId());
+
+        RentalDashboardStats renterStats = rentalRepository
+                .findDashboardStatsByRenterId(renter.getId());
+
         assertAll(
                 () -> assertEquals(2L, rentalRepository.countByCarOwnerIdAndStatus(owner.getId(), RentalStatus.COMPLETED)),
                 () -> assertEquals(3L, rentalRepository.countByRenterIdAndStatus(renter.getId(), RentalStatus.COMPLETED)),
-                () -> assertEquals(4L, rentalRepository.countByRenterId(renter.getId()))
+                () -> assertEquals(4L, rentalRepository.countByRenterId(renter.getId())),
+                () -> assertEquals(3L, ownerStats.getTotalRentals()),
+                () -> assertEquals(2L, ownerStats.getCompletedRentals()),
+                () -> assertEquals(4L, renterStats.getTotalRentals()),
+                () -> assertEquals(3L, renterStats.getCompletedRentals())
         );
     }
 

@@ -2,6 +2,7 @@ package com.driftify.repository;
 
 import com.driftify.model.Rental;
 import com.driftify.model.enumeration.RentalStatus;
+import com.driftify.repository.projection.RentalDashboardStats;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -27,6 +28,30 @@ public interface RentalRepository extends JpaRepository<Rental, Long> {
     long countByRenterIdAndStatus(Long renterId, RentalStatus status);
 
     long countByRenterId(Long renterId);
+
+    @Query("""
+            SELECT COUNT(rental) AS totalRentals,
+                   COALESCE(SUM(CASE WHEN rental.status = com.driftify.model.enumeration.RentalStatus.PENDING THEN 1 ELSE 0 END), 0) AS pendingRequests,
+                   COALESCE(SUM(CASE WHEN rental.status = com.driftify.model.enumeration.RentalStatus.APPROVED THEN 1 ELSE 0 END), 0) AS upcomingRentals,
+                   COALESCE(SUM(CASE WHEN rental.status = com.driftify.model.enumeration.RentalStatus.PICKED_UP THEN 1 ELSE 0 END), 0) AS ongoingRentals,
+                   COALESCE(SUM(CASE WHEN rental.status = com.driftify.model.enumeration.RentalStatus.RETURNED THEN 1 ELSE 0 END), 0) AS awaitingCompletion,
+                   COALESCE(SUM(CASE WHEN rental.status = com.driftify.model.enumeration.RentalStatus.COMPLETED THEN 1 ELSE 0 END), 0) AS completedRentals
+            FROM Rental rental
+            WHERE rental.car.owner.id = :ownerId
+            """)
+    RentalDashboardStats findDashboardStatsByCarOwnerId(@Param("ownerId") Long ownerId);
+
+    @Query("""
+            SELECT COUNT(rental) AS totalRentals,
+                   COALESCE(SUM(CASE WHEN rental.status = com.driftify.model.enumeration.RentalStatus.PENDING THEN 1 ELSE 0 END), 0) AS pendingRequests,
+                   COALESCE(SUM(CASE WHEN rental.status = com.driftify.model.enumeration.RentalStatus.APPROVED THEN 1 ELSE 0 END), 0) AS upcomingRentals,
+                   COALESCE(SUM(CASE WHEN rental.status = com.driftify.model.enumeration.RentalStatus.PICKED_UP THEN 1 ELSE 0 END), 0) AS ongoingRentals,
+                   COALESCE(SUM(CASE WHEN rental.status = com.driftify.model.enumeration.RentalStatus.RETURNED THEN 1 ELSE 0 END), 0) AS awaitingCompletion,
+                   COALESCE(SUM(CASE WHEN rental.status = com.driftify.model.enumeration.RentalStatus.COMPLETED THEN 1 ELSE 0 END), 0) AS completedRentals
+            FROM Rental rental
+            WHERE rental.renter.id = :renterId
+            """)
+    RentalDashboardStats findDashboardStatsByRenterId(@Param("renterId") Long renterId);
 
     @Modifying(flushAutomatically = true)
     @Query(value = """

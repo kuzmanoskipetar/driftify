@@ -97,6 +97,14 @@ See the [data-model guide](docs/data-model.md) for detailed domain diagrams, fie
 
 ---
 
+# Rental Lifecycle
+
+![Driftify rental lifecycle](docs/diagrams/driftify-rental-lifecycle.svg)
+
+See the [rental-lifecycle guide](docs/rental-lifecycle.md) for transition actors, terminal outcomes, timing rules and side effects.
+
+---
+
 # Tech Stack
 
 ## Backend
@@ -177,7 +185,6 @@ Remaining work is primarily portfolio presentation and delivery:
 
 - Complete React frontend
 - API examples and Postman collection
-- Rental-state diagram
 - Deployment instructions and optional hosted deployment
 - Final security, naming, query-plan and test-coverage reviews
 - CI/CD pipeline

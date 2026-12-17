@@ -90,6 +90,8 @@ PostgreSQL is the source of truth for users, listings, availability, rentals, pa
 - Scheduled jobs expire stale requests and process renter no-shows idempotently.
 - Accepted rentals survive listing deletion so contractual and historical data remain intact.
 
+The complete state machine is documented in the [rental-lifecycle guide](rental-lifecycle.md).
+
 ### Payments
 
 ```text

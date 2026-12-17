@@ -77,6 +77,8 @@ REJECTED
 CANCELLED
 UNAVAILABLE
 EXPIRED
+NO_SHOW
+OWNER_NO_SHOW
 ```
 
 `IN_PROGRESS` is intentionally not used. `PICKED_UP` already represents an
@@ -94,7 +96,10 @@ PENDING
 
 APPROVED
 |-- PICKED_UP
-`-- CANCELLED
+|-- CANCELLED
+|-- EXPIRED
+|-- NO_SHOW
+`-- OWNER_NO_SHOW
 
 PICKED_UP
 `-- RETURNED
@@ -111,12 +116,16 @@ CANCELLED
 UNAVAILABLE
 EXPIRED
 COMPLETED
+NO_SHOW
+OWNER_NO_SHOW
 ```
 
 A terminal rental cannot transition to another status.
 
 A request that tries to apply the current status again is rejected rather than
 treated as a successful no-op.
+
+See the [rental-lifecycle guide](rental-lifecycle.md) for the complete visual state machine, transition actors, and terminal outcomes.
 
 ## 3. Rental transition authorization
 
@@ -205,7 +214,10 @@ Cancellation is allowed only when today is before that date.
 Pending requests may be cancelled by their renter without this approved-rental
 deadline.
 
-Payment-related cancellation fees and refunds are not yet implemented.
+An approved-rental cancellation coordinates its payment state. Depending on the
+provider state, Driftify cancels an unpaid PaymentIntent or creates and tracks a
+refund for a captured payment. Driftify does not currently charge a separate
+cancellation fee.
 
 ## 6. Rental timestamps
 
@@ -231,7 +243,7 @@ and system-driven rental transition is additionally written to the append-only
 - Cancellation reason and optional details
 
 Rental creation is recorded as `null -> PENDING`. System-driven transitions to
-`EXPIRED` and `UNAVAILABLE` are recorded with actor type `SYSTEM` and no actor
+`EXPIRED`, `UNAVAILABLE`, and `NO_SHOW` are recorded with actor type `SYSTEM` and no actor
 user or cancellation information. Bulk status updates write their matching
 history rows atomically in the same PostgreSQL statement.
 

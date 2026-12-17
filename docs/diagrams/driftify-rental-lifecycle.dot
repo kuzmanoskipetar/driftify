@@ -1,0 +1,33 @@
+digraph DriftifyRentalLifecycle {
+  graph [rankdir=LR, splines=polyline, nodesep=.55, ranksep=1.15, pad=.35, bgcolor="#FFFFFF", fontcolor="#111827", fontname="Arial", fontsize=22, label="Driftify — Rental Lifecycle", labelloc=t, labeljust=l];
+  node [shape=box, style="rounded,filled", penwidth=2, fontname="Arial", fontsize=11, margin=".18,.12"];
+  edge [penwidth=1.6, arrowsize=.75, fontname="Arial", fontsize=9, color="#64748B", fontcolor="#334155"];
+
+  start [shape=circle, label="", width=.18, fixedsize=true, fillcolor="#111827", color="#111827"];
+  pending [label="PENDING", fillcolor="#DBEAFE", color="#3B82F6"];
+  approved [label="APPROVED", fillcolor="#FEF3C7", color="#D97706"];
+  picked_up [label="PICKED_UP", fillcolor="#DCFCE7", color="#16A34A"];
+  returned [label="RETURNED", fillcolor="#DCFCE7", color="#16A34A"];
+  completed [label="COMPLETED\nterminal", fillcolor="#D1FAE5", color="#047857"];
+  rejected [label="REJECTED\nterminal", fillcolor="#F1F5F9", color="#64748B"];
+  cancelled [label="CANCELLED\nterminal", fillcolor="#F1F5F9", color="#64748B"];
+  unavailable [label="UNAVAILABLE\nterminal", fillcolor="#F1F5F9", color="#64748B"];
+  expired [label="EXPIRED\nterminal", fillcolor="#F1F5F9", color="#64748B"];
+  no_show [label="NO_SHOW\nterminal", fillcolor="#FEE2E2", color="#DC2626"];
+  owner_no_show [label="OWNER_NO_SHOW\nterminal", fillcolor="#FEE2E2", color="#DC2626"];
+
+  start -> pending [label="renter creates request", color="#7C3AED", fontcolor="#6D28D9"];
+  pending -> approved [label="owner approves", color="#2563EB", fontcolor="#1D4ED8"];
+  pending -> rejected [label="owner rejects", color="#2563EB", fontcolor="#1D4ED8"];
+  pending -> cancelled [label="renter cancels", color="#7C3AED", fontcolor="#6D28D9"];
+  pending -> unavailable [label="system conflict / listing change", color="#EA580C", fontcolor="#C2410C"];
+  pending -> expired [label="system: pickup date passed", color="#EA580C", fontcolor="#C2410C"];
+  approved -> picked_up [label="owner confirms paid pickup", color="#2563EB", fontcolor="#1D4ED8"];
+  approved -> cancelled [label="owner or eligible renter cancels", color="#475569", fontcolor="#334155"];
+  approved -> expired [label="system: payment deadline passed", color="#EA580C", fontcolor="#C2410C"];
+  approved -> no_show [label="system: paid rental not picked up", color="#EA580C", fontcolor="#C2410C"];
+  approved -> owner_no_show [label="admin confirms renter report", color="#DC2626", fontcolor="#B91C1C"];
+  picked_up -> returned [label="owner records return", color="#2563EB", fontcolor="#1D4ED8"];
+  returned -> completed [label="owner completes rental", color="#2563EB", fontcolor="#1D4ED8"];
+
+}

@@ -112,6 +112,8 @@ See the [rental-lifecycle guide](docs/rental-lifecycle.md) for transition actors
 - [Local Postman environment template](postman/Driftify.local.postman_environment.json)
 - Interactive OpenAPI documentation: `http://localhost:8081/api/v1/swagger-ui/index.html`
 
+Deployment and production-environment guidance is available in the [backend deployment guide](docs/deployment.md).
+
 ---
 
 # Tech Stack
@@ -193,7 +195,7 @@ The frontend application is currently in early development and additional produc
 Remaining work is primarily portfolio presentation and delivery:
 
 - Complete React frontend
-- Deployment instructions and optional hosted deployment
+- Optional hosted deployment
 - Final security, naming, query-plan and test-coverage reviews
 - CI/CD pipeline
 

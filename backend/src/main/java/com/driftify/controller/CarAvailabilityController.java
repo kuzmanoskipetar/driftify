@@ -5,7 +5,7 @@ import com.driftify.model.User;
 import com.driftify.model.dto.CarAvailabilityBlockResponseDTO;
 import com.driftify.model.dto.CarAvailabilityConflictPreviewResponseDTO;
 import com.driftify.model.dto.CarAvailabilityRequestDTO;
-import com.driftify.model.dto.RentalResponseDTO;
+import com.driftify.model.dto.AvailabilityConflictRentalResponseDTO;
 import com.driftify.service.CarAvailabilityService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -168,7 +168,7 @@ public class CarAvailabilityController {
             )
     })
     @PostMapping("/block/preview/requests")
-    public ResponseEntity<Page<RentalResponseDTO>> getBlockConflictDetails(
+    public ResponseEntity<Page<AvailabilityConflictRentalResponseDTO>> getBlockConflictDetails(
             @Parameter(
                     description = "Identifier of the car whose affected requests will be inspected",
                     example = "42"

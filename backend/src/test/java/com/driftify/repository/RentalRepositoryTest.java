@@ -3,6 +3,7 @@ package com.driftify.repository;
 import com.driftify.model.Car;
 import com.driftify.model.Payment;
 import com.driftify.model.Rental;
+import com.driftify.model.dto.AvailabilityConflictRentalResponseDTO;
 import com.driftify.model.RentalStatusHistory;
 import com.driftify.model.User;
 import com.driftify.model.embedded.Address;
@@ -347,14 +348,14 @@ class RentalRepositoryTest {
                 "250.00"
         );
 
-        Page<Rental> firstPage = rentalRepository.findPendingRentalsOverlappingPeriod(
+        Page<AvailabilityConflictRentalResponseDTO> firstPage = rentalRepository.findPendingRentalsOverlappingPeriod(
                 previewedCar.getId(),
                 AUGUST_10,
                 AUGUST_15,
                 PageRequest.of(0, 1, Sort.by(Sort.Direction.ASC, "id"))
         );
 
-        Page<Rental> secondPage = rentalRepository.findPendingRentalsOverlappingPeriod(
+        Page<AvailabilityConflictRentalResponseDTO> secondPage = rentalRepository.findPendingRentalsOverlappingPeriod(
                 previewedCar.getId(),
                 AUGUST_10,
                 AUGUST_15,
@@ -364,8 +365,10 @@ class RentalRepositoryTest {
         assertAll(
                 () -> assertEquals(2, firstPage.getTotalElements()),
                 () -> assertEquals(2, firstPage.getTotalPages()),
-                () -> assertEquals(firstOverlappingRental.getId(), firstPage.getContent().get(0).getId()),
-                () -> assertEquals(secondOverlappingRental.getId(), secondPage.getContent().get(0).getId())
+                () -> assertEquals(firstOverlappingRental.getId(), firstPage.getContent().get(0).getRentalId()),
+                () -> assertEquals(secondOverlappingRental.getId(), secondPage.getContent().get(0).getRentalId()),
+                () -> assertEquals(renter.getId(), firstPage.getContent().get(0).getRenterId()),
+                () -> assertEquals("Test User", firstPage.getContent().get(0).getRenterName())
         );
     }
 

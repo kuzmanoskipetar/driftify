@@ -6,7 +6,7 @@ import com.driftify.model.dto.CarAvailabilityBlockResponseDTO;
 import com.driftify.model.dto.CarAvailabilityConflictPreviewResponseDTO;
 import com.driftify.model.dto.CarAvailabilityRequestDTO;
 import com.driftify.model.dto.CarAvailabilityResponseDTO;
-import com.driftify.model.dto.RentalResponseDTO;
+import com.driftify.model.dto.AvailabilityConflictRentalResponseDTO;
 import com.driftify.model.enumeration.UnavailabilityReason;
 import com.driftify.service.CarAvailabilityService;
 import org.junit.jupiter.api.AfterEach;
@@ -26,6 +26,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -145,15 +146,18 @@ class CarAvailabilityControllerTest {
 
     @Test
     void shouldReturnPaginatedAffectedPendingRequests() throws Exception {
-        RentalResponseDTO affectedRental = RentalResponseDTO.builder()
-                .id(100L)
-                .carId(CAR_ID)
+        AvailabilityConflictRentalResponseDTO affectedRental = AvailabilityConflictRentalResponseDTO.builder()
+                .rentalId(100L)
                 .renterId(20L)
+                .renterName("John Doe")
+                .renterProfilePictureUrl("https://example.com/profile.jpg")
                 .startDate(START_DATE)
                 .endDate(END_DATE)
+                .totalDays(2L)
+                .totalPrice(new BigDecimal("200.00"))
                 .build();
 
-        PageImpl<RentalResponseDTO> response = new PageImpl<>(
+        PageImpl<AvailabilityConflictRentalResponseDTO> response = new PageImpl<>(
                 List.of(affectedRental),
                 PageRequest.of(1, 5),
                 6
@@ -181,9 +185,14 @@ class CarAvailabilityControllerTest {
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.content[0].id").value(100))
-                .andExpect(jsonPath("$.content[0].carId").value(CAR_ID))
+                .andExpect(jsonPath("$.content[0].rentalId").value(100))
                 .andExpect(jsonPath("$.content[0].renterId").value(20))
+                .andExpect(jsonPath("$.content[0].renterName").value("John Doe"))
+                .andExpect(jsonPath("$.content[0].renterProfilePictureUrl").value("https://example.com/profile.jpg"))
+                .andExpect(jsonPath("$.content[0].startDate").value("2099-06-01"))
+                .andExpect(jsonPath("$.content[0].endDate").value("2099-06-03"))
+                .andExpect(jsonPath("$.content[0].totalDays").value(2))
+                .andExpect(jsonPath("$.content[0].totalPrice").value(200.00))
                 .andExpect(jsonPath("$.page.number").value(1))
                 .andExpect(jsonPath("$.page.size").value(5))
                 .andExpect(jsonPath("$.page.totalElements").value(6));

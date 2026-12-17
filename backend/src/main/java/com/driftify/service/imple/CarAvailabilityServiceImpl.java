@@ -8,7 +8,7 @@ import com.driftify.model.dto.CarAvailabilityBlockResponseDTO;
 import com.driftify.model.dto.CarAvailabilityConflictPreviewResponseDTO;
 import com.driftify.model.dto.CarAvailabilityRequestDTO;
 import com.driftify.model.dto.CarAvailabilityResponseDTO;
-import com.driftify.model.dto.RentalResponseDTO;
+import com.driftify.model.dto.AvailabilityConflictRentalResponseDTO;
 import com.driftify.model.enumeration.UnavailabilityReason;
 import com.driftify.repository.CarAvailabilityRepository;
 import com.driftify.repository.RentalRepository;
@@ -66,7 +66,7 @@ public class CarAvailabilityServiceImpl implements CarAvailabilityService {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<RentalResponseDTO> getBlockConflictDetails(
+    public Page<AvailabilityConflictRentalResponseDTO> getBlockConflictDetails(
             Long carId,
             Long userId,
             CarAvailabilityRequestDTO requestDTO,
@@ -85,12 +85,11 @@ public class CarAvailabilityServiceImpl implements CarAvailabilityService {
         );
 
         return rentalRepository.findPendingRentalsOverlappingPeriod(
-                        carId,
-                        requestDTO.getStartDate(),
-                        requestDTO.getEndDate(),
-                        pageable
-                )
-                .map(rental -> modelMapper.map(rental, RentalResponseDTO.class));
+                carId,
+                requestDTO.getStartDate(),
+                requestDTO.getEndDate(),
+                pageable
+        );
     }
 
     @Override

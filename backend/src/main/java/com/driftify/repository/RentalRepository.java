@@ -1,6 +1,7 @@
 package com.driftify.repository;
 
 import com.driftify.model.Rental;
+import com.driftify.model.dto.AvailabilityConflictRentalResponseDTO;
 import com.driftify.model.enumeration.RentalStatus;
 import com.driftify.repository.projection.RentalDashboardStats;
 import jakarta.persistence.LockModeType;
@@ -43,16 +44,32 @@ public interface RentalRepository extends JpaRepository<Rental, Long> {
             @Param("blockedEndDate") LocalDate blockedEndDate
     );
 
-    @EntityGraph(attributePaths = {"car", "renter"})
-    @Query("""
-            SELECT rental
+    @Query(value = """
+            SELECT new com.driftify.model.dto.AvailabilityConflictRentalResponseDTO(
+                   rental.id,
+                   rental.renter.id,
+                   CONCAT(rental.renter.firstName, ' ', rental.renter.lastName),
+                   rental.renter.profilePictureURL,
+                   rental.startDate,
+                   rental.endDate,
+                   rental.totalDays,
+                   rental.totalPrice,
+                   rental.createdAt
+            )
+            FROM Rental rental
+            WHERE rental.car.id = :carId
+              AND rental.status = com.driftify.model.enumeration.RentalStatus.PENDING
+              AND rental.startDate < :blockedEndDate
+              AND rental.endDate > :blockedStartDate
+            """, countQuery = """
+            SELECT COUNT(rental)
             FROM Rental rental
             WHERE rental.car.id = :carId
               AND rental.status = com.driftify.model.enumeration.RentalStatus.PENDING
               AND rental.startDate < :blockedEndDate
               AND rental.endDate > :blockedStartDate
             """)
-    Page<Rental> findPendingRentalsOverlappingPeriod(
+    Page<AvailabilityConflictRentalResponseDTO> findPendingRentalsOverlappingPeriod(
             @Param("carId") Long carId,
             @Param("blockedStartDate") LocalDate blockedStartDate,
             @Param("blockedEndDate") LocalDate blockedEndDate,

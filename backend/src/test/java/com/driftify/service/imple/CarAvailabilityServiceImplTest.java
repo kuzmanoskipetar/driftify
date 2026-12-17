@@ -4,12 +4,11 @@ import com.driftify.exception.DateUnavailableException;
 import com.driftify.exception.InvalidOperationException;
 import com.driftify.model.Car;
 import com.driftify.model.CarAvailability;
-import com.driftify.model.Rental;
+import com.driftify.model.dto.AvailabilityConflictRentalResponseDTO;
 import com.driftify.model.dto.CarAvailabilityBlockResponseDTO;
 import com.driftify.model.dto.CarAvailabilityConflictPreviewResponseDTO;
 import com.driftify.model.dto.CarAvailabilityRequestDTO;
 import com.driftify.model.dto.CarAvailabilityResponseDTO;
-import com.driftify.model.dto.RentalResponseDTO;
 import com.driftify.model.enumeration.RentalStatus;
 import com.driftify.model.enumeration.UnavailabilityReason;
 import com.driftify.repository.CarAvailabilityRepository;
@@ -166,12 +165,8 @@ class CarAvailabilityServiceImplTest {
     void shouldReturnPaginatedAffectedPendingRequests() {
         CarAvailabilityRequestDTO request = availabilityRequest(UnavailabilityReason.MAINTENANCE);
 
-        Rental affectedRental = Rental.builder()
-                .id(100L)
-                .build();
-
-        RentalResponseDTO mappedRental = RentalResponseDTO.builder()
-                .id(100L)
+        AvailabilityConflictRentalResponseDTO affectedRental = AvailabilityConflictRentalResponseDTO.builder()
+                .rentalId(100L)
                 .build();
 
         when(carValidationService.getActiveCarAndVerifyOwner(CAR_ID, OWNER_ID))
@@ -188,10 +183,7 @@ class CarAvailabilityServiceImplTest {
         ))
                 .thenReturn(new PageImpl<>(List.of(affectedRental)));
 
-        when(modelMapper.map(affectedRental, RentalResponseDTO.class))
-                .thenReturn(mappedRental);
-
-        Page<RentalResponseDTO> response = availabilityService.getBlockConflictDetails(
+        Page<AvailabilityConflictRentalResponseDTO> response = availabilityService.getBlockConflictDetails(
                 CAR_ID,
                 OWNER_ID,
                 request,
@@ -212,7 +204,7 @@ class CarAvailabilityServiceImplTest {
 
         assertAll(
                 () -> assertEquals(1, response.getTotalElements()),
-                () -> assertSame(mappedRental, response.getContent().get(0)),
+                () -> assertSame(affectedRental, response.getContent().get(0)),
                 () -> assertEquals(0, capturedPageable.getPageNumber()),
                 () -> assertEquals(5, capturedPageable.getPageSize()),
                 () -> assertEquals(

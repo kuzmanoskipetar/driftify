@@ -1,0 +1,7 @@
+digraph Reviews { graph [rankdir=LR,splines=ortho,pad=.2,bgcolor="#FFFFFF",fontcolor="#111827",fontname="Arial",fontsize=18,label="Reviews & Reporting",labelloc=t,labeljust=l]; node [shape=plain,fontname="Arial"]; edge [color="#64748B",penwidth=1.5];
+users [label=<<TABLE BORDER="2" COLOR="#4C78A8" CELLBORDER="1" CELLSPACING="0" CELLPADDING="6"><TR><TD BGCOLOR="#DCEBFF"><B>USERS</B></TD></TR><TR><TD>PK id · name</TD></TR></TABLE>>];
+rentals [label=<<TABLE BORDER="2" COLOR="#3B7A57" CELLBORDER="1" CELLSPACING="0" CELLPADDING="6"><TR><TD BGCOLOR="#DCF3E4"><B>RENTALS</B></TD></TR><TR><TD>PK id · FK car/renter · status</TD></TR></TABLE>>];
+car [label=<<TABLE BORDER="2" COLOR="#7C4D8E" CELLBORDER="1" CELLSPACING="0" CELLPADDING="6"><TR><TD BGCOLOR="#F1E1F7"><B>CAR_REVIEWS</B></TD></TR><TR><TD>FK, UK rental · FK reviewer</TD></TR><TR><TD>rating · comment</TD></TR></TABLE>>];
+renter [label=<<TABLE BORDER="2" COLOR="#7C4D8E" CELLBORDER="1" CELLSPACING="0" CELLPADDING="6"><TR><TD BGCOLOR="#F1E1F7"><B>RENTER_REVIEWS</B></TD></TR><TR><TD>FK, UK rental · FK reviewer</TD></TR><TR><TD>rating · comment</TD></TR></TABLE>>];
+reports [label=<<TABLE BORDER="2" COLOR="#7C4D8E" CELLBORDER="1" CELLSPACING="0" CELLPADDING="6"><TR><TD BGCOLOR="#F1E1F7"><B>OWNER_NO_SHOW_REPORTS</B></TD></TR><TR><TD>FK, UK rental · FK reporter/resolver</TD></TR><TR><TD>status · timestamps · version</TD></TR></TABLE>>];
+rentals->car; rentals->renter; rentals->reports; users->car; users->renter; users->reports; }

@@ -1,0 +1,6 @@
+digraph Payments { graph [rankdir=LR,splines=ortho,pad=.2,bgcolor="#FFFFFF",fontcolor="#111827",fontname="Arial",fontsize=18,label="Payments, Refunds & Webhooks",labelloc=t,labeljust=l]; node [shape=plain,fontname="Arial"]; edge [color="#64748B",penwidth=1.5];
+rentals [label=<<TABLE BORDER="2" COLOR="#3B7A57" CELLBORDER="1" CELLSPACING="0" CELLPADDING="6"><TR><TD BGCOLOR="#DCF3E4"><B>RENTALS</B></TD></TR><TR><TD>PK id · status · total_price</TD></TR></TABLE>>];
+payments [label=<<TABLE BORDER="2" COLOR="#B5651D" CELLBORDER="1" CELLSPACING="0" CELLPADDING="6"><TR><TD COLSPAN="2" BGCOLOR="#FDE7D3"><B>PAYMENTS</B></TD></TR><TR><TD>FK, UK</TD><TD>rental_id</TD></TR><TR><TD></TD><TD>status · provider · provider ID</TD></TR><TR><TD></TD><TD>amounts · due_at · version</TD></TR></TABLE>>];
+refunds [label=<<TABLE BORDER="2" COLOR="#B5651D" CELLBORDER="1" CELLSPACING="0" CELLPADDING="6"><TR><TD BGCOLOR="#FDE7D3"><B>PAYMENT_REFUNDS</B></TD></TR><TR><TD>FK payment · UK provider/refund</TD></TR><TR><TD>status · amount · version</TD></TR></TABLE>>];
+events [label=<<TABLE BORDER="2" COLOR="#B5651D" CELLBORDER="1" CELLSPACING="0" CELLPADDING="6"><TR><TD BGCOLOR="#FDE7D3"><B>PROCESSED_WEBHOOK_EVENTS</B></TD></TR><TR><TD>FK payment · UK provider/event</TD></TR><TR><TD>processed_at</TD></TR></TABLE>>];
+rentals->payments [label="0..1"]; payments->refunds; payments->events; }

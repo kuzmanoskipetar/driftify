@@ -70,7 +70,7 @@ Repositories and Provider Adapters
 PostgreSQL / Stripe / Cloudinary / SMTP
 ```
 
-See the [architecture guide](docs/architecture.md) for the system context, major workflows, consistency model and testing strategy. Concrete domain decisions are documented in [business rules](docs/business-rules.md).
+See the [architecture guide](docs/architecture.md) for the system context, major workflows, consistency model and testing strategy. The [data-model guide](docs/data-model.md) contains the ER diagram and relationship decisions. Concrete domain decisions are documented in [business rules](docs/business-rules.md).
 
 ---
 
@@ -90,6 +90,10 @@ Core entities include:
 - Refresh and one-time verification tokens
 
 The platform is designed around a peer-to-peer rental model where every user can act as both a vehicle owner and renter.
+
+![Complete Driftify entity relationship overview](docs/diagrams/driftify-er-overview.svg)
+
+See the [data-model guide](docs/data-model.md) for detailed domain diagrams, fields, keys, optionality and database constraints.
 
 ---
 
@@ -173,7 +177,7 @@ Remaining work is primarily portfolio presentation and delivery:
 
 - Complete React frontend
 - API examples and Postman collection
-- ER and rental-state diagrams
+- Rental-state diagram
 - Deployment instructions and optional hosted deployment
 - Final security, naming, query-plan and test-coverage reviews
 - CI/CD pipeline

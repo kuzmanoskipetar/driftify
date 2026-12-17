@@ -165,4 +165,4 @@ The portfolio deployment assumes one application instance, so distributed schedu
 
 Driftify deliberately remains a modular monolith. Splitting it into microservices would add deployment, network and data-consistency complexity without improving this portfolio application's goals. Interfaces are used at meaningful boundaries—especially external providers and interchangeable policies—not mechanically for every class.
 
-For concrete domain decisions, see [business-rules.md](business-rules.md). For local configuration, see [backend/SETUP.md](../backend/SETUP.md).
+For table relationships, see the [data-model guide](data-model.md). For concrete domain decisions, see [business-rules.md](business-rules.md). For local configuration, see [backend/SETUP.md](../backend/SETUP.md).

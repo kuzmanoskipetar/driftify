@@ -1,0 +1,55 @@
+digraph DriftifyOverview {
+  graph [rankdir=LR, splines=polyline, nodesep=.7, ranksep=2.15, pad=.4, bgcolor="#FFFFFF", fontcolor="#111827", fontname="Arial", fontsize=22, label="Driftify — Complete Entity Relationship Overview", labelloc=t, labeljust=l];
+  node [shape=box, style="filled", penwidth=2, fontname="Arial", fontsize=11, margin=".18,.12"];
+  edge [color="#64748B", penwidth=1.35, fontname="Arial", fontsize=9, dir=none];
+
+  user [label="User", fillcolor="#DCEBFF", color="#4C78A8", width=1.7];
+  role [label="Role", fillcolor="#DCEBFF", color="#4C78A8"];
+  refresh_token [label="RefreshToken", fillcolor="#DCEBFF", color="#4C78A8"];
+  email_token [label="EmailVerificationToken", fillcolor="#DCEBFF", color="#4C78A8"];
+  password_token [label="PasswordResetToken", fillcolor="#DCEBFF", color="#4C78A8"];
+
+  car [label="Car", fillcolor="#DCF3E4", color="#3B7A57", width=1.7];
+  car_image [label="CarImage", fillcolor="#DCF3E4", color="#3B7A57"];
+  car_availability [label="CarAvailability", fillcolor="#DCF3E4", color="#3B7A57"];
+  rental [label="Rental", fillcolor="#DCF3E4", color="#3B7A57", width=1.7];
+  rental_history [label="RentalStatusHistory", fillcolor="#DCF3E4", color="#3B7A57"];
+
+  payment [label="Payment", fillcolor="#FDE7D3", color="#B5651D", width=1.7];
+  refund [label="PaymentRefund", fillcolor="#FDE7D3", color="#B5651D"];
+  webhook [label="ProcessedPaymentWebhookEvent", fillcolor="#FDE7D3", color="#B5651D"];
+
+  car_review [label="CarReview", fillcolor="#F1E1F7", color="#7C4D8E"];
+  renter_review [label="RenterReview", fillcolor="#F1E1F7", color="#7C4D8E"];
+  no_show_report [label="OwnerNoShowReport", fillcolor="#F1E1F7", color="#7C4D8E"];
+
+  user -> role [label="roles  [N:M]"];
+  user -> refresh_token [label="user  [1:N]"];
+  user -> email_token [label="user  [1:N]"];
+  user -> password_token [label="user  [1:N]"];
+
+  user -> car [label="owner  [1:N]"];
+  user -> rental [label="renter  [1:N]"];
+  car -> car_image [label="images  [1:N]"];
+  car -> car_availability [label="availability  [1:N]"];
+  car -> rental [label="rentals  [1:N]"];
+  rental -> rental_history [label="status history  [1:N]"];
+  user -> rental_history [label="actor  [1:N]"];
+
+  rental -> payment [label="payment  [1:1]"];
+  payment -> refund [label="refunds  [1:N]"];
+  payment -> webhook [label="processed events  [1:N]"];
+
+  rental -> car_review [label="car review  [1:1]"];
+  user -> car_review [label="reviewer  [1:N]"];
+  rental -> renter_review [label="renter review  [1:1]"];
+  user -> renter_review [label="reviewer  [1:N]"];
+  rental -> no_show_report [label="no-show report  [1:1]"];
+  user -> no_show_report [label="reporter  [1:N]"];
+  user -> no_show_report [label="resolver  [1:N]"];
+
+  { rank=same; role; refresh_token; email_token; password_token; }
+  { rank=same; car_image; car_availability; rental; }
+  { rank=same; rental_history; payment; car_review; renter_review; no_show_report; }
+  { rank=same; refund; webhook; }
+}

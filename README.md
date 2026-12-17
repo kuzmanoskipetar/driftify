@@ -56,19 +56,21 @@ Driftify enables users to list their vehicles for rent, manage availability, sea
 
 # Architecture
 
-The backend follows a layered architecture:
+The backend is a modular monolith with layered request handling and explicit boundaries around external providers:
 
 ```text
-Controller Layer
+HTTP / Security
         ↓
-Service Layer
+Controllers
         ↓
-Repository Layer
+Application Services
         ↓
-Database
+Repositories and Provider Adapters
+        ↓
+PostgreSQL / Stripe / Cloudinary / SMTP
 ```
 
-The application separates responsibilities into dedicated layers to improve maintainability, testability, and scalability.
+See the [architecture guide](docs/architecture.md) for the system context, major workflows, consistency model and testing strategy. Concrete domain decisions are documented in [business rules](docs/business-rules.md).
 
 ---
 
@@ -82,7 +84,10 @@ Core entities include:
 - Car Availability
 - Car Image
 - Rental
-- Review
+- Car Review
+- Renter Review
+- Payment and Payment Refund
+- Refresh and one-time verification tokens
 
 The platform is designed around a peer-to-peer rental model where every user can act as both a vehicle owner and renter.
 
@@ -97,7 +102,12 @@ The platform is designed around a peer-to-peer rental model where every user can
 - Spring Security
 - Spring Data JPA
 - Hibernate
+- Flyway
 - JWT Authentication
+- Stripe Java SDK
+- Cloudinary Java SDK
+- Spring Mail
+- Springdoc OpenAPI
 - Maven
 
 ## Database
@@ -112,6 +122,8 @@ The platform is designed around a peer-to-peer rental model where every user can
 ## Development Tools
 
 - Docker Compose
+- Testcontainers
+- JUnit 5 and Mockito
 
 ---
 
@@ -139,34 +151,32 @@ frontend/
 
 The backend implementation currently includes:
 
-- Authentication & authorization
-- Vehicle management
-- Availability scheduling
-- Rental workflows
-- Review system
-- Search functionality
-- Exception handling
-- Domain validation
+- JWT authentication with rotating, hashed refresh tokens
+- Email verification, password reset and login protection
+- Vehicle, image and availability management
+- Cloudinary-backed image storage
+- Rental lifecycle, status history and no-show reporting
+- Stripe PaymentIntent, webhook, expiration and refund workflows
+- Separate car and renter review systems
+- Search, dashboard and conflict-preview queries
+- Flyway-managed PostgreSQL schema
+- OpenAPI documentation and global error handling
+- Unit, MVC, repository and concurrency tests
 
 The frontend application is currently in early development and additional production-oriented features are planned.
 
 ---
 
-# Planned Features
+# Remaining Portfolio Work
 
-Future development may include:
+Remaining work is primarily portfolio presentation and delivery:
 
 - Complete React frontend
-- Payment processing integration (Stripe)
-- Email verification workflow
-- File storage improvements
-- Database migrations with Flyway
-- Automated testing
-- Dockerized deployment
-- CI/CD pipelines
-- Cloud deployment
-- API documentation
-- Interactive availability calendar
+- API examples and Postman collection
+- ER and rental-state diagrams
+- Deployment instructions and optional hosted deployment
+- Final security, naming, query-plan and test-coverage reviews
+- CI/CD pipeline
 
 ---
 
@@ -184,6 +194,8 @@ git clone https://github.com/kuzmanoskipetar/driftify.git
 cd backend
 ./mvnw spring-boot:run
 ```
+
+Backend prerequisites and environment variables are documented in [backend/SETUP.md](backend/SETUP.md).
 
 ## Frontend
 

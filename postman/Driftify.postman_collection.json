@@ -1,0 +1,463 @@
+{
+  "info": {
+    "_postman_id": "2dc93636-bf65-46b7-a0c3-fd0c19bc8b2a",
+    "name": "Driftify API",
+    "description": "Portfolio workflow for Driftify's Spring Boot REST API. Import the Driftify Local environment, fill credentials for existing verified users, and execute requests deliberately; payment, timing, role, and ownership rules prevent the entire collection from being run blindly.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Register user",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"portfolio_user\",\n  \"firstName\": \"Jordan\",\n  \"lastName\": \"Miller\",\n  \"password\": \"StrongPass1!\",\n  \"email\": \"portfolio.user@example.com\",\n  \"phoneNumber\": \"+38970123456\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/register",
+            "description": "Creates an account and sends its email-verification message. Change the example identity before repeating this request."
+          }
+        },
+        {
+          "name": "Confirm email verification",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"token\": \"paste-raw-token-from-local-email\"\n}" },
+            "url": "{{baseUrl}}/auth/email-verification/confirm"
+          }
+        },
+        {
+          "name": "Authenticate owner",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Owner authenticated', () => pm.response.to.have.status(200));",
+                "const response = pm.response.json();",
+                "pm.environment.set('ownerAccessToken', response.token);"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"username\": \"{{ownerUsername}}\",\n  \"password\": \"{{ownerPassword}}\"\n}" },
+            "url": "{{baseUrl}}/auth/authenticate",
+            "description": "Stores the returned access token as ownerAccessToken. Postman also retains the HttpOnly refresh-token cookie."
+          }
+        },
+        {
+          "name": "Authenticate renter",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Renter authenticated', () => pm.response.to.have.status(200));",
+                "const response = pm.response.json();",
+                "pm.environment.set('renterAccessToken', response.token);"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"username\": \"{{renterUsername}}\",\n  \"password\": \"{{renterPassword}}\"\n}" },
+            "url": "{{baseUrl}}/auth/authenticate",
+            "description": "Stores the returned access token as renterAccessToken. The owner and renter must be different users."
+          }
+        },
+        {
+          "name": "Authenticate administrator",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Administrator authenticated', () => pm.response.to.have.status(200));",
+                "const response = pm.response.json();",
+                "pm.environment.set('adminAccessToken', response.token);"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"username\": \"{{adminUsername}}\",\n  \"password\": \"{{adminPassword}}\"\n}" },
+            "url": "{{baseUrl}}/auth/authenticate"
+          }
+        },
+        {
+          "name": "Refresh current cookie session",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/auth/refresh",
+            "description": "Uses whichever refresh-token cookie is currently stored for the local host in Postman's cookie jar."
+          }
+        },
+        {
+          "name": "Log out current cookie session",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "item": [
+        {
+          "name": "Get owner profile",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{ownerAccessToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/users/me"
+          }
+        },
+        {
+          "name": "Get owner dashboard",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{ownerAccessToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/users/me/dashboard"
+          }
+        },
+        {
+          "name": "Get owner's active cars",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{ownerAccessToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/users/me/cars?page=0&size=10&sortBy=created_at&direction=DESC"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cars",
+      "item": [
+        {
+          "name": "Create car",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Car created', () => pm.response.to.have.status(201));",
+                "const response = pm.response.json();",
+                "pm.environment.set('carId', response.id);"
+              ]
+            }
+          }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{ownerAccessToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"brand\": \"Toyota\",\n  \"model\": \"Corolla\",\n  \"category\": \"Sedan\",\n  \"mileage\": 42000,\n  \"seatingCapacity\": 5,\n  \"firstRegistration\": \"2022-05-18\",\n  \"numberOfDoors\": 4,\n  \"fuelType\": \"hybrid\",\n  \"transmission\": \"automatic\",\n  \"fuelConsumption\": 4.7,\n  \"dailyRate\": 45.00,\n  \"description\": \"Comfortable and efficient city car.\",\n  \"additionalFeatures\": {\n    \"airConditioning\": true,\n    \"navigation\": true\n  },\n  \"location\": {\n    \"country\": \"North Macedonia\",\n    \"city\": \"Skopje\",\n    \"street\": \"Macedonia\",\n    \"number\": \"10\",\n    \"postalCode\": \"1000\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}/cars"
+          }
+        },
+        {
+          "name": "Get active cars",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/cars?page=0&size=10&sortBy=created_at&direction=DESC" }
+        },
+        {
+          "name": "Get car",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/cars/{{carId}}" }
+        },
+        {
+          "name": "Search available cars",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/cars/search?location=Skopje&startDate={{rentalStartDate}}&endDate={{rentalEndDate}}&minPrice=0&maxPrice=100&page=0&size=10&sortBy=daily_rate&direction=ASC"
+          }
+        },
+        {
+          "name": "Update car",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{ownerAccessToken}}", "type": "string" }] },
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"dailyRate\": 49.00,\n  \"description\": \"Updated portfolio listing.\"\n}" },
+            "url": "{{baseUrl}}/cars/{{carId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Images",
+      "item": [
+        {
+          "name": "Upload car images",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{ownerAccessToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [{ "key": "files", "type": "file", "src": [], "description": "Select one or more supported image files locally." }]
+            },
+            "url": "{{baseUrl}}/cars/{{carId}}/images"
+          }
+        },
+        {
+          "name": "Get car images",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/cars/{{carId}}/images" }
+        },
+        {
+          "name": "Set primary image",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{ownerAccessToken}}", "type": "string" }] },
+            "method": "PATCH",
+            "header": [],
+            "url": "{{baseUrl}}/cars/{{carId}}/images/primary/{{imageId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Availability",
+      "item": [
+        {
+          "name": "Preview affected request count",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{ownerAccessToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"startDate\": \"{{rentalStartDate}}\",\n  \"endDate\": \"{{rentalEndDate}}\",\n  \"reason\": \"MAINTENANCE\"\n}" },
+            "url": "{{baseUrl}}/cars/{{carId}}/availability/block/preview"
+          }
+        },
+        {
+          "name": "Inspect affected requests",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{ownerAccessToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"startDate\": \"{{rentalStartDate}}\",\n  \"endDate\": \"{{rentalEndDate}}\",\n  \"reason\": \"MAINTENANCE\"\n}" },
+            "url": "{{baseUrl}}/cars/{{carId}}/availability/block/preview/requests?page=0&size=10"
+          }
+        },
+        {
+          "name": "Block dates",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{ownerAccessToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"startDate\": \"{{rentalStartDate}}\",\n  \"endDate\": \"{{rentalEndDate}}\",\n  \"reason\": \"MAINTENANCE\"\n}" },
+            "url": "{{baseUrl}}/cars/{{carId}}/availability/block"
+          }
+        },
+        {
+          "name": "Unblock dates",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{ownerAccessToken}}", "type": "string" }] },
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/cars/{{carId}}/availability/unblock?startDate={{rentalStartDate}}&endDate={{rentalEndDate}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rentals",
+      "item": [
+        {
+          "name": "Create rental",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Rental created', () => pm.response.to.have.status(201));",
+                "const response = pm.response.json();",
+                "pm.environment.set('rentalId', response.id);"
+              ]
+            }
+          }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{renterAccessToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"carId\": {{carId}},\n  \"startDate\": \"{{rentalStartDate}}\",\n  \"endDate\": \"{{rentalEndDate}}\"\n}" },
+            "url": "{{baseUrl}}/rentals"
+          }
+        },
+        {
+          "name": "Get my renter rentals",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{renterAccessToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/rentals/user?page=0&size=10"
+          }
+        },
+        {
+          "name": "Get my owner rentals",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{ownerAccessToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/rentals/owner?page=0&size=10"
+          }
+        },
+        {
+          "name": "Approve rental",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{ownerAccessToken}}", "type": "string" }] },
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"APPROVED\"\n}" },
+            "url": "{{baseUrl}}/rentals/{{rentalId}}/status"
+          }
+        },
+        {
+          "name": "Get rental",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{renterAccessToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/rentals/{{rentalId}}"
+          }
+        },
+        {
+          "name": "Cancel approved rental as renter",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{renterAccessToken}}", "type": "string" }] },
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"CANCELLED\",\n  \"cancellationReason\": \"CHANGE_OF_PLANS\",\n  \"cancellationDetails\": \"Portfolio workflow cancellation example.\"\n}" },
+            "url": "{{baseUrl}}/rentals/{{rentalId}}/status",
+            "description": "Use instead of continuing the successful lifecycle. The approved-rental cancellation deadline still applies."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Payments",
+      "item": [
+        {
+          "name": "Prepare PaymentIntent",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{renterAccessToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/payments/rentals/{{rentalId}}/intent",
+            "description": "Returns the sensitive Stripe client secret. Creating an intent is not proof of successful payment."
+          }
+        },
+        {
+          "name": "Get payment status",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{renterAccessToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/payments/rentals/{{rentalId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reviews",
+      "item": [
+        {
+          "name": "Create car review as renter",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{renterAccessToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"rentalId\": {{rentalId}},\n  \"rating\": 5,\n  \"comment\": \"Clean, comfortable, and exactly as described.\"\n}" },
+            "url": "{{baseUrl}}/reviews",
+            "description": "Requires a COMPLETED rental and can be created once per rental."
+          }
+        },
+        {
+          "name": "Create renter review as owner",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{ownerAccessToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"rentalId\": {{rentalId}},\n  \"rating\": 5,\n  \"comment\": \"Communicated clearly and returned the car in excellent condition.\"\n}" },
+            "url": "{{baseUrl}}/renter-reviews",
+            "description": "Requires a COMPLETED rental and can be created once per rental."
+          }
+        },
+        {
+          "name": "Get public car reviews",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/reviews/car/{{carId}}?page=0&size=10" }
+        }
+      ]
+    },
+    {
+      "name": "Owner no-show reports",
+      "item": [
+        {
+          "name": "Create report as renter",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "if (pm.response.code === 201) {",
+                "  const response = pm.response.json();",
+                "  pm.environment.set('reportId', response.id);",
+                "}"
+              ]
+            }
+          }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{renterAccessToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"details\": \"The owner did not arrive at the agreed pickup location.\"\n}" },
+            "url": "{{baseUrl}}/owner-no-show-reports/rentals/{{rentalId}}",
+            "description": "Requires an eligible paid APPROVED rental during its reporting window."
+          }
+        },
+        {
+          "name": "Get my reports",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{renterAccessToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/owner-no-show-reports/mine?page=0&size=10"
+          }
+        },
+        {
+          "name": "Get open reports as administrator",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/owner-no-show-reports?status=OPEN&page=0&size=10"
+          }
+        },
+        {
+          "name": "Confirm report as administrator",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }] },
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"decision\": \"CONFIRMED\",\n  \"resolutionDetails\": \"The submitted evidence confirms the owner no-show.\"\n}" },
+            "url": "{{baseUrl}}/owner-no-show-reports/{{reportId}}/resolution"
+          }
+        }
+      ]
+    }
+  ]
+}

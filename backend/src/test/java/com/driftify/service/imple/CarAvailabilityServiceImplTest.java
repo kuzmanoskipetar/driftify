@@ -4,6 +4,7 @@ import com.driftify.exception.DateUnavailableException;
 import com.driftify.exception.InvalidOperationException;
 import com.driftify.model.Car;
 import com.driftify.model.CarAvailability;
+import com.driftify.model.dto.CarAvailabilityConflictPreviewResponseDTO;
 import com.driftify.model.dto.CarAvailabilityRequestDTO;
 import com.driftify.model.dto.CarAvailabilityResponseDTO;
 import com.driftify.model.enumeration.RentalStatus;
@@ -78,6 +79,81 @@ class CarAvailabilityServiceImplTest {
                 modelMapper,
                 FIXED_CLOCK
         );
+    }
+
+    @Test
+    void shouldPreviewPendingRequestsAffectedByDateBlock() {
+        CarAvailabilityRequestDTO request = availabilityRequest(UnavailabilityReason.MAINTENANCE);
+
+        when(carValidationService.getActiveCarAndVerifyOwner(CAR_ID, OWNER_ID))
+                .thenReturn(createCar());
+
+        when(validationService.isCarAvailable(CAR_ID, START_DATE, END_DATE))
+                .thenReturn(true);
+
+        when(rentalRepository.countPendingRentalsOverlappingPeriod(
+                CAR_ID,
+                START_DATE,
+                END_DATE
+        ))
+                .thenReturn(2L);
+
+        CarAvailabilityConflictPreviewResponseDTO response =
+                availabilityService.previewBlockConflicts(
+                        CAR_ID,
+                        OWNER_ID,
+                        request
+                );
+
+        assertAll(
+                () -> assertEquals(CAR_ID, response.getCarId()),
+                () -> assertEquals(START_DATE, response.getStartDate()),
+                () -> assertEquals(END_DATE, response.getEndDate()),
+                () -> assertEquals(2L, response.getAffectedPendingRequestCount())
+        );
+
+        verify(carValidationService).getActiveCarAndVerifyOwner(CAR_ID, OWNER_ID);
+
+        verify(rentalRepository).countPendingRentalsOverlappingPeriod(
+                CAR_ID,
+                START_DATE,
+                END_DATE
+        );
+
+        verifyNoInteractions(carAvailabilityRepository, modelMapper);
+    }
+
+    @Test
+    void shouldRejectConflictPreviewWhenDatesAreAlreadyUnavailable() {
+        CarAvailabilityRequestDTO request = availabilityRequest(UnavailabilityReason.PERSONAL_USE);
+
+        when(carValidationService.getActiveCarAndVerifyOwner(CAR_ID, OWNER_ID))
+                .thenReturn(createCar());
+
+        when(validationService.isCarAvailable(CAR_ID, START_DATE, END_DATE))
+                .thenReturn(false);
+
+        DateUnavailableException exception = assertThrows(
+                DateUnavailableException.class,
+                () -> availabilityService.previewBlockConflicts(
+                        CAR_ID,
+                        OWNER_ID,
+                        request
+                )
+        );
+
+        assertEquals(
+                "Car is already unavailable in this date range",
+                exception.getMessage()
+        );
+
+        verify(rentalRepository, never()).countPendingRentalsOverlappingPeriod(
+                anyLong(),
+                any(LocalDate.class),
+                any(LocalDate.class)
+        );
+
+        verifyNoInteractions(carAvailabilityRepository, modelMapper);
     }
 
     @Test

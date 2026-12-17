@@ -311,8 +311,12 @@ Restoring old requests could surprise renters because their request may be
 reactivated long after the owner rejected its original availability assumption.
 The renter may submit a new request instead.
 
-A future conflict-preview endpoint may warn the owner before affected pending
-requests are closed.
+Before blocking dates, the owner may call the conflict-preview endpoint with
+the same proposed period and owner-managed reason. The preview returns the
+number of currently overlapping pending rental requests that would become
+`UNAVAILABLE`. It does not lock the car or reserve the dates. The subsequent
+block operation always locks the car and revalidates the current database state,
+so the preview is advisory rather than a guarantee.
 
 ## 10. Soft deletion
 

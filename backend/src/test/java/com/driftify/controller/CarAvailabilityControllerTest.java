@@ -2,6 +2,7 @@ package com.driftify.controller;
 
 import com.driftify.config.filter.JwtFilter;
 import com.driftify.model.User;
+import com.driftify.model.dto.CarAvailabilityConflictPreviewResponseDTO;
 import com.driftify.model.dto.CarAvailabilityRequestDTO;
 import com.driftify.model.dto.CarAvailabilityResponseDTO;
 import com.driftify.model.enumeration.UnavailabilityReason;
@@ -83,6 +84,59 @@ class CarAvailabilityControllerTest {
     @AfterEach
     void clearAuthentication() {
         SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    void shouldPreviewAvailabilityConflictsFromValidRequest() throws Exception {
+        CarAvailabilityConflictPreviewResponseDTO response =
+                CarAvailabilityConflictPreviewResponseDTO.builder()
+                        .carId(CAR_ID)
+                        .startDate(START_DATE)
+                        .endDate(END_DATE)
+                        .affectedPendingRequestCount(2L)
+                        .build();
+
+        when(availabilityService.previewBlockConflicts(
+                eq(CAR_ID),
+                eq(OWNER_ID),
+                any(CarAvailabilityRequestDTO.class)
+        ))
+                .thenReturn(response);
+
+        mockMvc.perform(post("/cars/{carId}/availability/block/preview", CAR_ID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "startDate": "2099-06-01",
+                                  "endDate": "2099-06-03",
+                                  "reason": "MAINTENANCE"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.carId").value(CAR_ID))
+                .andExpect(jsonPath("$.startDate").value("2099-06-01"))
+                .andExpect(jsonPath("$.endDate").value("2099-06-03"))
+                .andExpect(jsonPath("$.affectedPendingRequestCount").value(2));
+
+        ArgumentCaptor<CarAvailabilityRequestDTO> requestCaptor = ArgumentCaptor.forClass(CarAvailabilityRequestDTO.class);
+
+        verify(availabilityService).previewBlockConflicts(
+                eq(CAR_ID),
+                eq(OWNER_ID),
+                requestCaptor.capture()
+        );
+
+        CarAvailabilityRequestDTO capturedRequest = requestCaptor.getValue();
+
+        assertAll(
+                () -> assertEquals(START_DATE, capturedRequest.getStartDate()),
+                () -> assertEquals(END_DATE, capturedRequest.getEndDate()),
+                () -> assertEquals(
+                        UnavailabilityReason.MAINTENANCE,
+                        capturedRequest.getReason()
+                )
+        );
     }
 
     @Test

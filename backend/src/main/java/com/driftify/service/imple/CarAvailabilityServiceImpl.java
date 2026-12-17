@@ -4,6 +4,7 @@ import com.driftify.exception.DateUnavailableException;
 import com.driftify.exception.InvalidOperationException;
 import com.driftify.model.Car;
 import com.driftify.model.CarAvailability;
+import com.driftify.model.dto.CarAvailabilityConflictPreviewResponseDTO;
 import com.driftify.model.dto.CarAvailabilityRequestDTO;
 import com.driftify.model.dto.CarAvailabilityResponseDTO;
 import com.driftify.model.enumeration.UnavailabilityReason;
@@ -34,6 +35,28 @@ public class CarAvailabilityServiceImpl implements CarAvailabilityService {
     private final CarAvailabilityValidationService validationService;
     private final ModelMapper modelMapper;
     private final Clock clock;
+
+    @Override
+    @Transactional(readOnly = true)
+    public CarAvailabilityConflictPreviewResponseDTO previewBlockConflicts(Long carId, Long userId, CarAvailabilityRequestDTO requestDTO) {
+        carValidationService.getActiveCarAndVerifyOwner(carId, userId);
+
+        validateOwnerManagedReason(requestDTO.getReason());
+        validateDatesCanBeBlocked(carId, requestDTO.getStartDate(), requestDTO.getEndDate());
+
+        long affectedPendingRequestCount = rentalRepository.countPendingRentalsOverlappingPeriod(
+                carId,
+                requestDTO.getStartDate(),
+                requestDTO.getEndDate()
+        );
+
+        return CarAvailabilityConflictPreviewResponseDTO.builder()
+                .carId(carId)
+                .startDate(requestDTO.getStartDate())
+                .endDate(requestDTO.getEndDate())
+                .affectedPendingRequestCount(affectedPendingRequestCount)
+                .build();
+    }
 
     @Override
     public List<CarAvailabilityResponseDTO> blockCarDates(Long carId, Long userId, CarAvailabilityRequestDTO requestDTO) {
@@ -96,9 +119,7 @@ public class CarAvailabilityServiceImpl implements CarAvailabilityService {
     }
 
     private List<CarAvailability> blockDates(Car car, LocalDate startDate, LocalDate endDate, UnavailabilityReason reason) {
-        if (!validationService.isCarAvailable(car.getId(), startDate, endDate)) {
-            throw new DateUnavailableException("Car is already unavailable in this date range");
-        }
+        validateDatesCanBeBlocked(car.getId(), startDate, endDate);
 
         List<CarAvailability> availabilities = createAvailabilityRecords(
                 car,
@@ -108,6 +129,12 @@ public class CarAvailabilityServiceImpl implements CarAvailabilityService {
         );
 
         return carAvailabilityRepository.saveAll(availabilities);
+    }
+
+    private void validateDatesCanBeBlocked(Long carId, LocalDate startDate, LocalDate endDate) {
+        if (!validationService.isCarAvailable(carId, startDate, endDate)) {
+            throw new DateUnavailableException("Car is already unavailable in this date range");
+        }
     }
 
     private void validateOwnerManagedReason(UnavailabilityReason reason) {

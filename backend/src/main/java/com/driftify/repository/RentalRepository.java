@@ -30,6 +30,20 @@ public interface RentalRepository extends JpaRepository<Rental, Long> {
     long countByRenterId(Long renterId);
 
     @Query("""
+            SELECT COUNT(rental)
+            FROM Rental rental
+            WHERE rental.car.id = :carId
+              AND rental.status = com.driftify.model.enumeration.RentalStatus.PENDING
+              AND rental.startDate < :blockedEndDate
+              AND rental.endDate > :blockedStartDate
+            """)
+    long countPendingRentalsOverlappingPeriod(
+            @Param("carId") Long carId,
+            @Param("blockedStartDate") LocalDate blockedStartDate,
+            @Param("blockedEndDate") LocalDate blockedEndDate
+    );
+
+    @Query("""
             SELECT COUNT(rental) AS totalRentals,
                    COALESCE(SUM(CASE WHEN rental.status = com.driftify.model.enumeration.RentalStatus.PENDING THEN 1 ELSE 0 END), 0) AS pendingRequests,
                    COALESCE(SUM(CASE WHEN rental.status = com.driftify.model.enumeration.RentalStatus.APPROVED THEN 1 ELSE 0 END), 0) AS upcomingRentals,

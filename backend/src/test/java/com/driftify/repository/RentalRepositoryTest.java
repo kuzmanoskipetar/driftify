@@ -246,6 +246,72 @@ class RentalRepositoryTest {
     }
 
     @Test
+    void shouldCountOnlyPendingRentalsOverlappingBlockedPeriod() {
+        User owner = saveUser("preview_owner", "preview-owner@driftify.com", "+38970000131");
+        User renter = saveUser("preview_renter", "preview-renter@driftify.com", "+38970000132");
+
+        Car previewedCar = saveCar(owner, "Previewed car");
+        Car unrelatedCar = saveCar(owner, "Unrelated preview car");
+
+        saveRental(
+                previewedCar,
+                renter,
+                LocalDate.of(2026, 8, 8),
+                LocalDate.of(2026, 8, 11),
+                RentalStatus.PENDING,
+                "150.00"
+        );
+        saveRental(
+                previewedCar,
+                renter,
+                LocalDate.of(2026, 8, 14),
+                LocalDate.of(2026, 8, 17),
+                RentalStatus.PENDING,
+                "150.00"
+        );
+        saveRental(
+                previewedCar,
+                renter,
+                LocalDate.of(2026, 8, 5),
+                AUGUST_10,
+                RentalStatus.PENDING,
+                "250.00"
+        );
+        saveRental(
+                previewedCar,
+                renter,
+                AUGUST_15,
+                LocalDate.of(2026, 8, 18),
+                RentalStatus.PENDING,
+                "150.00"
+        );
+        saveRental(
+                previewedCar,
+                renter,
+                LocalDate.of(2026, 8, 11),
+                LocalDate.of(2026, 8, 13),
+                RentalStatus.APPROVED,
+                "100.00"
+        );
+        saveRental(
+                unrelatedCar,
+                renter,
+                LocalDate.of(2026, 8, 11),
+                LocalDate.of(2026, 8, 13),
+                RentalStatus.PENDING,
+                "100.00"
+        );
+
+        long affectedPendingRequests = rentalRepository.countPendingRentalsOverlappingPeriod(
+                previewedCar.getId(),
+                AUGUST_10,
+                AUGUST_15
+        );
+
+        assertEquals(2L, affectedPendingRequests);
+    }
+
+    @Test
     void shouldExpireOnlyPendingRentalsStartingBeforeToday() {
         User owner = saveUser("expiration_owner", "expiration-owner@driftify.com", "+38970000121");
         User renter = saveUser("expiration_renter", "expiration-renter@driftify.com", "+38970000122");

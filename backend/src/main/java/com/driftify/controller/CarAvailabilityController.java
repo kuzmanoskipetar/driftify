@@ -2,6 +2,7 @@ package com.driftify.controller;
 
 import com.driftify.exception.handler.ExceptionResponse;
 import com.driftify.model.User;
+import com.driftify.model.dto.CarAvailabilityConflictPreviewResponseDTO;
 import com.driftify.model.dto.CarAvailabilityRequestDTO;
 import com.driftify.model.dto.CarAvailabilityResponseDTO;
 import com.driftify.service.CarAvailabilityService;
@@ -36,6 +37,78 @@ import static com.driftify.config.OpenApiConfig.BEARER_AUTH_SCHEME;
 public class CarAvailabilityController {
 
     private final CarAvailabilityService availabilityService;
+
+    @Operation(
+            summary = "Preview availability conflicts",
+            description = """
+                    Counts pending rental requests that currently overlap a proposed owner-managed
+                    availability block. The preview does not reserve dates or change rental statuses.
+                    The block request revalidates the latest state before applying any changes.
+                    """
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Conflict preview calculated successfully"
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "The request is invalid or attempts to use the system-managed RENTED reason",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ExceptionResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "Authentication is required",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ExceptionResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "The authenticated user does not own the car",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ExceptionResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "Active car listing was not found",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ExceptionResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "409",
+                    description = "One or more requested dates are already unavailable",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ExceptionResponse.class)
+                    )
+            )
+    })
+    @PostMapping("/block/preview")
+    public ResponseEntity<CarAvailabilityConflictPreviewResponseDTO> previewBlockConflicts(
+            @Parameter(
+                    description = "Identifier of the car whose date block will be previewed",
+                    example = "42"
+            )
+            @PathVariable
+            Long carId,
+
+            @RequestBody @Valid
+            CarAvailabilityRequestDTO requestDTO,
+
+            @AuthenticationPrincipal
+            User user
+    ) {
+        return ResponseEntity.ok(availabilityService.previewBlockConflicts(carId, user.getId(), requestDTO));
+    }
 
     @Operation(
             summary = "Block car dates",

@@ -2,9 +2,10 @@ package com.driftify.controller;
 
 import com.driftify.exception.handler.ExceptionResponse;
 import com.driftify.model.User;
+import com.driftify.model.dto.CarAvailabilityBlockResponseDTO;
 import com.driftify.model.dto.CarAvailabilityConflictPreviewResponseDTO;
 import com.driftify.model.dto.CarAvailabilityRequestDTO;
-import com.driftify.model.dto.CarAvailabilityResponseDTO;
+import com.driftify.model.dto.RentalResponseDTO;
 import com.driftify.service.CarAvailabilityService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -15,14 +16,16 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
-import java.util.List;
 
 import static com.driftify.config.OpenApiConfig.BEARER_AUTH_SCHEME;
 
@@ -111,6 +114,101 @@ public class CarAvailabilityController {
     }
 
     @Operation(
+            summary = "Inspect availability conflicts",
+            description = """
+                    Returns a paginated live snapshot of pending rental requests that currently
+                    overlap a proposed owner-managed availability block. The result does not lock
+                    the car or reserve dates and may differ from an earlier count preview.
+                    """
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Affected pending rental requests retrieved successfully"
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "The request or pagination parameters are invalid",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ExceptionResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "Authentication is required",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ExceptionResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "The authenticated user does not own the car",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ExceptionResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "Active car listing was not found",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ExceptionResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "409",
+                    description = "One or more requested dates are already unavailable",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ExceptionResponse.class)
+                    )
+            )
+    })
+    @PostMapping("/block/preview/requests")
+    public ResponseEntity<Page<RentalResponseDTO>> getBlockConflictDetails(
+            @Parameter(
+                    description = "Identifier of the car whose affected requests will be inspected",
+                    example = "42"
+            )
+            @PathVariable
+            Long carId,
+
+            @RequestBody @Valid
+            CarAvailabilityRequestDTO requestDTO,
+
+            @Parameter(
+                    description = "Zero-based page index",
+                    example = "0"
+            )
+            @RequestParam(defaultValue = "0")
+            @Min(value = 0, message = "Page must be zero or greater")
+            int page,
+
+            @Parameter(
+                    description = "Number of requests returned per page, from 1 to 100",
+                    example = "10"
+            )
+            @RequestParam(defaultValue = "10")
+            @Min(value = 1, message = "Page size must be at least 1")
+            @Max(value = 100, message = "Page size must not exceed 100")
+            int size,
+
+            @AuthenticationPrincipal
+            User user
+    ) {
+        return ResponseEntity.ok(availabilityService.getBlockConflictDetails(
+                carId,
+                user.getId(),
+                requestDTO,
+                page,
+                size
+        ));
+    }
+
+    @Operation(
             summary = "Block car dates",
             description = """
                     Marks every date in the half-open interval [startDate, endDate) as unavailable.
@@ -165,7 +263,7 @@ public class CarAvailabilityController {
             )
     })
     @PostMapping("/block")
-    public ResponseEntity<List<CarAvailabilityResponseDTO>> blockDates(
+    public ResponseEntity<CarAvailabilityBlockResponseDTO> blockDates(
             @Parameter(
                     description = "Identifier of the car whose dates will be blocked",
                     example = "42"

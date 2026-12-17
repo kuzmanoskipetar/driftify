@@ -1,16 +1,19 @@
 package com.driftify.service;
 
-import com.driftify.model.dto.CarAvailabilityRequestDTO;
-import com.driftify.model.dto.CarAvailabilityResponseDTO;
+import com.driftify.model.dto.CarAvailabilityBlockResponseDTO;
 import com.driftify.model.dto.CarAvailabilityConflictPreviewResponseDTO;
+import com.driftify.model.dto.CarAvailabilityRequestDTO;
+import com.driftify.model.dto.RentalResponseDTO;
+import org.springframework.data.domain.Page;
 
 import java.time.LocalDate;
-import java.util.List;
 
 public interface CarAvailabilityService {
     CarAvailabilityConflictPreviewResponseDTO previewBlockConflicts(Long carId, Long userId, CarAvailabilityRequestDTO requestDTO);
 
-    List<CarAvailabilityResponseDTO> blockCarDates(Long carId, Long userId, CarAvailabilityRequestDTO requestDTO);
+    Page<RentalResponseDTO> getBlockConflictDetails(Long carId, Long userId, CarAvailabilityRequestDTO requestDTO, int page, int size);
+
+    CarAvailabilityBlockResponseDTO blockCarDates(Long carId, Long userId, CarAvailabilityRequestDTO requestDTO);
 
     void blockCarDatesForRental(Long carId, LocalDate startDate, LocalDate endDate);
 

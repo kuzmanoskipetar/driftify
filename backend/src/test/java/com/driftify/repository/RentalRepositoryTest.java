@@ -19,6 +19,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -221,7 +224,7 @@ class RentalRepositoryTest {
 
         LocalDateTime updatedAt = LocalDateTime.of(2026, 8, 2, 12, 0);
 
-        rentalRepository.markPendingRentalsAsUnavailableForBlockedPeriod(
+        int affectedPendingRequestCount = rentalRepository.markPendingRentalsAsUnavailableForBlockedPeriod(
                 blockedCar.getId(),
                 AUGUST_10,
                 AUGUST_15,
@@ -231,6 +234,7 @@ class RentalRepositoryTest {
         entityManager.clear();
 
         assertAll(
+                () -> assertEquals(1, affectedPendingRequestCount),
                 () -> assertRentalState(overlappingRental.getId(), RentalStatus.UNAVAILABLE, updatedAt),
                 () -> assertSystemHistory(
                         overlappingRental.getId(),
@@ -309,6 +313,60 @@ class RentalRepositoryTest {
         );
 
         assertEquals(2L, affectedPendingRequests);
+    }
+
+    @Test
+    void shouldReturnPaginatedPendingRentalsOverlappingBlockedPeriod() {
+        User owner = saveUser("details_owner", "details-owner@driftify.com", "+38970000133");
+        User renter = saveUser("details_renter", "details-renter@driftify.com", "+38970000134");
+
+        Car previewedCar = saveCar(owner, "Detailed preview car");
+
+        Rental firstOverlappingRental = saveRental(
+                previewedCar,
+                renter,
+                LocalDate.of(2026, 8, 8),
+                LocalDate.of(2026, 8, 11),
+                RentalStatus.PENDING,
+                "150.00"
+        );
+        Rental secondOverlappingRental = saveRental(
+                previewedCar,
+                renter,
+                LocalDate.of(2026, 8, 14),
+                LocalDate.of(2026, 8, 17),
+                RentalStatus.PENDING,
+                "150.00"
+        );
+        saveRental(
+                previewedCar,
+                renter,
+                LocalDate.of(2026, 8, 5),
+                AUGUST_10,
+                RentalStatus.PENDING,
+                "250.00"
+        );
+
+        Page<Rental> firstPage = rentalRepository.findPendingRentalsOverlappingPeriod(
+                previewedCar.getId(),
+                AUGUST_10,
+                AUGUST_15,
+                PageRequest.of(0, 1, Sort.by(Sort.Direction.ASC, "id"))
+        );
+
+        Page<Rental> secondPage = rentalRepository.findPendingRentalsOverlappingPeriod(
+                previewedCar.getId(),
+                AUGUST_10,
+                AUGUST_15,
+                PageRequest.of(1, 1, Sort.by(Sort.Direction.ASC, "id"))
+        );
+
+        assertAll(
+                () -> assertEquals(2, firstPage.getTotalElements()),
+                () -> assertEquals(2, firstPage.getTotalPages()),
+                () -> assertEquals(firstOverlappingRental.getId(), firstPage.getContent().get(0).getId()),
+                () -> assertEquals(secondOverlappingRental.getId(), secondPage.getContent().get(0).getId())
+        );
     }
 
     @Test

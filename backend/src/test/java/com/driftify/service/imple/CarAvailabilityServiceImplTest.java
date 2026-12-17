@@ -4,9 +4,12 @@ import com.driftify.exception.DateUnavailableException;
 import com.driftify.exception.InvalidOperationException;
 import com.driftify.model.Car;
 import com.driftify.model.CarAvailability;
+import com.driftify.model.Rental;
+import com.driftify.model.dto.CarAvailabilityBlockResponseDTO;
 import com.driftify.model.dto.CarAvailabilityConflictPreviewResponseDTO;
 import com.driftify.model.dto.CarAvailabilityRequestDTO;
 import com.driftify.model.dto.CarAvailabilityResponseDTO;
+import com.driftify.model.dto.RentalResponseDTO;
 import com.driftify.model.enumeration.RentalStatus;
 import com.driftify.model.enumeration.UnavailabilityReason;
 import com.driftify.repository.CarAvailabilityRepository;
@@ -20,6 +23,9 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.modelmapper.ModelMapper;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 
 import java.time.*;
 import java.util.List;
@@ -157,6 +163,66 @@ class CarAvailabilityServiceImplTest {
     }
 
     @Test
+    void shouldReturnPaginatedAffectedPendingRequests() {
+        CarAvailabilityRequestDTO request = availabilityRequest(UnavailabilityReason.MAINTENANCE);
+
+        Rental affectedRental = Rental.builder()
+                .id(100L)
+                .build();
+
+        RentalResponseDTO mappedRental = RentalResponseDTO.builder()
+                .id(100L)
+                .build();
+
+        when(carValidationService.getActiveCarAndVerifyOwner(CAR_ID, OWNER_ID))
+                .thenReturn(createCar());
+
+        when(validationService.isCarAvailable(CAR_ID, START_DATE, END_DATE))
+                .thenReturn(true);
+
+        when(rentalRepository.findPendingRentalsOverlappingPeriod(
+                eq(CAR_ID),
+                eq(START_DATE),
+                eq(END_DATE),
+                any(Pageable.class)
+        ))
+                .thenReturn(new PageImpl<>(List.of(affectedRental)));
+
+        when(modelMapper.map(affectedRental, RentalResponseDTO.class))
+                .thenReturn(mappedRental);
+
+        Page<RentalResponseDTO> response = availabilityService.getBlockConflictDetails(
+                CAR_ID,
+                OWNER_ID,
+                request,
+                0,
+                5
+        );
+
+        ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
+
+        verify(rentalRepository).findPendingRentalsOverlappingPeriod(
+                eq(CAR_ID),
+                eq(START_DATE),
+                eq(END_DATE),
+                pageableCaptor.capture()
+        );
+
+        Pageable capturedPageable = pageableCaptor.getValue();
+
+        assertAll(
+                () -> assertEquals(1, response.getTotalElements()),
+                () -> assertSame(mappedRental, response.getContent().get(0)),
+                () -> assertEquals(0, capturedPageable.getPageNumber()),
+                () -> assertEquals(5, capturedPageable.getPageSize()),
+                () -> assertEquals(
+                        "createdAt: ASC",
+                        capturedPageable.getSort().toString()
+                )
+        );
+    }
+
+    @Test
     void shouldBlockEveryDateInHalfOpenPeriodAndClosePendingRequests() {
         Car car = createCar();
 
@@ -171,6 +237,14 @@ class CarAvailabilityServiceImplTest {
         when(carAvailabilityRepository.saveAll(anyList()))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
+        when(rentalRepository.markPendingRentalsAsUnavailableForBlockedPeriod(
+                CAR_ID,
+                START_DATE,
+                END_DATE,
+                BLOCKED_AT
+        ))
+                .thenReturn(2);
+
         when(modelMapper.map(any(CarAvailability.class), eq(CarAvailabilityResponseDTO.class)))
                 .thenAnswer(invocation -> {
                     CarAvailability availability = invocation.getArgument(0);
@@ -182,7 +256,7 @@ class CarAvailabilityServiceImplTest {
                             .build();
                 });
 
-        List<CarAvailabilityResponseDTO> response =
+        CarAvailabilityBlockResponseDTO response =
                 availabilityService.blockCarDates(
                         CAR_ID,
                         OWNER_ID,
@@ -217,15 +291,16 @@ class CarAvailabilityServiceImplTest {
                         UnavailabilityReason.MAINTENANCE,
                         savedAvailabilities.get(1).getReason()
                 ),
-                () -> assertEquals(2, response.size()),
+                () -> assertEquals(2, response.getBlockedDates().size()),
                 () -> assertEquals(
                         START_DATE,
-                        response.get(0).getUnavailableDate()
+                        response.getBlockedDates().get(0).getUnavailableDate()
                 ),
                 () -> assertEquals(
                         START_DATE.plusDays(1),
-                        response.get(1).getUnavailableDate()
-                )
+                        response.getBlockedDates().get(1).getUnavailableDate()
+                ),
+                () -> assertEquals(2, response.getAffectedPendingRequestCount())
         );
 
         verify(rentalRepository).markPendingRentalsAsUnavailableForBlockedPeriod(

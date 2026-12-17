@@ -43,6 +43,22 @@ public interface RentalRepository extends JpaRepository<Rental, Long> {
             @Param("blockedEndDate") LocalDate blockedEndDate
     );
 
+    @EntityGraph(attributePaths = {"car", "renter"})
+    @Query("""
+            SELECT rental
+            FROM Rental rental
+            WHERE rental.car.id = :carId
+              AND rental.status = com.driftify.model.enumeration.RentalStatus.PENDING
+              AND rental.startDate < :blockedEndDate
+              AND rental.endDate > :blockedStartDate
+            """)
+    Page<Rental> findPendingRentalsOverlappingPeriod(
+            @Param("carId") Long carId,
+            @Param("blockedStartDate") LocalDate blockedStartDate,
+            @Param("blockedEndDate") LocalDate blockedEndDate,
+            Pageable pageable
+    );
+
     @Query("""
             SELECT COUNT(rental) AS totalRentals,
                    COALESCE(SUM(CASE WHEN rental.status = com.driftify.model.enumeration.RentalStatus.PENDING THEN 1 ELSE 0 END), 0) AS pendingRequests,
@@ -163,7 +179,7 @@ public interface RentalRepository extends JpaRepository<Rental, Long> {
                    :updatedAt
             FROM updated_rentals
             """, nativeQuery = true)
-    void markPendingRentalsAsUnavailableForBlockedPeriod(
+    int markPendingRentalsAsUnavailableForBlockedPeriod(
             @Param("carId") Long carId,
             @Param("blockedStartDate") LocalDate blockedStartDate,
             @Param("blockedEndDate") LocalDate blockedEndDate,

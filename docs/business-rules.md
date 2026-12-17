@@ -318,6 +318,13 @@ number of currently overlapping pending rental requests that would become
 block operation always locks the car and revalidates the current database state,
 so the preview is advisory rather than a guarantee.
 
+The owner may request a paginated detail view of the currently affected pending
+rentals before confirming the block. The summary and detail previews are separate
+live snapshots and may temporarily report different totals when requests change
+between calls. After confirmation, the block response reports the authoritative
+number of pending requests actually changed to `UNAVAILABLE` by the locked
+transaction.
+
 ## 10. Soft deletion
 
 Deleting a car listing is a soft deletion.

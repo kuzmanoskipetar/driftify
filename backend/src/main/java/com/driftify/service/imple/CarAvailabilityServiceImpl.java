@@ -4,9 +4,11 @@ import com.driftify.exception.DateUnavailableException;
 import com.driftify.exception.InvalidOperationException;
 import com.driftify.model.Car;
 import com.driftify.model.CarAvailability;
+import com.driftify.model.dto.CarAvailabilityBlockResponseDTO;
 import com.driftify.model.dto.CarAvailabilityConflictPreviewResponseDTO;
 import com.driftify.model.dto.CarAvailabilityRequestDTO;
 import com.driftify.model.dto.CarAvailabilityResponseDTO;
+import com.driftify.model.dto.RentalResponseDTO;
 import com.driftify.model.enumeration.UnavailabilityReason;
 import com.driftify.repository.CarAvailabilityRepository;
 import com.driftify.repository.RentalRepository;
@@ -15,6 +17,10 @@ import com.driftify.service.CarAvailabilityValidationService;
 import com.driftify.service.CarValidationService;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -59,7 +65,36 @@ public class CarAvailabilityServiceImpl implements CarAvailabilityService {
     }
 
     @Override
-    public List<CarAvailabilityResponseDTO> blockCarDates(Long carId, Long userId, CarAvailabilityRequestDTO requestDTO) {
+    @Transactional(readOnly = true)
+    public Page<RentalResponseDTO> getBlockConflictDetails(
+            Long carId,
+            Long userId,
+            CarAvailabilityRequestDTO requestDTO,
+            int page,
+            int size
+    ) {
+        carValidationService.getActiveCarAndVerifyOwner(carId, userId);
+
+        validateOwnerManagedReason(requestDTO.getReason());
+        validateDatesCanBeBlocked(carId, requestDTO.getStartDate(), requestDTO.getEndDate());
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by(Sort.Direction.ASC, "createdAt")
+        );
+
+        return rentalRepository.findPendingRentalsOverlappingPeriod(
+                        carId,
+                        requestDTO.getStartDate(),
+                        requestDTO.getEndDate(),
+                        pageable
+                )
+                .map(rental -> modelMapper.map(rental, RentalResponseDTO.class));
+    }
+
+    @Override
+    public CarAvailabilityBlockResponseDTO blockCarDates(Long carId, Long userId, CarAvailabilityRequestDTO requestDTO) {
         Car car = carValidationService.getActiveCarForUpdateAndVerifyOwner(carId, userId);
 
         validateOwnerManagedReason(requestDTO.getReason());
@@ -71,11 +106,20 @@ public class CarAvailabilityServiceImpl implements CarAvailabilityService {
                 requestDTO.getReason()
         );
 
-        closePendingRequestsForBlockedPeriod(carId, requestDTO.getStartDate(), requestDTO.getEndDate());
+        int affectedPendingRequestCount = closePendingRequestsForBlockedPeriod(
+                carId,
+                requestDTO.getStartDate(),
+                requestDTO.getEndDate()
+        );
 
-        return blockedDates.stream()
+        List<CarAvailabilityResponseDTO> blockedDateResponses = blockedDates.stream()
                 .map(availability -> modelMapper.map(availability, CarAvailabilityResponseDTO.class))
                 .toList();
+
+        return CarAvailabilityBlockResponseDTO.builder()
+                .blockedDates(blockedDateResponses)
+                .affectedPendingRequestCount(affectedPendingRequestCount)
+                .build();
     }
 
     @Override
@@ -109,8 +153,8 @@ public class CarAvailabilityServiceImpl implements CarAvailabilityService {
         );
     }
 
-    private void closePendingRequestsForBlockedPeriod(Long carId, LocalDate startDate, LocalDate endDate) {
-        rentalRepository.markPendingRentalsAsUnavailableForBlockedPeriod(
+    private int closePendingRequestsForBlockedPeriod(Long carId, LocalDate startDate, LocalDate endDate) {
+        return rentalRepository.markPendingRentalsAsUnavailableForBlockedPeriod(
                 carId,
                 startDate,
                 endDate,

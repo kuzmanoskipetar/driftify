@@ -2,9 +2,11 @@ package com.driftify.controller;
 
 import com.driftify.config.filter.JwtFilter;
 import com.driftify.model.User;
+import com.driftify.model.dto.CarAvailabilityBlockResponseDTO;
 import com.driftify.model.dto.CarAvailabilityConflictPreviewResponseDTO;
 import com.driftify.model.dto.CarAvailabilityRequestDTO;
 import com.driftify.model.dto.CarAvailabilityResponseDTO;
+import com.driftify.model.dto.RentalResponseDTO;
 import com.driftify.model.enumeration.UnavailabilityReason;
 import com.driftify.service.CarAvailabilityService;
 import org.junit.jupiter.api.AfterEach;
@@ -16,6 +18,8 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -140,12 +144,78 @@ class CarAvailabilityControllerTest {
     }
 
     @Test
+    void shouldReturnPaginatedAffectedPendingRequests() throws Exception {
+        RentalResponseDTO affectedRental = RentalResponseDTO.builder()
+                .id(100L)
+                .carId(CAR_ID)
+                .renterId(20L)
+                .startDate(START_DATE)
+                .endDate(END_DATE)
+                .build();
+
+        PageImpl<RentalResponseDTO> response = new PageImpl<>(
+                List.of(affectedRental),
+                PageRequest.of(1, 5),
+                6
+        );
+
+        when(availabilityService.getBlockConflictDetails(
+                eq(CAR_ID),
+                eq(OWNER_ID),
+                any(CarAvailabilityRequestDTO.class),
+                eq(1),
+                eq(5)
+        ))
+                .thenReturn(response);
+
+        mockMvc.perform(post("/cars/{carId}/availability/block/preview/requests", CAR_ID)
+                        .param("page", "1")
+                        .param("size", "5")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "startDate": "2099-06-01",
+                                  "endDate": "2099-06-03",
+                                  "reason": "MAINTENANCE"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.content[0].id").value(100))
+                .andExpect(jsonPath("$.content[0].carId").value(CAR_ID))
+                .andExpect(jsonPath("$.content[0].renterId").value(20))
+                .andExpect(jsonPath("$.page.number").value(1))
+                .andExpect(jsonPath("$.page.size").value(5))
+                .andExpect(jsonPath("$.page.totalElements").value(6));
+
+        ArgumentCaptor<CarAvailabilityRequestDTO> requestCaptor = ArgumentCaptor.forClass(CarAvailabilityRequestDTO.class);
+
+        verify(availabilityService).getBlockConflictDetails(
+                eq(CAR_ID),
+                eq(OWNER_ID),
+                requestCaptor.capture(),
+                eq(1),
+                eq(5)
+        );
+
+        CarAvailabilityRequestDTO capturedRequest = requestCaptor.getValue();
+
+        assertAll(
+                () -> assertEquals(START_DATE, capturedRequest.getStartDate()),
+                () -> assertEquals(END_DATE, capturedRequest.getEndDate()),
+                () -> assertEquals(UnavailabilityReason.MAINTENANCE, capturedRequest.getReason())
+        );
+    }
+
+    @Test
     void shouldBlockCarDatesFromValidRequest() throws Exception {
-        List<CarAvailabilityResponseDTO> response =
-                List.of(
+        CarAvailabilityBlockResponseDTO response = CarAvailabilityBlockResponseDTO.builder()
+                .blockedDates(List.of(
                         createAvailabilityResponse(100L, START_DATE),
                         createAvailabilityResponse(101L, START_DATE.plusDays(1))
-                );
+                ))
+                .affectedPendingRequestCount(3)
+                .build();
 
         when(availabilityService.blockCarDates(eq(CAR_ID), eq(OWNER_ID), any(CarAvailabilityRequestDTO.class)))
                 .thenReturn(response);
@@ -161,12 +231,13 @@ class CarAvailabilityControllerTest {
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$[0].id").value(100))
-                .andExpect(jsonPath("$[0].carId").value(CAR_ID))
-                .andExpect(jsonPath("$[0].unavailableDate").value("2099-06-01"))
-                .andExpect(jsonPath("$[0].reason").value("MAINTENANCE"))
-                .andExpect(jsonPath("$[1].id").value(101))
-                .andExpect(jsonPath("$[1].unavailableDate").value("2099-06-02"));
+                .andExpect(jsonPath("$.blockedDates[0].id").value(100))
+                .andExpect(jsonPath("$.blockedDates[0].carId").value(CAR_ID))
+                .andExpect(jsonPath("$.blockedDates[0].unavailableDate").value("2099-06-01"))
+                .andExpect(jsonPath("$.blockedDates[0].reason").value("MAINTENANCE"))
+                .andExpect(jsonPath("$.blockedDates[1].id").value(101))
+                .andExpect(jsonPath("$.blockedDates[1].unavailableDate").value("2099-06-02"))
+                .andExpect(jsonPath("$.affectedPendingRequestCount").value(3));
 
         ArgumentCaptor<CarAvailabilityRequestDTO> requestCaptor = ArgumentCaptor.forClass(CarAvailabilityRequestDTO.class);
 

@@ -257,6 +257,7 @@ public class AuthenticationController {
         ResponseCookie refreshTokenCookie = refreshTokenCookieFactory.create(authenticatedSession.refreshToken());
 
         return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
                 .header(HttpHeaders.SET_COOKIE, refreshTokenCookie.toString())
                 .body(authenticatedSession.response());
     }
@@ -295,6 +296,7 @@ public class AuthenticationController {
         ResponseCookie refreshTokenCookie = refreshTokenCookieFactory.create(authenticatedSession.refreshToken());
 
         return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
                 .header(HttpHeaders.SET_COOKIE, refreshTokenCookie.toString())
                 .body(authenticatedSession.response());
     }

@@ -421,6 +421,7 @@ class AuthenticationControllerTest {
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.token").value(ACCESS_TOKEN))
                 .andExpect(jsonPath("$.refreshToken").doesNotExist())
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
                 .andExpect(header().string(
                         "Set-Cookie",
                         refreshTokenCookie.toString()
@@ -529,6 +530,7 @@ class AuthenticationControllerTest {
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.token").value("refreshed.jwt.token"))
                 .andExpect(jsonPath("$.refreshToken").doesNotExist())
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
                 .andExpect(header().string(
                         HttpHeaders.SET_COOKIE,
                         replacementCookie.toString()

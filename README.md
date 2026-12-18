@@ -1,5 +1,7 @@
 # Driftify
 
+[![Backend CI](https://github.com/kuzmanoskipetar/driftify/actions/workflows/backend-ci.yml/badge.svg)](https://github.com/kuzmanoskipetar/driftify/actions/workflows/backend-ci.yml)
+
 A full-stack peer-to-peer car rental platform inspired by modern sharing-economy applications such as Turo and Airbnb.
 
 Driftify enables users to list their vehicles for rent, manage availability, search available cars, create rental bookings, and leave reviews after completed rentals. The project is being developed as a portfolio application focused on real-world backend engineering, secure authentication, RESTful API development, and scalable application architecture.
@@ -197,7 +199,6 @@ Remaining work is primarily portfolio presentation and delivery:
 - Complete React frontend
 - Optional hosted deployment
 - Final security, naming, query-plan and test-coverage reviews
-- CI/CD pipeline
 
 ---
 

@@ -97,6 +97,46 @@ class SecurityFilterChainIntegrationTest {
     }
 
     @Test
+    void shouldRejectMetricsRequestWithoutAuthentication() throws Exception {
+        mockMvc.perform(get("/actuator/metrics"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.businessErrorCode").value(333))
+                .andExpect(jsonPath("$.businessErrorDescription").value("Authentication is required"))
+                .andExpect(jsonPath("$.error").value("Authentication is required"));
+
+        verifyNoInteractions(jwtService, userDetailsService);
+    }
+
+    @Test
+    void shouldRejectMetricsRequestFromNonAdminUser() throws Exception {
+        UserDetails userDetails = createUserDetails();
+
+        prepareAuthentication(userDetails);
+
+        mockMvc.perform(get("/actuator/metrics")
+                        .header("Authorization", "Bearer valid-token"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.businessErrorCode").value(326))
+                .andExpect(jsonPath("$.businessErrorDescription").value("Access denied"))
+                .andExpect(jsonPath("$.error").value("You do not have permission to access this resource"));
+    }
+
+    @Test
+    void shouldAllowMetricsRequestFromAdminUser() throws Exception {
+        UserDetails userDetails = User.withUsername("drift_admin")
+                .password("password")
+                .roles("ADMIN")
+                .build();
+
+        prepareAuthentication(userDetails);
+
+        mockMvc.perform(get("/actuator/metrics")
+                        .header("Authorization", "Bearer valid-token"))
+                .andExpect(status().isOk())
+                .andExpect(content().string("metrics"));
+    }
+
+    @Test
     void shouldAllowPreflightRequestFromConfiguredOrigin() throws Exception {
         mockMvc.perform(options("/test/protected")
                         .header("Origin", ALLOWED_ORIGIN)
@@ -252,6 +292,17 @@ class SecurityFilterChainIntegrationTest {
                 .build();
     }
 
+    private void prepareAuthentication(UserDetails userDetails) {
+        when(jwtService.extractUsername("valid-token"))
+                .thenReturn(userDetails.getUsername());
+
+        when(userDetailsService.loadUserByUsername(userDetails.getUsername()))
+                .thenReturn(userDetails);
+
+        when(jwtService.validateToken(eq("valid-token"), any(UserDetails.class)))
+                .thenReturn(true);
+    }
+
     @RestController
     public static class SecurityTestController {
 
@@ -268,6 +319,11 @@ class SecurityFilterChainIntegrationTest {
         @GetMapping("/actuator/health")
         String healthEndpoint() {
             return "healthy";
+        }
+
+        @GetMapping("/actuator/metrics")
+        String metricsEndpoint() {
+            return "metrics";
         }
 
         @GetMapping("/cars/{carId}/private-owner-statistics")

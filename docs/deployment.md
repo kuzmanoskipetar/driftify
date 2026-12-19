@@ -209,13 +209,29 @@ A healthy response is:
 
 Use the provider's default reasonable startup grace period because the first startup may need to apply Flyway migrations.
 
-## 7. HTTPS and Reverse Proxy
+## 7. Runtime Metrics
+
+Spring Boot Actuator exposes runtime metrics at:
+
+```text
+GET /api/v1/actuator/metrics
+```
+
+Unlike the public health check, metrics require an authenticated administrator. The endpoint lists available meter names. Retrieve one meter by appending its name, for example:
+
+```text
+GET /api/v1/actuator/metrics/tasks.scheduled.execution
+```
+
+Spring automatically records `tasks.scheduled.execution` for `@Scheduled` methods. It reports execution count, duration, outcome, method and class, allowing scheduled-job activity and failures to be inspected without adding measurement code to every task.
+
+## 8. HTTPS and Reverse Proxy
 
 Public traffic must use HTTPS. Most application platforms terminate HTTPS at their reverse proxy and forward HTTP traffic internally to the Spring Boot process.
 
 `REFRESH_TOKEN_COOKIE_SECURE=true` ensures that browsers send the refresh-token cookie only through HTTPS. Keep the API and frontend domains consistent with the selected `SameSite` cookie policy.
 
-## 8. Deployment Verification
+## 9. Deployment Verification
 
 After deployment, verify the application in this order:
 
@@ -232,7 +248,7 @@ After deployment, verify the application in this order:
 
 Use the repository's [API examples](api-examples.md) and [Postman collection](../postman/Driftify.postman_collection.json) for the HTTP workflow checks.
 
-## 9. Rollback Expectations
+## 10. Rollback Expectations
 
 Application rollback and database rollback are different operations.
 

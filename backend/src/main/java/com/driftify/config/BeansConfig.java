@@ -1,6 +1,6 @@
 package com.driftify.config;
 
-import com.driftify.service.imple.UserDetailsServiceImpl;
+import com.driftify.service.impl.UserDetailsServiceImpl;
 import com.fasterxml.jackson.databind.MapperFeature;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.jackson.Jackson2ObjectMapperBuilderCustomizer;

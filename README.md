@@ -187,6 +187,7 @@ The backend implementation currently includes:
 - Flyway-managed PostgreSQL schema
 - OpenAPI documentation and global error handling
 - Unit, MVC, repository and concurrency tests
+- JaCoCo test coverage reports generated locally and in CI
 
 The frontend application is currently in early development and additional production-oriented features are planned.
 
@@ -198,7 +199,7 @@ Remaining work is primarily portfolio presentation and delivery:
 
 - Complete React frontend
 - Optional hosted deployment
-- Final security, naming, query-plan and test-coverage reviews
+- Final security, naming, query-plan and coverage reviews
 
 ---
 

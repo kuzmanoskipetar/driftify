@@ -181,6 +181,16 @@ The `test` profile intentionally uses:
 - transaction rollback where the selected test slice provides it
 - test-only provider credentials that never contact external services unless a test explicitly chooses to do so
 
+To execute the tests and generate the JaCoCo coverage report, run:
+
+```powershell
+.\mvnw.cmd clean verify
+```
+
+Open `target/site/jacoco/index.html` in a browser to inspect package, class, line and branch coverage. GitHub Actions also uploads this HTML report as the `backend-test-coverage` workflow artifact.
+
+Coverage is currently measured rather than enforced by an arbitrary percentage. The report should guide useful missing tests; it should not encourage tests written only to increase a number.
+
 ## Configuration safety rules
 
 - Never commit `.env`, API secrets, passwords or webhook secrets.

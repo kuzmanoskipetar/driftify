@@ -63,7 +63,7 @@ class PaymentWebhookPersistenceServiceIntegrationTest {
 
     private static final String PROVIDER_PAYMENT_ID = "pi_webhook_integration";
     private static final String PROVIDER_EVENT_ID = "evt_webhook_integration";
-    private static final Instant CURRENT_INSTANT = Instant.parse("2026-11-07T12:00:00Z");
+    private static final Instant CURRENT_INSTANT = Instant.parse("2035-11-07T12:00:00Z");
     private static final LocalDateTime CURRENT_TIME = LocalDateTime.ofInstant(CURRENT_INSTANT, ZoneOffset.UTC);
 
     @Container
@@ -194,7 +194,15 @@ class PaymentWebhookPersistenceServiceIntegrationTest {
             );
         } finally {
             executor.shutdownNow();
+            deleteCommittedFixture();
         }
+    }
+
+    private void deleteCommittedFixture() {
+        transactionTemplate.executeWithoutResult(status -> entityManager
+                .getEntityManager()
+                .createNativeQuery("TRUNCATE TABLE users RESTART IDENTITY CASCADE")
+                .executeUpdate());
     }
 
     private Payment savePayment() {

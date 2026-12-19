@@ -31,6 +31,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
@@ -665,8 +666,12 @@ class RentalRepositoryTest {
                 .status(PaymentState.SUCCEEDED)
                 .currency(PaymentCurrency.EUR)
                 .grossAmount(rental.getTotalPrice())
-                .platformFeeAmount(rental.getTotalPrice().multiply(new BigDecimal("0.10")))
-                .ownerAmount(rental.getTotalPrice().multiply(new BigDecimal("0.90")))
+                .platformFeeAmount(rental.getTotalPrice()
+                        .multiply(new BigDecimal("0.10"))
+                        .setScale(2, RoundingMode.HALF_UP))
+                .ownerAmount(rental.getTotalPrice()
+                        .multiply(new BigDecimal("0.90"))
+                        .setScale(2, RoundingMode.HALF_UP))
                 .paymentDueAt(paymentTime.plusDays(1))
                 .statusUpdatedAt(paymentTime)
                 .paidAt(paymentTime)

@@ -65,6 +65,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 @Import({
         RentalServiceImpl.class,
         PaymentServiceImpl.class,
+        PaymentRefundMetadataPersistenceService.class,
+        RentalStatusHistoryService.class,
         PaymentConfig.class,
         CarValidationServiceImpl.class,
         UserValidationServiceImpl.class,

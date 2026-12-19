@@ -49,7 +49,7 @@ class DatabaseSchemaTest {
         assertNotNull(flyway.info().current());
 
         assertAll(
-                () -> assertEquals("30", flyway.info().current().getVersion().getVersion()),
+                () -> assertEquals("35", flyway.info().current().getVersion().getVersion()),
                 () -> assertEquals(0, flyway.info().pending().length)
         );
     }

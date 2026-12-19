@@ -2,32 +2,41 @@ package com.driftify.validation.validator;
 
 import com.driftify.model.dto.CarSearchRequestDTO;
 import jakarta.validation.ConstraintViolation;
-import jakarta.validation.Validation;
 import jakarta.validation.Validator;
-import jakarta.validation.ValidatorFactory;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class PriceRangeValidatorTest {
 
-    private static ValidatorFactory validatorFactory;
+    private static AnnotationConfigApplicationContext applicationContext;
+    private static LocalValidatorFactoryBean validatorFactory;
     private static Validator validator;
 
     @BeforeAll
     static void setUpValidator() {
-        validatorFactory = Validation.buildDefaultValidatorFactory();
-        validator = validatorFactory.getValidator();
+        applicationContext = new AnnotationConfigApplicationContext();
+        applicationContext.registerBean(Clock.class, Clock::systemUTC);
+        applicationContext.refresh();
+
+        validatorFactory = new LocalValidatorFactoryBean();
+        validatorFactory.setApplicationContext(applicationContext);
+        validatorFactory.afterPropertiesSet();
+        validator = validatorFactory;
     }
 
     @AfterAll
     static void closeValidatorFactory() {
         validatorFactory.close();
+        applicationContext.close();
     }
 
     @Test

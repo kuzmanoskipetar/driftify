@@ -283,7 +283,7 @@ class RentalControllerTest {
                 .andExpect(jsonPath("$.error").value(
                         "Invalid value 'ACCEPTED' for field 'status'. Supported values are: "
                                 + "PENDING, APPROVED, REJECTED, UNAVAILABLE, EXPIRED, PICKED_UP, RETURNED, "
-                                + "COMPLETED, CANCELLED, NO_SHOW."
+                                + "COMPLETED, CANCELLED, NO_SHOW, OWNER_NO_SHOW."
                 ));
 
         verifyNoInteractions(rentalService);
@@ -343,7 +343,8 @@ class RentalControllerTest {
                 .andExpect(jsonPath("$.businessErrorDescription").value("Invalid enum field value"))
                 .andExpect(jsonPath("$.error").value(
                         "Invalid value 'BAD_WEATHER' for field 'cancellationReason'. Supported values are: "
-                                + "CHANGE_OF_PLANS, VEHICLE_UNAVAILABLE, SAFETY_CONCERN, RENTER_NO_SHOW, OTHER."
+                                + "CHANGE_OF_PLANS, VEHICLE_UNAVAILABLE, SAFETY_CONCERN, RENTER_NO_SHOW, "
+                                + "OWNER_NO_SHOW, OTHER."
                 ));
 
         verifyNoInteractions(rentalService);

@@ -1,6 +1,7 @@
 package com.driftify.service.imple;
 
 import com.driftify.config.ModelMapperConfig;
+import com.driftify.config.PaymentConfig;
 import com.driftify.exception.CarNotFoundException;
 import com.driftify.mapper.CarResponseMapper;
 import com.driftify.model.Car;
@@ -49,6 +50,10 @@ import static org.junit.jupiter.api.Assertions.*;
 @Testcontainers
 @Import({
         RentalServiceImpl.class,
+        PaymentServiceImpl.class,
+        PaymentRefundMetadataPersistenceService.class,
+        RentalStatusHistoryService.class,
+        PaymentConfig.class,
         CarServiceImpl.class,
         CarValidationServiceImpl.class,
         UserValidationServiceImpl.class,

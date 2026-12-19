@@ -105,7 +105,6 @@ class UserRepositoryTest {
         );
     }
 
-    @Test
     @ParameterizedTest
     @MethodSource("nonCanonicalIdentities")
     void shouldRejectNonCanonicalIdentityValues(String username, String email, String phoneNumber) {

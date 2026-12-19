@@ -11,8 +11,11 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -22,7 +25,10 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 
 import static org.hamcrest.Matchers.hasItem;
@@ -46,6 +52,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         )
 )
 @AutoConfigureMockMvc(addFilters = false)
+@Import(CarSearchControllerTest.TestConfig.class)
 class CarSearchControllerTest {
 
     private static final Long CAR_ID = 10L;
@@ -268,5 +275,17 @@ class CarSearchControllerTest {
                 .transmission("automatic")
                 .dailyRate(new BigDecimal("100.00"))
                 .build();
+    }
+
+    @TestConfiguration
+    static class TestConfig {
+
+        @Bean
+        Clock clock() {
+            return Clock.fixed(
+                    Instant.parse("2026-09-29T10:15:30Z"),
+                    ZoneId.of("Europe/Skopje")
+            );
+        }
     }
 }

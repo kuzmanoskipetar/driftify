@@ -1,6 +1,8 @@
-package com.driftify.model;
+package com.driftify.report.model;
 
-import com.driftify.model.enumeration.OwnerNoShowReportStatus;
+import com.driftify.model.Rental;
+import com.driftify.model.User;
+import com.driftify.report.model.enumeration.OwnerNoShowReportStatus;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;

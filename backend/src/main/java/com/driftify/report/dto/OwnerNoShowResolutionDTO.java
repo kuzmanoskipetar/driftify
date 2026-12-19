@@ -1,6 +1,6 @@
-package com.driftify.model.dto;
+package com.driftify.report.dto;
 
-import com.driftify.model.enumeration.OwnerNoShowResolutionDecision;
+import com.driftify.report.model.enumeration.OwnerNoShowResolutionDecision;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;

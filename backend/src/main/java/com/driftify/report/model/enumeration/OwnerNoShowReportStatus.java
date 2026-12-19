@@ -1,4 +1,4 @@
-package com.driftify.model.enumeration;
+package com.driftify.report.model.enumeration;
 
 public enum OwnerNoShowReportStatus {
     OPEN,

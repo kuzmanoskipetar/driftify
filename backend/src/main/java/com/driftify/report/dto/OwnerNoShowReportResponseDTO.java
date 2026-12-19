@@ -1,6 +1,6 @@
-package com.driftify.model.dto;
+package com.driftify.report.dto;
 
-import com.driftify.model.enumeration.OwnerNoShowReportStatus;
+import com.driftify.report.model.enumeration.OwnerNoShowReportStatus;
 import lombok.*;
 
 import java.time.LocalDateTime;

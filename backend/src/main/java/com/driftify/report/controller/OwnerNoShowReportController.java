@@ -1,11 +1,11 @@
-package com.driftify.controller;
+package com.driftify.report.controller;
 
 import com.driftify.model.User;
-import com.driftify.model.dto.OwnerNoShowReportRequestDTO;
-import com.driftify.model.dto.OwnerNoShowReportResponseDTO;
-import com.driftify.model.dto.OwnerNoShowResolutionDTO;
-import com.driftify.model.enumeration.OwnerNoShowReportStatus;
-import com.driftify.service.OwnerNoShowReportService;
+import com.driftify.report.dto.OwnerNoShowReportRequestDTO;
+import com.driftify.report.dto.OwnerNoShowReportResponseDTO;
+import com.driftify.report.dto.OwnerNoShowResolutionDTO;
+import com.driftify.report.model.enumeration.OwnerNoShowReportStatus;
+import com.driftify.report.service.OwnerNoShowReportService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;

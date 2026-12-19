@@ -1,7 +1,7 @@
-package com.driftify.repository;
+package com.driftify.report.repository;
 
-import com.driftify.model.OwnerNoShowReport;
-import com.driftify.model.enumeration.OwnerNoShowReportStatus;
+import com.driftify.report.model.OwnerNoShowReport;
+import com.driftify.report.model.enumeration.OwnerNoShowReportStatus;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;

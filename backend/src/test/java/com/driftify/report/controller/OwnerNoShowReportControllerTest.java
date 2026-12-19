@@ -1,10 +1,10 @@
-package com.driftify.controller;
+package com.driftify.report.controller;
 
 import com.driftify.config.filter.JwtFilter;
 import com.driftify.model.User;
-import com.driftify.model.dto.OwnerNoShowReportResponseDTO;
-import com.driftify.model.enumeration.OwnerNoShowReportStatus;
-import com.driftify.service.OwnerNoShowReportService;
+import com.driftify.report.dto.OwnerNoShowReportResponseDTO;
+import com.driftify.report.model.enumeration.OwnerNoShowReportStatus;
+import com.driftify.report.service.OwnerNoShowReportService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

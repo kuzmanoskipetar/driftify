@@ -1,9 +1,9 @@
-package com.driftify.service;
+package com.driftify.report.service;
 
-import com.driftify.model.dto.OwnerNoShowReportRequestDTO;
-import com.driftify.model.dto.OwnerNoShowReportResponseDTO;
-import com.driftify.model.dto.OwnerNoShowResolutionDTO;
-import com.driftify.model.enumeration.OwnerNoShowReportStatus;
+import com.driftify.report.dto.OwnerNoShowReportRequestDTO;
+import com.driftify.report.dto.OwnerNoShowReportResponseDTO;
+import com.driftify.report.dto.OwnerNoShowResolutionDTO;
+import com.driftify.report.model.enumeration.OwnerNoShowReportStatus;
 import org.springframework.data.domain.Page;
 
 public interface OwnerNoShowReportService {

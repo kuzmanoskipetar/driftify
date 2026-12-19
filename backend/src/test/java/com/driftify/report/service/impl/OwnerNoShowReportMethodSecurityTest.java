@@ -1,15 +1,17 @@
-package com.driftify.service.impl;
+package com.driftify.report.service.impl;
 
-import com.driftify.model.OwnerNoShowReport;
+import com.driftify.report.model.OwnerNoShowReport;
 import com.driftify.model.Rental;
 import com.driftify.model.User;
-import com.driftify.model.dto.OwnerNoShowReportResponseDTO;
-import com.driftify.model.dto.OwnerNoShowResolutionDTO;
-import com.driftify.model.enumeration.OwnerNoShowReportStatus;
-import com.driftify.model.enumeration.OwnerNoShowResolutionDecision;
-import com.driftify.repository.OwnerNoShowReportRepository;
+import com.driftify.report.dto.OwnerNoShowReportResponseDTO;
+import com.driftify.report.dto.OwnerNoShowResolutionDTO;
+import com.driftify.report.model.enumeration.OwnerNoShowReportStatus;
+import com.driftify.report.model.enumeration.OwnerNoShowResolutionDecision;
+import com.driftify.report.repository.OwnerNoShowReportRepository;
+import com.driftify.report.service.OwnerNoShowReportService;
 import com.driftify.repository.RentalRepository;
 import com.driftify.service.*;
+import com.driftify.service.impl.RentalStatusHistoryService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

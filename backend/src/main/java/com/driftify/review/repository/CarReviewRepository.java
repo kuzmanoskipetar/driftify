@@ -1,7 +1,7 @@
-package com.driftify.repository;
+package com.driftify.review.repository;
 
-import com.driftify.model.CarReview;
-import com.driftify.repository.projection.RatingStats;
+import com.driftify.review.model.CarReview;
+import com.driftify.review.repository.projection.RatingStats;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;

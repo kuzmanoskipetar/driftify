@@ -1,7 +1,7 @@
-package com.driftify.service;
+package com.driftify.review.service;
 
-import com.driftify.model.dto.CarReviewRequestDTO;
-import com.driftify.model.dto.CarReviewResponseDTO;
+import com.driftify.review.dto.CarReviewRequestDTO;
+import com.driftify.review.dto.CarReviewResponseDTO;
 import org.springframework.data.domain.Page;
 
 public interface CarReviewService {

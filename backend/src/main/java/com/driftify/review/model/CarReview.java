@@ -1,20 +1,18 @@
-package com.driftify.model;
+package com.driftify.review.model;
 
+import com.driftify.model.Rental;
+import com.driftify.model.User;
 import com.driftify.model.audit.CreationAuditedEntity;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 
 @Entity
 @Table(
-        name = "renter_reviews",
+        name = "car_reviews",
         uniqueConstraints = @UniqueConstraint(
-                name = "uq_renter_review_rental",
+                name = "uq_car_review_rental",
                 columnNames = "rental_id"
         )
 )
@@ -23,7 +21,7 @@ import lombok.Setter;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class RenterReview extends CreationAuditedEntity {
+public class CarReview extends CreationAuditedEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
@@ -33,8 +31,7 @@ public class RenterReview extends CreationAuditedEntity {
     @JoinColumn(
             name = "rental_id",
             nullable = false,
-            unique = true,
-            foreignKey = @ForeignKey(name = "fk_renter_reviews_rental")
+            foreignKey = @ForeignKey(name = "fk_car_reviews_rental")
     )
     private Rental rental;
 
@@ -42,7 +39,7 @@ public class RenterReview extends CreationAuditedEntity {
     @JoinColumn(
             name = "reviewer_id",
             nullable = false,
-            foreignKey = @ForeignKey(name = "fk_renter_reviews_reviewer")
+            foreignKey = @ForeignKey(name = "fk_car_reviews_reviewer")
     )
     private User reviewer;
 
@@ -55,8 +52,6 @@ public class RenterReview extends CreationAuditedEntity {
     private String comment;
 
     public String getReviewerFullName() {
-        return reviewer.getFirstName()
-                + " "
-                + reviewer.getLastName();
+        return reviewer.getFirstName() + " " + reviewer.getLastName();
     }
 }

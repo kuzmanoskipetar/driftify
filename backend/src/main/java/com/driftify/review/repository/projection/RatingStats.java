@@ -1,4 +1,4 @@
-package com.driftify.repository.projection;
+package com.driftify.review.repository.projection;
 
 public interface RatingStats {
 

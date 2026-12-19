@@ -1,23 +1,18 @@
-package com.driftify.model.dto;
+package com.driftify.review.dto;
 
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 
 import java.time.LocalDateTime;
 
 @Getter
 @Setter
-@NoArgsConstructor
 @AllArgsConstructor
+@NoArgsConstructor
 @Builder
-public class RenterReviewResponseDTO {
-
+public class CarReviewResponseDTO {
     private Long id;
     private Long rentalId;
-    private Long renterId;
+    private Long carId;
     private Long reviewerId;
     private String reviewerName;
     private Integer rating;

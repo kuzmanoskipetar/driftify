@@ -1,4 +1,4 @@
-package com.driftify.service.impl;
+package com.driftify.review.service.impl;
 
 import com.driftify.exception.DuplicateResourceException;
 import com.driftify.exception.InvalidOperationException;
@@ -6,14 +6,14 @@ import com.driftify.exception.RentalNotFoundException;
 import com.driftify.exception.ResourceNotFoundException;
 import com.driftify.exception.UnauthorizedOperationException;
 import com.driftify.model.Rental;
-import com.driftify.model.RenterReview;
+import com.driftify.review.model.RenterReview;
 import com.driftify.model.User;
-import com.driftify.model.dto.RenterReviewRequestDTO;
-import com.driftify.model.dto.RenterReviewResponseDTO;
+import com.driftify.review.dto.RenterReviewRequestDTO;
+import com.driftify.review.dto.RenterReviewResponseDTO;
 import com.driftify.model.enumeration.RentalStatus;
 import com.driftify.repository.RentalRepository;
-import com.driftify.repository.RenterReviewRepository;
-import com.driftify.service.RenterReviewService;
+import com.driftify.review.repository.RenterReviewRepository;
+import com.driftify.review.service.RenterReviewService;
 import com.driftify.service.UserValidationService;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;

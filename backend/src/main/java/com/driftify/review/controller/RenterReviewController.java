@@ -1,10 +1,10 @@
-package com.driftify.controller;
+package com.driftify.review.controller;
 
 import com.driftify.exception.handler.ExceptionResponse;
 import com.driftify.model.User;
-import com.driftify.model.dto.RenterReviewRequestDTO;
-import com.driftify.model.dto.RenterReviewResponseDTO;
-import com.driftify.service.RenterReviewService;
+import com.driftify.review.dto.RenterReviewRequestDTO;
+import com.driftify.review.dto.RenterReviewResponseDTO;
+import com.driftify.review.service.RenterReviewService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.headers.Header;

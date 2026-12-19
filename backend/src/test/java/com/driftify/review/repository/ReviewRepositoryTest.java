@@ -1,16 +1,16 @@
-package com.driftify.repository;
+package com.driftify.review.repository;
 
 import com.driftify.model.Car;
-import com.driftify.model.CarReview;
+import com.driftify.review.model.CarReview;
 import com.driftify.model.Rental;
-import com.driftify.model.RenterReview;
+import com.driftify.review.model.RenterReview;
 import com.driftify.model.User;
 import com.driftify.model.embedded.Address;
 import com.driftify.model.enumeration.FuelType;
 import com.driftify.model.enumeration.PaymentStatus;
 import com.driftify.model.enumeration.RentalStatus;
 import com.driftify.model.enumeration.Transmission;
-import com.driftify.repository.projection.RatingStats;
+import com.driftify.review.repository.projection.RatingStats;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;

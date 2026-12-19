@@ -1,17 +1,17 @@
-package com.driftify.service.impl;
+package com.driftify.review.service.impl;
 
 import com.driftify.exception.*;
 import com.driftify.model.Car;
-import com.driftify.model.CarReview;
+import com.driftify.review.model.CarReview;
 import com.driftify.model.Rental;
 import com.driftify.model.User;
-import com.driftify.model.dto.CarReviewRequestDTO;
-import com.driftify.model.dto.CarReviewResponseDTO;
+import com.driftify.review.dto.CarReviewRequestDTO;
+import com.driftify.review.dto.CarReviewResponseDTO;
 import com.driftify.model.enumeration.RentalStatus;
-import com.driftify.repository.CarReviewRepository;
+import com.driftify.review.repository.CarReviewRepository;
 import com.driftify.repository.RentalRepository;
-import com.driftify.repository.projection.RatingStats;
-import com.driftify.service.CarReviewService;
+import com.driftify.review.repository.projection.RatingStats;
+import com.driftify.review.service.CarReviewService;
 import com.driftify.service.CarValidationService;
 import com.driftify.service.UserValidationService;
 import lombok.RequiredArgsConstructor;

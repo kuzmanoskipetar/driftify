@@ -1,10 +1,10 @@
-package com.driftify.controller;
+package com.driftify.review.controller;
 
 import com.driftify.config.filter.JwtFilter;
 import com.driftify.model.User;
-import com.driftify.model.dto.RenterReviewRequestDTO;
-import com.driftify.model.dto.RenterReviewResponseDTO;
-import com.driftify.service.RenterReviewService;
+import com.driftify.review.dto.CarReviewRequestDTO;
+import com.driftify.review.dto.CarReviewResponseDTO;
+import com.driftify.review.service.CarReviewService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -38,17 +38,17 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(
-        controllers = RenterReviewController.class,
+        controllers = CarReviewController.class,
         excludeFilters = @ComponentScan.Filter(
                 type = FilterType.ASSIGNABLE_TYPE,
                 classes = JwtFilter.class
         )
 )
 @AutoConfigureMockMvc(addFilters = false)
-class RenterReviewControllerTest {
+class CarReviewControllerTest {
 
-    private static final Long OWNER_ID = 1L;
-    private static final Long RENTER_ID = 2L;
+    private static final Long REVIEWER_ID = 2L;
+    private static final Long CAR_ID = 10L;
     private static final Long RENTAL_ID = 100L;
     private static final Long REVIEW_ID = 200L;
 
@@ -56,21 +56,21 @@ class RenterReviewControllerTest {
     private MockMvc mockMvc;
 
     @MockitoBean
-    private RenterReviewService renterReviewService;
+    private CarReviewService carReviewService;
 
     @BeforeEach
     void setUpAuthentication() {
-        User authenticatedOwner = User.builder()
-                .id(OWNER_ID)
-                .username("drift_owner")
+        User authenticatedReviewer = User.builder()
+                .id(REVIEWER_ID)
+                .username("drift_reviewer")
                 .roles(List.of())
                 .build();
 
         UsernamePasswordAuthenticationToken authentication =
                 new UsernamePasswordAuthenticationToken(
-                        authenticatedOwner,
+                        authenticatedReviewer,
                         null,
-                        authenticatedOwner.getAuthorities()
+                        authenticatedReviewer.getAuthorities()
                 );
 
         SecurityContextHolder.getContext().setAuthentication(authentication);
@@ -82,55 +82,55 @@ class RenterReviewControllerTest {
     }
 
     @Test
-    void shouldCreateRenterReviewFromValidRequest() throws Exception {
-        RenterReviewResponseDTO response = createReviewResponse();
+    void shouldCreateCarReviewFromValidRequest() throws Exception {
+        CarReviewResponseDTO response = createReviewResponse();
 
-        when(renterReviewService.createReview(eq(OWNER_ID), any(RenterReviewRequestDTO.class)))
+        when(carReviewService.createReview(eq(REVIEWER_ID), any(CarReviewRequestDTO.class)))
                 .thenReturn(response);
 
-        mockMvc.perform(post("/renter-reviews")
+        mockMvc.perform(post("/reviews")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
                                   "rentalId": 100,
                                   "rating": 5,
-                                  "comment": "Responsible and reliable renter."
+                                  "comment": "Excellent car and rental experience."
                                 }
                                 """))
                 .andExpect(status().isCreated())
                 .andExpect(header().string(
                         HttpHeaders.LOCATION,
-                        "http://localhost/renter-reviews/my-reviews/" + RENTAL_ID
+                        "http://localhost/reviews/my-reviews/" + RENTAL_ID
                 ))
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.id").value(REVIEW_ID))
                 .andExpect(jsonPath("$.rentalId").value(RENTAL_ID))
-                .andExpect(jsonPath("$.renterId").value(RENTER_ID))
-                .andExpect(jsonPath("$.reviewerId").value(OWNER_ID))
+                .andExpect(jsonPath("$.carId").value(CAR_ID))
+                .andExpect(jsonPath("$.reviewerId").value(REVIEWER_ID))
                 .andExpect(jsonPath("$.rating").value(5))
-                .andExpect(jsonPath("$.comment").value("Responsible and reliable renter."));
+                .andExpect(jsonPath("$.comment").value("Excellent car and rental experience."));
 
-        ArgumentCaptor<RenterReviewRequestDTO> requestCaptor = ArgumentCaptor.forClass(RenterReviewRequestDTO.class);
+        ArgumentCaptor<CarReviewRequestDTO> requestCaptor = ArgumentCaptor.forClass(CarReviewRequestDTO.class);
 
-        verify(renterReviewService).createReview(eq(OWNER_ID), requestCaptor.capture());
+        verify(carReviewService).createReview(eq(REVIEWER_ID), requestCaptor.capture());
 
-        RenterReviewRequestDTO capturedRequest = requestCaptor.getValue();
+        CarReviewRequestDTO capturedRequest = requestCaptor.getValue();
 
         assertAll(
                 () -> assertEquals(RENTAL_ID, capturedRequest.getRentalId()),
                 () -> assertEquals(5, capturedRequest.getRating()),
-                () -> assertEquals("Responsible and reliable renter.", capturedRequest.getComment())
+                () -> assertEquals("Excellent car and rental experience.", capturedRequest.getComment())
         );
     }
 
     @Test
-    void shouldRejectRenterReviewWithRatingBelowMinimum() throws Exception {
-        mockMvc.perform(post("/renter-reviews")
+    void shouldRejectCarReviewWithRatingAboveMaximum() throws Exception {
+        mockMvc.perform(post("/reviews")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
                                   "rentalId": 100,
-                                  "rating": 0,
+                                  "rating": 6,
                                   "comment": "Invalid rating"
                                 }
                                 """))
@@ -143,106 +143,107 @@ class RenterReviewControllerTest {
                         hasItem("rating: Rating must be between 1 and 5")
                 ));
 
-        verifyNoInteractions(renterReviewService);
+        verifyNoInteractions(carReviewService);
     }
 
     @Test
-    void shouldReturnPaginatedReviewsForRenter() throws Exception {
-        RenterReviewResponseDTO response = createReviewResponse();
+    void shouldReturnPaginatedReviewsForCar() throws Exception {
+        CarReviewResponseDTO response = createReviewResponse();
 
-        Page<RenterReviewResponseDTO> resultPage = new PageImpl<>(
+        Page<CarReviewResponseDTO> resultPage = new PageImpl<>(
                 List.of(response),
                 PageRequest.of(2, 5),
                 11
         );
 
-        when(renterReviewService.getReviewsByRenter(RENTER_ID, 2, 5))
+        when(carReviewService.getReviewsByCar(CAR_ID, 2, 5))
                 .thenReturn(resultPage);
 
-        mockMvc.perform(get("/renter-reviews/renter/{renterId}", RENTER_ID)
+        mockMvc.perform(get("/reviews/car/{carId}", CAR_ID)
                         .param("page", "2")
                         .param("size", "5"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.content[0].id").value(REVIEW_ID))
-                .andExpect(jsonPath("$.content[0].renterId").value(RENTER_ID))
+                .andExpect(jsonPath("$.content[0].carId").value(CAR_ID))
                 .andExpect(jsonPath("$.content[0].rating").value(5))
                 .andExpect(jsonPath("$.page.number").value(2))
                 .andExpect(jsonPath("$.page.size").value(5))
                 .andExpect(jsonPath("$.page.totalElements").value(11))
                 .andExpect(jsonPath("$.page.totalPages").value(3));
 
-        verify(renterReviewService).getReviewsByRenter(RENTER_ID, 2, 5);
+        verify(carReviewService).getReviewsByCar(CAR_ID, 2, 5);
     }
 
     @Test
-    void shouldRejectRenterReviewPageSizeAboveMaximum() throws Exception {
-        mockMvc.perform(get("/renter-reviews/renter/{renterId}", RENTER_ID)
-                        .param("page", "0")
-                        .param("size", "101"))
+    void shouldRejectNegativeReviewPageNumber() throws Exception {
+        mockMvc.perform(get("/reviews/car/{carId}", CAR_ID)
+                        .param("page", "-1")
+                        .param("size", "10"))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.businessErrorCode").value(330))
                 .andExpect(jsonPath("$.businessErrorDescription").value("Validation failed"))
                 .andExpect(jsonPath(
                         "$.validationErrors",
-                        hasItem("size: Page size must not exceed 100")
+                        hasItem("page: Page must be zero or greater")
                 ));
 
-        verifyNoInteractions(renterReviewService);
+        verifyNoInteractions(carReviewService);
     }
 
     @Test
-    void shouldReturnPaginatedReviewsWrittenByAuthenticatedOwner() throws Exception {
-        RenterReviewResponseDTO response = createReviewResponse();
+    void shouldReturnPaginatedReviewsWrittenByAuthenticatedUser() throws Exception {
+        CarReviewResponseDTO response = createReviewResponse();
 
-        Page<RenterReviewResponseDTO> resultPage = new PageImpl<>(
+        Page<CarReviewResponseDTO> resultPage = new PageImpl<>(
                 List.of(response),
                 PageRequest.of(0, 10),
                 1
         );
 
-        when(renterReviewService.getReviewsWrittenByOwner(OWNER_ID, 0, 10))
+        when(carReviewService.getReviewsByReviewer(REVIEWER_ID, 0, 10))
                 .thenReturn(resultPage);
 
-        mockMvc.perform(get("/renter-reviews/my-reviews"))
+        mockMvc.perform(get("/reviews/my-reviews"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.content[0].id").value(REVIEW_ID))
-                .andExpect(jsonPath("$.content[0].reviewerId").value(OWNER_ID))
+                .andExpect(jsonPath("$.content[0].reviewerId").value(REVIEWER_ID))
                 .andExpect(jsonPath("$.page.number").value(0))
                 .andExpect(jsonPath("$.page.size").value(10))
                 .andExpect(jsonPath("$.page.totalElements").value(1));
 
-        verify(renterReviewService).getReviewsWrittenByOwner(OWNER_ID, 0, 10);
+        verify(carReviewService).getReviewsByReviewer(REVIEWER_ID, 0, 10);
     }
 
     @Test
-    void shouldReturnAuthenticatedOwnerReviewForRental() throws Exception {
-        RenterReviewResponseDTO response = createReviewResponse();
+    void shouldReturnAuthenticatedUserReviewForRental() throws Exception {
+        CarReviewResponseDTO response = createReviewResponse();
 
-        when(renterReviewService.getOwnerReviewForRental(RENTAL_ID, OWNER_ID))
+        when(carReviewService.getReviewByRentalAndUser(RENTAL_ID, REVIEWER_ID))
                 .thenReturn(response);
 
-        mockMvc.perform(get("/renter-reviews/my-reviews/{rentalId}", RENTAL_ID))
+        mockMvc.perform(get(
+                        "/reviews/my-reviews/{rentalId}", RENTAL_ID))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.id").value(REVIEW_ID))
                 .andExpect(jsonPath("$.rentalId").value(RENTAL_ID))
-                .andExpect(jsonPath("$.reviewerId").value(OWNER_ID));
+                .andExpect(jsonPath("$.reviewerId").value(REVIEWER_ID));
 
-        verify(renterReviewService).getOwnerReviewForRental(RENTAL_ID, OWNER_ID);
+        verify(carReviewService).getReviewByRentalAndUser(RENTAL_ID, REVIEWER_ID);
     }
 
-    private RenterReviewResponseDTO createReviewResponse() {
-        return RenterReviewResponseDTO.builder()
+    private CarReviewResponseDTO createReviewResponse() {
+        return CarReviewResponseDTO.builder()
                 .id(REVIEW_ID)
                 .rentalId(RENTAL_ID)
-                .renterId(RENTER_ID)
-                .reviewerId(OWNER_ID)
-                .reviewerName("Drift Owner")
+                .carId(CAR_ID)
+                .reviewerId(REVIEWER_ID)
+                .reviewerName("Drift Reviewer")
                 .rating(5)
-                .comment("Responsible and reliable renter.")
+                .comment("Excellent car and rental experience.")
                 .createdAt(LocalDateTime.of(
                         2026,
                         6,

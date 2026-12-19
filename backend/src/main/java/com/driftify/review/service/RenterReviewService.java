@@ -1,7 +1,7 @@
-package com.driftify.service;
+package com.driftify.review.service;
 
-import com.driftify.model.dto.RenterReviewRequestDTO;
-import com.driftify.model.dto.RenterReviewResponseDTO;
+import com.driftify.review.dto.RenterReviewRequestDTO;
+import com.driftify.review.dto.RenterReviewResponseDTO;
 import org.springframework.data.domain.Page;
 
 public interface RenterReviewService {

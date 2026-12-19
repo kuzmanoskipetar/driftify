@@ -1,10 +1,10 @@
-package com.driftify.controller;
+package com.driftify.review.controller;
 
 import com.driftify.exception.handler.ExceptionResponse;
 import com.driftify.model.User;
-import com.driftify.model.dto.CarReviewRequestDTO;
-import com.driftify.model.dto.CarReviewResponseDTO;
-import com.driftify.service.CarReviewService;
+import com.driftify.review.dto.CarReviewRequestDTO;
+import com.driftify.review.dto.CarReviewResponseDTO;
+import com.driftify.review.service.CarReviewService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.headers.Header;

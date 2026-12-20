@@ -10,7 +10,7 @@ import com.driftify.auth.dto.AuthenticationResponse;
 import com.driftify.model.dto.PasswordResetConfirmRequest;
 import com.driftify.auth.dto.RegistrationRequest;
 import com.driftify.auth.service.AuthService;
-import com.driftify.service.EmailVerificationService;
+import com.driftify.auth.email.service.EmailVerificationService;
 import com.driftify.service.PasswordResetService;
 import com.driftify.service.RefreshTokenService;
 import com.driftify.auth.service.AuthenticatedSession;

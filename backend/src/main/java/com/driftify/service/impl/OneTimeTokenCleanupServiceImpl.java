@@ -1,7 +1,7 @@
 package com.driftify.service.impl;
 
 import com.driftify.config.OneTimeTokenCleanupProperties;
-import com.driftify.repository.EmailVerificationTokenRepository;
+import com.driftify.auth.email.repository.EmailVerificationTokenRepository;
 import com.driftify.repository.PasswordResetTokenRepository;
 import com.driftify.service.OneTimeTokenCleanupService;
 import com.driftify.service.auth.OneTimeTokenCleanupResult;

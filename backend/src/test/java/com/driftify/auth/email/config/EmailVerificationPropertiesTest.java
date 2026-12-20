@@ -1,4 +1,4 @@
-package com.driftify.config;
+package com.driftify.auth.email.config;
 
 import org.junit.jupiter.api.Test;
 

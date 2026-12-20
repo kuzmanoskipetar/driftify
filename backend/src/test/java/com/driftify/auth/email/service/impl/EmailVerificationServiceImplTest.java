@@ -1,14 +1,14 @@
-package com.driftify.service.impl;
+package com.driftify.auth.email.service.impl;
 
 import com.driftify.exception.InvalidEmailVerificationTokenException;
-import com.driftify.model.EmailVerificationToken;
+import com.driftify.auth.email.model.EmailVerificationToken;
 import com.driftify.user.model.User;
-import com.driftify.repository.EmailVerificationTokenRepository;
+import com.driftify.auth.email.repository.EmailVerificationTokenRepository;
 import com.driftify.user.repository.UserRepository;
-import com.driftify.service.EmailVerificationTokenIssuanceService;
-import com.driftify.service.auth.EmailVerificationRequestedEvent;
-import com.driftify.service.auth.EmailVerificationTokenHasher;
-import com.driftify.service.auth.IssuedEmailVerificationToken;
+import com.driftify.auth.email.service.EmailVerificationTokenIssuanceService;
+import com.driftify.auth.email.service.EmailVerificationRequestedEvent;
+import com.driftify.auth.email.service.EmailVerificationTokenHasher;
+import com.driftify.auth.email.service.IssuedEmailVerificationToken;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

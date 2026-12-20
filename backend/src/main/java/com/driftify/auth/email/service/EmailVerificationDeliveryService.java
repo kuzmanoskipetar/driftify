@@ -1,4 +1,4 @@
-package com.driftify.service;
+package com.driftify.auth.email.service;
 
 import java.time.LocalDateTime;
 

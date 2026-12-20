@@ -1,6 +1,6 @@
-package com.driftify.repository;
+package com.driftify.auth.email.repository;
 
-import com.driftify.model.EmailVerificationToken;
+import com.driftify.auth.email.model.EmailVerificationToken;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;

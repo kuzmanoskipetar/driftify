@@ -1,6 +1,6 @@
-package com.driftify.service.impl;
+package com.driftify.auth.email.service.impl;
 
-import com.driftify.config.EmailVerificationProperties;
+import com.driftify.auth.email.config.EmailVerificationProperties;
 import com.driftify.exception.EmailDeliveryException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

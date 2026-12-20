@@ -1,6 +1,6 @@
-package com.driftify.service;
+package com.driftify.auth.email.service;
 
-import com.driftify.service.auth.IssuedEmailVerificationToken;
+import com.driftify.auth.email.service.IssuedEmailVerificationToken;
 
 public interface EmailVerificationTokenIssuanceService {
 

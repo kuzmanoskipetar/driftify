@@ -1,7 +1,7 @@
-package com.driftify.service.auth;
+package com.driftify.auth.email.service;
 
 import com.driftify.exception.EmailDeliveryException;
-import com.driftify.service.EmailVerificationDeliveryService;
+import com.driftify.auth.email.service.EmailVerificationDeliveryService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;

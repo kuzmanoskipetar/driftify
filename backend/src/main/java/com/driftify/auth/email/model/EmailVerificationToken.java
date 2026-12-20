@@ -1,4 +1,4 @@
-package com.driftify.model;
+package com.driftify.auth.email.model;
 
 import com.driftify.user.model.User;
 import jakarta.persistence.*;

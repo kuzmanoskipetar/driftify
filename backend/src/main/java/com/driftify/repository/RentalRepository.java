@@ -1,7 +1,7 @@
 package com.driftify.repository;
 
 import com.driftify.model.Rental;
-import com.driftify.model.dto.AvailabilityConflictRentalResponseDTO;
+import com.driftify.car.availability.dto.AvailabilityConflictRentalResponseDTO;
 import com.driftify.model.enumeration.RentalStatus;
 import com.driftify.repository.projection.RentalDashboardStats;
 import jakarta.persistence.LockModeType;
@@ -45,7 +45,7 @@ public interface RentalRepository extends JpaRepository<Rental, Long> {
     );
 
     @Query(value = """
-            SELECT new com.driftify.model.dto.AvailabilityConflictRentalResponseDTO(
+            SELECT new com.driftify.car.availability.dto.AvailabilityConflictRentalResponseDTO(
                    rental.id,
                    rental.renter.id,
                    CONCAT(rental.renter.firstName, ' ', rental.renter.lastName),

@@ -1,9 +1,9 @@
-package com.driftify.service;
+package com.driftify.car.availability.service;
 
-import com.driftify.model.dto.CarAvailabilityBlockResponseDTO;
-import com.driftify.model.dto.CarAvailabilityConflictPreviewResponseDTO;
-import com.driftify.model.dto.CarAvailabilityRequestDTO;
-import com.driftify.model.dto.AvailabilityConflictRentalResponseDTO;
+import com.driftify.car.availability.dto.CarAvailabilityBlockResponseDTO;
+import com.driftify.car.availability.dto.CarAvailabilityConflictPreviewResponseDTO;
+import com.driftify.car.availability.dto.CarAvailabilityRequestDTO;
+import com.driftify.car.availability.dto.AvailabilityConflictRentalResponseDTO;
 import org.springframework.data.domain.Page;
 
 import java.time.LocalDate;

@@ -1,7 +1,8 @@
-package com.driftify.model;
+package com.driftify.car.availability.model;
 
 import com.driftify.model.audit.CreationAuditedEntity;
-import com.driftify.model.enumeration.UnavailabilityReason;
+import com.driftify.car.availability.model.enumeration.UnavailabilityReason;
+import com.driftify.model.Car;
 import jakarta.persistence.*;
 import lombok.*;
 

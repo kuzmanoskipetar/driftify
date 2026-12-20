@@ -1,4 +1,4 @@
-package com.driftify.service;
+package com.driftify.car.availability.service;
 
 import java.time.LocalDate;
 

@@ -1,6 +1,6 @@
-package com.driftify.task;
+package com.driftify.car.availability.task;
 
-import com.driftify.repository.CarAvailabilityRepository;
+import com.driftify.car.availability.repository.CarAvailabilityRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

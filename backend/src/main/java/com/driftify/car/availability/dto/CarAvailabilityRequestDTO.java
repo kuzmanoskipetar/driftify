@@ -1,6 +1,6 @@
-package com.driftify.model.dto;
+package com.driftify.car.availability.dto;
 
-import com.driftify.model.enumeration.UnavailabilityReason;
+import com.driftify.car.availability.model.enumeration.UnavailabilityReason;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.FutureOrPresent;

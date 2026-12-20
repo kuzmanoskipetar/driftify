@@ -1,5 +1,6 @@
 package com.driftify.report.service.impl;
 
+import com.driftify.car.availability.service.CarAvailabilityService;
 import com.driftify.report.model.OwnerNoShowReport;
 import com.driftify.model.Rental;
 import com.driftify.model.User;

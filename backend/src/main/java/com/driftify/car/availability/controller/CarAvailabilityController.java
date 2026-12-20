@@ -1,12 +1,12 @@
-package com.driftify.controller;
+package com.driftify.car.availability.controller;
 
 import com.driftify.exception.handler.ExceptionResponse;
 import com.driftify.model.User;
-import com.driftify.model.dto.CarAvailabilityBlockResponseDTO;
-import com.driftify.model.dto.CarAvailabilityConflictPreviewResponseDTO;
-import com.driftify.model.dto.CarAvailabilityRequestDTO;
-import com.driftify.model.dto.AvailabilityConflictRentalResponseDTO;
-import com.driftify.service.CarAvailabilityService;
+import com.driftify.car.availability.dto.CarAvailabilityBlockResponseDTO;
+import com.driftify.car.availability.dto.CarAvailabilityConflictPreviewResponseDTO;
+import com.driftify.car.availability.dto.CarAvailabilityRequestDTO;
+import com.driftify.car.availability.dto.AvailabilityConflictRentalResponseDTO;
+import com.driftify.car.availability.service.CarAvailabilityService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;

@@ -1,8 +1,8 @@
-package com.driftify.service.impl;
+package com.driftify.car.availability.service.impl;
 
 import com.driftify.exception.InvalidDateRangeException;
-import com.driftify.repository.CarAvailabilityRepository;
-import com.driftify.service.CarAvailabilityValidationService;
+import com.driftify.car.availability.repository.CarAvailabilityRepository;
+import com.driftify.car.availability.service.CarAvailabilityValidationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

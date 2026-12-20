@@ -1,4 +1,4 @@
-package com.driftify.model.dto;
+package com.driftify.car.availability.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;

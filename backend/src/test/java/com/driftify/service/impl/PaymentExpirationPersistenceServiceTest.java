@@ -9,7 +9,7 @@ import com.driftify.model.enumeration.PaymentState;
 import com.driftify.model.enumeration.RentalStatus;
 import com.driftify.repository.PaymentRepository;
 import com.driftify.repository.RentalRepository;
-import com.driftify.service.CarAvailabilityService;
+import com.driftify.car.availability.service.CarAvailabilityService;
 import com.driftify.service.CarValidationService;
 import com.driftify.service.payment.PaymentExpirationCandidate;
 import org.junit.jupiter.api.BeforeEach;

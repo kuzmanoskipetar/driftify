@@ -1,12 +1,12 @@
 package com.driftify.car.search.repository;
 
 import com.driftify.model.Car;
-import com.driftify.model.CarAvailability;
+import com.driftify.car.availability.model.CarAvailability;
 import com.driftify.model.User;
 import com.driftify.model.embedded.Address;
 import com.driftify.model.enumeration.FuelType;
 import com.driftify.model.enumeration.Transmission;
-import com.driftify.model.enumeration.UnavailabilityReason;
+import com.driftify.car.availability.model.enumeration.UnavailabilityReason;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;

@@ -3,7 +3,7 @@ package com.driftify.repository;
 import com.driftify.model.Car;
 import com.driftify.model.Payment;
 import com.driftify.model.Rental;
-import com.driftify.model.dto.AvailabilityConflictRentalResponseDTO;
+import com.driftify.car.availability.dto.AvailabilityConflictRentalResponseDTO;
 import com.driftify.model.RentalStatusHistory;
 import com.driftify.model.User;
 import com.driftify.model.embedded.Address;

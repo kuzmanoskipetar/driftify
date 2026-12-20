@@ -14,7 +14,7 @@ import com.driftify.model.enumeration.RentalCancellationReason;
 import com.driftify.model.enumeration.RentalStatus;
 import com.driftify.report.repository.OwnerNoShowReportRepository;
 import com.driftify.repository.RentalRepository;
-import com.driftify.service.CarAvailabilityService;
+import com.driftify.car.availability.service.CarAvailabilityService;
 import com.driftify.service.CarValidationService;
 import com.driftify.service.PaymentService;
 import com.driftify.service.UserValidationService;

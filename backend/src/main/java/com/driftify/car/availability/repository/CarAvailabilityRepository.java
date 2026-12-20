@@ -1,7 +1,7 @@
-package com.driftify.repository;
+package com.driftify.car.availability.repository;
 
-import com.driftify.model.CarAvailability;
-import com.driftify.model.enumeration.UnavailabilityReason;
+import com.driftify.car.availability.model.CarAvailability;
+import com.driftify.car.availability.model.enumeration.UnavailabilityReason;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;

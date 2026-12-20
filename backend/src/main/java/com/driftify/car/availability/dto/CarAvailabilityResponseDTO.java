@@ -1,6 +1,6 @@
-package com.driftify.model.dto;
+package com.driftify.car.availability.dto;
 
-import com.driftify.model.enumeration.UnavailabilityReason;
+import com.driftify.car.availability.model.enumeration.UnavailabilityReason;
 import lombok.*;
 
 import java.time.LocalDate;

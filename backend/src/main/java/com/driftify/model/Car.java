@@ -1,5 +1,7 @@
 package com.driftify.model;
 
+import com.driftify.car.availability.model.CarAvailability;
+
 import com.driftify.model.audit.AuditableEntity;
 import com.driftify.model.embedded.Address;
 import com.driftify.model.enumeration.FuelType;

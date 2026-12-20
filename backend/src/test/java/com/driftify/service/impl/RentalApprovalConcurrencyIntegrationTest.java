@@ -1,5 +1,7 @@
 package com.driftify.service.impl;
 
+import com.driftify.car.availability.service.impl.CarAvailabilityServiceImpl;
+import com.driftify.car.availability.service.impl.CarAvailabilityValidationServiceImpl;
 import com.driftify.config.ModelMapperConfig;
 import com.driftify.config.PaymentConfig;
 import com.driftify.exception.InvalidStatusUpdateException;
@@ -15,7 +17,7 @@ import com.driftify.model.enumeration.PaymentStatus;
 import com.driftify.model.enumeration.PaymentState;
 import com.driftify.model.enumeration.RentalStatus;
 import com.driftify.model.enumeration.Transmission;
-import com.driftify.repository.CarAvailabilityRepository;
+import com.driftify.car.availability.repository.CarAvailabilityRepository;
 import com.driftify.repository.CarRepository;
 import com.driftify.repository.PaymentRepository;
 import com.driftify.repository.RentalRepository;

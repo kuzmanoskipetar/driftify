@@ -1,7 +1,7 @@
-package com.driftify.service.impl;
+package com.driftify.car.availability.service.impl;
 
 import com.driftify.exception.InvalidDateRangeException;
-import com.driftify.repository.CarAvailabilityRepository;
+import com.driftify.car.availability.repository.CarAvailabilityRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

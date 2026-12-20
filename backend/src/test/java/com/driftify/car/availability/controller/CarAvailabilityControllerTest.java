@@ -1,14 +1,14 @@
-package com.driftify.controller;
+package com.driftify.car.availability.controller;
 
 import com.driftify.config.filter.JwtFilter;
 import com.driftify.model.User;
-import com.driftify.model.dto.CarAvailabilityBlockResponseDTO;
-import com.driftify.model.dto.CarAvailabilityConflictPreviewResponseDTO;
-import com.driftify.model.dto.CarAvailabilityRequestDTO;
-import com.driftify.model.dto.CarAvailabilityResponseDTO;
-import com.driftify.model.dto.AvailabilityConflictRentalResponseDTO;
-import com.driftify.model.enumeration.UnavailabilityReason;
-import com.driftify.service.CarAvailabilityService;
+import com.driftify.car.availability.dto.CarAvailabilityBlockResponseDTO;
+import com.driftify.car.availability.dto.CarAvailabilityConflictPreviewResponseDTO;
+import com.driftify.car.availability.dto.CarAvailabilityRequestDTO;
+import com.driftify.car.availability.dto.CarAvailabilityResponseDTO;
+import com.driftify.car.availability.dto.AvailabilityConflictRentalResponseDTO;
+import com.driftify.car.availability.model.enumeration.UnavailabilityReason;
+import com.driftify.car.availability.service.CarAvailabilityService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

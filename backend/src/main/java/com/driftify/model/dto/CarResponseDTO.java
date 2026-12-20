@@ -1,5 +1,7 @@
 package com.driftify.model.dto;
 
+import com.driftify.car.availability.dto.CarAvailabilityDTO;
+
 import lombok.*;
 
 import java.math.BigDecimal;

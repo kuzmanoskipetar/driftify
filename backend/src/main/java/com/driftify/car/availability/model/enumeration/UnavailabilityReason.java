@@ -1,4 +1,4 @@
-package com.driftify.model.enumeration;
+package com.driftify.car.availability.model.enumeration;
 
 public enum UnavailabilityReason {
     RENTED,

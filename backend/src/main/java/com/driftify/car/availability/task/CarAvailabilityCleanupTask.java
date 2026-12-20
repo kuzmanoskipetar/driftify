@@ -1,6 +1,6 @@
-package com.driftify.task;
+package com.driftify.car.availability.task;
 
-import com.driftify.repository.CarAvailabilityRepository;
+import com.driftify.car.availability.repository.CarAvailabilityRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;

@@ -1,5 +1,8 @@
 package com.driftify.config;
 
+import com.driftify.car.availability.dto.CarAvailabilityDTO;
+import com.driftify.car.availability.dto.CarAvailabilityResponseDTO;
+import com.driftify.car.availability.model.CarAvailability;
 import com.driftify.model.*;
 import com.driftify.model.dto.*;
 import com.driftify.model.embedded.Address;

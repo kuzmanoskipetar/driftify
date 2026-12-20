@@ -1,12 +1,12 @@
-package com.driftify.controller;
+package com.driftify.car.controller;
 
 import com.driftify.config.filter.JwtFilter;
 import com.driftify.model.User;
-import com.driftify.model.dto.AddressDTO;
-import com.driftify.model.dto.CarRequestDTO;
-import com.driftify.model.dto.CarResponseDTO;
-import com.driftify.model.dto.CarUpdateDTO;
-import com.driftify.service.CarService;
+import com.driftify.car.dto.AddressDTO;
+import com.driftify.car.dto.CarRequestDTO;
+import com.driftify.car.dto.CarResponseDTO;
+import com.driftify.car.dto.CarUpdateDTO;
+import com.driftify.car.service.CarService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

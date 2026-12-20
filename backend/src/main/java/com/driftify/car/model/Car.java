@@ -1,12 +1,12 @@
-package com.driftify.model;
+package com.driftify.car.model;
 
 import com.driftify.car.availability.model.CarAvailability;
 import com.driftify.car.image.model.CarImage;
-
+import com.driftify.model.User;
 import com.driftify.model.audit.AuditableEntity;
 import com.driftify.model.embedded.Address;
-import com.driftify.model.enumeration.FuelType;
-import com.driftify.model.enumeration.Transmission;
+import com.driftify.car.model.enumeration.FuelType;
+import com.driftify.car.model.enumeration.Transmission;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.hypersistence.utils.hibernate.type.json.JsonType;
 import jakarta.persistence.*;

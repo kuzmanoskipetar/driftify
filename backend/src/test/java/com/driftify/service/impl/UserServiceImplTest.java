@@ -1,16 +1,16 @@
 package com.driftify.service.impl;
 
 import com.driftify.exception.InvalidOperationException;
-import com.driftify.mapper.CarResponseMapper;
-import com.driftify.model.Car;
+import com.driftify.car.mapper.CarResponseMapper;
+import com.driftify.car.model.Car;
 import com.driftify.model.User;
-import com.driftify.model.dto.CarResponseDTO;
+import com.driftify.car.dto.CarResponseDTO;
 import com.driftify.model.dto.DashboardResponseDTO;
 import com.driftify.model.dto.UserPublicResponseDTO;
 import com.driftify.model.dto.UserResponseDTO;
 import com.driftify.model.dto.UserUpdateDTO;
 import com.driftify.model.enumeration.RentalStatus;
-import com.driftify.repository.CarRepository;
+import com.driftify.car.repository.CarRepository;
 import com.driftify.review.repository.CarReviewRepository;
 import com.driftify.repository.PaymentRepository;
 import com.driftify.repository.RentalRepository;

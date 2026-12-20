@@ -1,6 +1,6 @@
-package com.driftify.repository;
+package com.driftify.car.repository;
 
-import com.driftify.model.Car;
+import com.driftify.car.model.Car;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;

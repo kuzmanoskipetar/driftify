@@ -1,11 +1,11 @@
 package com.driftify.car.image.service.impl;
 
 import com.driftify.exception.ImageLimitExceededException;
-import com.driftify.model.Car;
+import com.driftify.car.model.Car;
 import com.driftify.car.image.model.CarImage;
 import com.driftify.car.image.repository.CarImageRepository;
 import com.driftify.car.image.service.CarImageValidationService;
-import com.driftify.service.CarValidationService;
+import com.driftify.car.service.CarValidationService;
 import com.driftify.car.image.storage.StoredImage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

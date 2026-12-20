@@ -1,7 +1,7 @@
 package com.driftify.car.search.dto;
 
-import com.driftify.model.enumeration.FuelType;
-import com.driftify.model.enumeration.Transmission;
+import com.driftify.car.model.enumeration.FuelType;
+import com.driftify.car.model.enumeration.Transmission;
 import com.driftify.validation.annotation.ValidDateRange;
 import com.driftify.validation.annotation.ValidPriceRange;
 import io.swagger.v3.oas.annotations.Parameter;

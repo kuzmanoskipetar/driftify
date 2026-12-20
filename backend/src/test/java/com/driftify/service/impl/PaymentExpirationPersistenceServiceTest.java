@@ -1,7 +1,7 @@
 package com.driftify.service.impl;
 
 import com.driftify.exception.ResourceNotFoundException;
-import com.driftify.model.Car;
+import com.driftify.car.model.Car;
 import com.driftify.model.Payment;
 import com.driftify.model.Rental;
 import com.driftify.model.enumeration.PaymentProvider;
@@ -10,7 +10,7 @@ import com.driftify.model.enumeration.RentalStatus;
 import com.driftify.repository.PaymentRepository;
 import com.driftify.repository.RentalRepository;
 import com.driftify.car.availability.service.CarAvailabilityService;
-import com.driftify.service.CarValidationService;
+import com.driftify.car.service.CarValidationService;
 import com.driftify.service.payment.PaymentExpirationCandidate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

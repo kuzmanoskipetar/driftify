@@ -1,7 +1,7 @@
 package com.driftify.review.service.impl;
 
 import com.driftify.exception.*;
-import com.driftify.model.Car;
+import com.driftify.car.model.Car;
 import com.driftify.review.model.CarReview;
 import com.driftify.model.Rental;
 import com.driftify.model.User;
@@ -11,7 +11,7 @@ import com.driftify.model.enumeration.RentalStatus;
 import com.driftify.review.repository.CarReviewRepository;
 import com.driftify.repository.RentalRepository;
 import com.driftify.review.repository.projection.RatingStats;
-import com.driftify.service.CarValidationService;
+import com.driftify.car.service.CarValidationService;
 import com.driftify.service.UserValidationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

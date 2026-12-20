@@ -1,7 +1,7 @@
 package com.driftify.car.search.controller;
 
 import com.driftify.exception.handler.ExceptionResponse;
-import com.driftify.model.dto.CarResponseDTO;
+import com.driftify.car.dto.CarResponseDTO;
 import com.driftify.car.search.dto.CarSearchRequestDTO;
 import com.driftify.model.enumeration.SortField;
 import com.driftify.car.search.service.CarSearchService;

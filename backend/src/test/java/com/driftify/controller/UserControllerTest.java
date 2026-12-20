@@ -1,5 +1,6 @@
 package com.driftify.controller;
 
+import com.driftify.car.dto.CarResponseDTO;
 import com.driftify.config.filter.JwtFilter;
 import com.driftify.exception.IncorrectCurrentPasswordException;
 import com.driftify.exception.NewPasswordDoesNotMatchException;

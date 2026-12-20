@@ -1,17 +1,17 @@
-package com.driftify.service.impl;
+package com.driftify.car.service.impl;
 
 import com.driftify.exception.InvalidOperationException;
-import com.driftify.mapper.CarResponseMapper;
-import com.driftify.model.Car;
+import com.driftify.car.mapper.CarResponseMapper;
+import com.driftify.car.model.Car;
 import com.driftify.model.User;
-import com.driftify.model.dto.CarRequestDTO;
-import com.driftify.model.dto.CarResponseDTO;
-import com.driftify.model.dto.CarUpdateDTO;
+import com.driftify.car.dto.CarRequestDTO;
+import com.driftify.car.dto.CarResponseDTO;
+import com.driftify.car.dto.CarUpdateDTO;
 import com.driftify.model.embedded.Address;
-import com.driftify.repository.CarRepository;
+import com.driftify.car.repository.CarRepository;
 import com.driftify.repository.RentalRepository;
-import com.driftify.service.CarService;
-import com.driftify.service.CarValidationService;
+import com.driftify.car.service.CarService;
+import com.driftify.car.service.CarValidationService;
 import com.driftify.service.UserValidationService;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;

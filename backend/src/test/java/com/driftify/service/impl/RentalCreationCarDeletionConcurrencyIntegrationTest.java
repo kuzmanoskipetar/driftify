@@ -1,19 +1,21 @@
 package com.driftify.service.impl;
 
+import com.driftify.car.service.impl.CarServiceImpl;
+import com.driftify.car.service.impl.CarValidationServiceImpl;
 import com.driftify.car.availability.service.impl.CarAvailabilityServiceImpl;
 import com.driftify.car.availability.service.impl.CarAvailabilityValidationServiceImpl;
 import com.driftify.config.ModelMapperConfig;
 import com.driftify.config.PaymentConfig;
 import com.driftify.exception.CarNotFoundException;
-import com.driftify.mapper.CarResponseMapper;
-import com.driftify.model.Car;
+import com.driftify.car.mapper.CarResponseMapper;
+import com.driftify.car.model.Car;
 import com.driftify.model.User;
 import com.driftify.model.dto.RentalRequestDTO;
 import com.driftify.model.dto.RentalResponseDTO;
 import com.driftify.model.embedded.Address;
-import com.driftify.model.enumeration.FuelType;
-import com.driftify.model.enumeration.Transmission;
-import com.driftify.repository.CarRepository;
+import com.driftify.car.model.enumeration.FuelType;
+import com.driftify.car.model.enumeration.Transmission;
+import com.driftify.car.repository.CarRepository;
 import com.driftify.repository.RentalRepository;
 import com.driftify.repository.UserRepository;
 import org.junit.jupiter.api.Test;

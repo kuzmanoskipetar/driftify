@@ -1,4 +1,4 @@
-package com.driftify.model.dto;
+package com.driftify.car.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import lombok.*;

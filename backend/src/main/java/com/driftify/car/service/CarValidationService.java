@@ -1,6 +1,6 @@
-package com.driftify.service;
+package com.driftify.car.service;
 
-import com.driftify.model.Car;
+import com.driftify.car.model.Car;
 
 public interface CarValidationService {
     Car getCarOrThrow(Long carId);

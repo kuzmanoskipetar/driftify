@@ -1,10 +1,10 @@
-package com.driftify.service.impl;
+package com.driftify.car.service.impl;
 
 import com.driftify.exception.CarNotFoundException;
 import com.driftify.exception.UnauthorizedOperationException;
-import com.driftify.model.Car;
+import com.driftify.car.model.Car;
 import com.driftify.model.User;
-import com.driftify.repository.CarRepository;
+import com.driftify.car.repository.CarRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

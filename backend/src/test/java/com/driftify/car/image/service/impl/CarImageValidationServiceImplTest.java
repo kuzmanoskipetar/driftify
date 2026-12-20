@@ -1,7 +1,7 @@
 package com.driftify.car.image.service.impl;
 
 import com.driftify.exception.ImageNotFoundException;
-import com.driftify.model.Car;
+import com.driftify.car.model.Car;
 import com.driftify.car.image.model.CarImage;
 import com.driftify.car.image.repository.CarImageRepository;
 import org.junit.jupiter.api.BeforeEach;

@@ -1,8 +1,8 @@
 package com.driftify.car.search.service.impl;
 
-import com.driftify.mapper.CarResponseMapper;
-import com.driftify.model.Car;
-import com.driftify.model.dto.CarResponseDTO;
+import com.driftify.car.mapper.CarResponseMapper;
+import com.driftify.car.model.Car;
+import com.driftify.car.dto.CarResponseDTO;
 import com.driftify.car.search.dto.CarSearchRequestDTO;
 import com.driftify.car.search.repository.CarSearchRepository;
 import com.driftify.car.search.service.CarSearchService;

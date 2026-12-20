@@ -1,7 +1,7 @@
-package com.driftify.mapper;
+package com.driftify.car.mapper;
 
-import com.driftify.model.Car;
-import com.driftify.model.dto.CarResponseDTO;
+import com.driftify.car.model.Car;
+import com.driftify.car.dto.CarResponseDTO;
 import com.driftify.car.image.repository.CarImageRepository;
 import com.driftify.car.image.repository.projection.CarPrimaryImageProjection;
 import org.junit.jupiter.api.BeforeEach;

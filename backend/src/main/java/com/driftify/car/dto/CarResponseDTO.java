@@ -1,4 +1,4 @@
-package com.driftify.model.dto;
+package com.driftify.car.dto;
 
 import com.driftify.car.availability.dto.CarAvailabilityDTO;
 

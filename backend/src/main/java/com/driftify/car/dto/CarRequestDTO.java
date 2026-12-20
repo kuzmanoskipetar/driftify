@@ -1,7 +1,7 @@
-package com.driftify.model.dto;
+package com.driftify.car.dto;
 
-import com.driftify.model.enumeration.FuelType;
-import com.driftify.model.enumeration.Transmission;
+import com.driftify.car.model.enumeration.FuelType;
+import com.driftify.car.model.enumeration.Transmission;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import lombok.*;

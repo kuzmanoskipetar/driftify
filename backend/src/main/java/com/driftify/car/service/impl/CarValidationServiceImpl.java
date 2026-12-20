@@ -1,10 +1,10 @@
-package com.driftify.service.impl;
+package com.driftify.car.service.impl;
 
 import com.driftify.exception.CarNotFoundException;
 import com.driftify.exception.UnauthorizedOperationException;
-import com.driftify.model.Car;
-import com.driftify.repository.CarRepository;
-import com.driftify.service.CarValidationService;
+import com.driftify.car.model.Car;
+import com.driftify.car.repository.CarRepository;
+import com.driftify.car.service.CarValidationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

@@ -10,7 +10,7 @@ import com.driftify.car.image.repository.CarImageRepository;
 import com.driftify.car.image.repository.projection.CarImageMetadataProjection;
 import com.driftify.car.image.service.CarImageService;
 import com.driftify.car.image.service.CarImageValidationService;
-import com.driftify.service.CarValidationService;
+import com.driftify.car.service.CarValidationService;
 import com.driftify.car.image.storage.ImageStorageService;
 import com.driftify.car.image.storage.ImageUpload;
 import com.driftify.car.image.storage.StoredImage;

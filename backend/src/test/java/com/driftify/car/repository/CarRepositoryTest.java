@@ -1,10 +1,10 @@
-package com.driftify.repository;
+package com.driftify.car.repository;
 
-import com.driftify.model.Car;
+import com.driftify.car.model.Car;
 import com.driftify.model.User;
 import com.driftify.model.embedded.Address;
-import com.driftify.model.enumeration.FuelType;
-import com.driftify.model.enumeration.Transmission;
+import com.driftify.car.model.enumeration.FuelType;
+import com.driftify.car.model.enumeration.Transmission;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;

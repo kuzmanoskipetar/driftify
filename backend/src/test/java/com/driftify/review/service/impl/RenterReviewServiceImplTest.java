@@ -1,7 +1,7 @@
 package com.driftify.review.service.impl;
 
 import com.driftify.exception.*;
-import com.driftify.model.Car;
+import com.driftify.car.model.Car;
 import com.driftify.model.Rental;
 import com.driftify.review.model.RenterReview;
 import com.driftify.model.User;

@@ -1,5 +1,6 @@
 package com.driftify.repository;
 
+import com.driftify.car.repository.CarRepository;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

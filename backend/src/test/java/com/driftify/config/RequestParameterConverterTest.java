@@ -4,9 +4,9 @@ import com.driftify.exception.InvalidFuelTypeException;
 import com.driftify.exception.InvalidSortDirectionException;
 import com.driftify.exception.InvalidSortFieldException;
 import com.driftify.exception.InvalidTransmissionException;
-import com.driftify.model.enumeration.FuelType;
+import com.driftify.car.model.enumeration.FuelType;
 import com.driftify.model.enumeration.SortField;
-import com.driftify.model.enumeration.Transmission;
+import com.driftify.car.model.enumeration.Transmission;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.Sort;
 

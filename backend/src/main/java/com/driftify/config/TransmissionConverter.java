@@ -1,6 +1,6 @@
 package com.driftify.config;
 
-import com.driftify.model.enumeration.Transmission;
+import com.driftify.car.model.enumeration.Transmission;
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Component;

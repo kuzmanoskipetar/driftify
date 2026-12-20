@@ -1,12 +1,12 @@
-package com.driftify.controller;
+package com.driftify.car.controller;
 
 import com.driftify.exception.handler.ExceptionResponse;
 import com.driftify.model.User;
-import com.driftify.model.dto.CarRequestDTO;
-import com.driftify.model.dto.CarResponseDTO;
-import com.driftify.model.dto.CarUpdateDTO;
+import com.driftify.car.dto.CarRequestDTO;
+import com.driftify.car.dto.CarResponseDTO;
+import com.driftify.car.dto.CarUpdateDTO;
 import com.driftify.model.enumeration.SortField;
-import com.driftify.service.CarService;
+import com.driftify.car.service.CarService;
 import com.driftify.util.PageableFactory;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;

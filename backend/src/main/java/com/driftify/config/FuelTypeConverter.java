@@ -1,6 +1,6 @@
 package com.driftify.config;
 
-import com.driftify.model.enumeration.FuelType;
+import com.driftify.car.model.enumeration.FuelType;
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Component;

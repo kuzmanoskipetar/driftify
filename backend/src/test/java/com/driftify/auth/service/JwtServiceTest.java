@@ -1,4 +1,4 @@
-package com.driftify.service;
+package com.driftify.auth.service;
 
 import com.driftify.config.JwtProperties;
 import com.driftify.user.model.Role;

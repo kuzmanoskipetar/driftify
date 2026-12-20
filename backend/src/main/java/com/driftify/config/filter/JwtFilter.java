@@ -1,7 +1,7 @@
 package com.driftify.config.filter;
 
 import com.driftify.config.JwtAuthenticationEntryPoint;
-import com.driftify.service.JwtService;
+import com.driftify.auth.service.JwtService;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;

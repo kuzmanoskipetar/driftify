@@ -1,6 +1,6 @@
 package com.driftify.service;
 
-import com.driftify.service.auth.AuthenticatedSession;
+import com.driftify.auth.service.AuthenticatedSession;
 
 public interface RefreshTokenService {
     AuthenticatedSession refresh(String rawRefreshToken);

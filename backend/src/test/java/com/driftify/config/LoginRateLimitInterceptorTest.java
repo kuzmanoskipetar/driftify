@@ -1,8 +1,8 @@
 package com.driftify.config;
 
 import com.driftify.exception.LoginRateLimitExceededException;
-import com.driftify.service.auth.LoginRateLimitDecision;
-import com.driftify.service.auth.LoginRateLimiter;
+import com.driftify.auth.service.LoginRateLimitDecision;
+import com.driftify.auth.service.LoginRateLimiter;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;

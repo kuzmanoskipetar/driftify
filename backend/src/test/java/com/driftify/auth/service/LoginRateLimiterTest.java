@@ -1,4 +1,4 @@
-package com.driftify.service.auth;
+package com.driftify.auth.service;
 
 import com.driftify.config.LoginRateLimitProperties;
 import org.junit.jupiter.api.BeforeEach;

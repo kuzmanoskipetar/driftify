@@ -1,18 +1,18 @@
-package com.driftify.controller;
+package com.driftify.auth.controller;
 
 import com.driftify.exception.handler.ExceptionResponse;
-import com.driftify.model.dto.AuthenticationRequest;
-import com.driftify.model.dto.AuthenticationResponse;
+import com.driftify.auth.dto.AuthenticationRequest;
+import com.driftify.auth.dto.AuthenticationResponse;
 import com.driftify.model.dto.EmailVerificationRequest;
 import com.driftify.model.dto.EmailVerificationResendRequest;
 import com.driftify.model.dto.PasswordResetConfirmRequest;
 import com.driftify.model.dto.PasswordResetRequest;
-import com.driftify.model.dto.RegistrationRequest;
-import com.driftify.service.AuthService;
+import com.driftify.auth.dto.RegistrationRequest;
+import com.driftify.auth.service.AuthService;
 import com.driftify.service.EmailVerificationService;
 import com.driftify.service.PasswordResetService;
 import com.driftify.service.RefreshTokenService;
-import com.driftify.service.auth.AuthenticatedSession;
+import com.driftify.auth.service.AuthenticatedSession;
 import com.driftify.service.auth.RefreshTokenCookieFactory;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.headers.Header;

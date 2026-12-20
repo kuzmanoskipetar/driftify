@@ -1,4 +1,4 @@
-package com.driftify.model.dto;
+package com.driftify.auth.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;

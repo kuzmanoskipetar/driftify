@@ -1,4 +1,4 @@
-package com.driftify.service.impl;
+package com.driftify.auth.service.impl;
 
 import com.driftify.user.repository.UserRepository;
 import org.springframework.transaction.annotation.Transactional;

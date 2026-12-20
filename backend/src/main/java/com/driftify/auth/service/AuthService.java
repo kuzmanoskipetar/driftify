@@ -1,8 +1,8 @@
-package com.driftify.service;
+package com.driftify.auth.service;
 
-import com.driftify.model.dto.AuthenticationRequest;
-import com.driftify.model.dto.RegistrationRequest;
-import com.driftify.service.auth.AuthenticatedSession;
+import com.driftify.auth.dto.AuthenticationRequest;
+import com.driftify.auth.dto.RegistrationRequest;
+import com.driftify.auth.service.AuthenticatedSession;
 import jakarta.validation.Valid;
 
 public interface AuthService {

@@ -11,7 +11,7 @@ import com.driftify.model.enumeration.PaymentStatus;
 import com.driftify.rental.model.enumeration.RentalCancellationReason;
 import com.driftify.rental.model.enumeration.RentalStatus;
 import com.driftify.rental.service.RentalService;
-import com.driftify.service.impl.UserDetailsServiceImpl;
+import com.driftify.auth.service.impl.UserDetailsServiceImpl;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

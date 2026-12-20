@@ -2,10 +2,10 @@ package com.driftify.service.impl;
 
 import com.driftify.exception.InvalidRefreshTokenException;
 import com.driftify.user.model.User;
-import com.driftify.model.dto.AuthenticationResponse;
-import com.driftify.service.JwtService;
+import com.driftify.auth.dto.AuthenticationResponse;
+import com.driftify.auth.service.JwtService;
 import com.driftify.service.RefreshTokenService;
-import com.driftify.service.auth.AuthenticatedSession;
+import com.driftify.auth.service.AuthenticatedSession;
 import com.driftify.service.auth.RefreshTokenHasher;
 import com.driftify.service.auth.RefreshTokenRotationOutcome;
 import lombok.RequiredArgsConstructor;

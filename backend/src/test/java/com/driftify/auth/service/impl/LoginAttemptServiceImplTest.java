@@ -1,4 +1,4 @@
-package com.driftify.service.impl;
+package com.driftify.auth.service.impl;
 
 import com.driftify.config.LoginProtectionProperties;
 import com.driftify.user.model.User;

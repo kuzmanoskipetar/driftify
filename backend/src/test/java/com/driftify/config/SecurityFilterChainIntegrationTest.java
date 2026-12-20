@@ -1,7 +1,7 @@
 package com.driftify.config;
 
 import com.driftify.config.filter.JwtFilter;
-import com.driftify.service.JwtService;
+import com.driftify.auth.service.JwtService;
 import io.jsonwebtoken.MalformedJwtException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

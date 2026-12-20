@@ -1,6 +1,6 @@
 package com.driftify.validation.validator;
 
-import com.driftify.model.dto.CarSearchRequestDTO;
+import com.driftify.car.search.dto.CarSearchRequestDTO;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import org.junit.jupiter.api.AfterAll;

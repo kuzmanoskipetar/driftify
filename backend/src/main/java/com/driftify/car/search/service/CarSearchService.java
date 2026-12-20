@@ -1,7 +1,7 @@
-package com.driftify.service;
+package com.driftify.car.search.service;
 
 import com.driftify.model.dto.CarResponseDTO;
-import com.driftify.model.dto.CarSearchRequestDTO;
+import com.driftify.car.search.dto.CarSearchRequestDTO;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 

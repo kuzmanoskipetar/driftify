@@ -1,12 +1,12 @@
-package com.driftify.service.impl;
+package com.driftify.car.search.service.impl;
 
 import com.driftify.mapper.CarResponseMapper;
 import com.driftify.model.Car;
 import com.driftify.model.dto.CarResponseDTO;
-import com.driftify.model.dto.CarSearchRequestDTO;
+import com.driftify.car.search.dto.CarSearchRequestDTO;
 import com.driftify.model.enumeration.FuelType;
 import com.driftify.model.enumeration.Transmission;
-import com.driftify.repository.CarSearchRepository;
+import com.driftify.car.search.repository.CarSearchRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

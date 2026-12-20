@@ -1,6 +1,6 @@
 package com.driftify.validation.validator;
 
-import com.driftify.model.dto.CarSearchRequestDTO;
+import com.driftify.car.search.dto.CarSearchRequestDTO;
 import com.driftify.validation.annotation.ValidDateRange;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;

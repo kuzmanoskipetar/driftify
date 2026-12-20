@@ -1,11 +1,11 @@
-package com.driftify.controller;
+package com.driftify.car.search.controller;
 
 import com.driftify.config.filter.JwtFilter;
 import com.driftify.model.dto.CarResponseDTO;
-import com.driftify.model.dto.CarSearchRequestDTO;
+import com.driftify.car.search.dto.CarSearchRequestDTO;
 import com.driftify.model.enumeration.FuelType;
 import com.driftify.model.enumeration.Transmission;
-import com.driftify.service.CarSearchService;
+import com.driftify.car.search.service.CarSearchService;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;

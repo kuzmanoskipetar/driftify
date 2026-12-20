@@ -1,4 +1,4 @@
-package com.driftify.model.dto;
+package com.driftify.car.search.dto;
 
 import com.driftify.model.enumeration.FuelType;
 import com.driftify.model.enumeration.Transmission;

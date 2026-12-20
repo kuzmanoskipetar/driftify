@@ -1,10 +1,10 @@
-package com.driftify.controller;
+package com.driftify.car.search.controller;
 
 import com.driftify.exception.handler.ExceptionResponse;
 import com.driftify.model.dto.CarResponseDTO;
-import com.driftify.model.dto.CarSearchRequestDTO;
+import com.driftify.car.search.dto.CarSearchRequestDTO;
 import com.driftify.model.enumeration.SortField;
-import com.driftify.service.CarSearchService;
+import com.driftify.car.search.service.CarSearchService;
 import com.driftify.util.PageableFactory;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;

@@ -1,4 +1,4 @@
-package com.driftify.repository;
+package com.driftify.car.search.repository;
 
 import com.driftify.model.Car;
 import com.driftify.model.CarAvailability;

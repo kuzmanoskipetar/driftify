@@ -4,7 +4,7 @@ import com.driftify.exception.InvalidOperationException;
 import com.driftify.exception.ResourceNotFoundException;
 import com.driftify.model.Payment;
 import com.driftify.model.enumeration.PaymentState;
-import com.driftify.model.enumeration.RentalStatus;
+import com.driftify.rental.model.enumeration.RentalStatus;
 import com.driftify.repository.PaymentRepository;
 import com.driftify.service.event.PaymentRefundRequestedEvent;
 import com.driftify.service.payment.PaymentCancellationCandidate;

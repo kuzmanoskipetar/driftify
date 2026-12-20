@@ -2,14 +2,14 @@ package com.driftify.service.impl;
 
 import com.driftify.car.model.Car;
 import com.driftify.model.Payment;
-import com.driftify.model.Rental;
+import com.driftify.rental.model.Rental;
 import com.driftify.model.User;
 import com.driftify.model.embedded.Address;
 import com.driftify.car.model.enumeration.FuelType;
 import com.driftify.model.enumeration.PaymentCurrency;
 import com.driftify.model.enumeration.PaymentProvider;
 import com.driftify.model.enumeration.PaymentState;
-import com.driftify.model.enumeration.RentalStatus;
+import com.driftify.rental.model.enumeration.RentalStatus;
 import com.driftify.car.model.enumeration.Transmission;
 import com.driftify.repository.PaymentRepository;
 import com.driftify.repository.ProcessedPaymentWebhookEventRepository;

@@ -1,6 +1,6 @@
 package com.driftify.review.model;
 
-import com.driftify.model.Rental;
+import com.driftify.rental.model.Rental;
 import com.driftify.model.User;
 import com.driftify.model.audit.CreationAuditedEntity;
 import jakarta.persistence.*;

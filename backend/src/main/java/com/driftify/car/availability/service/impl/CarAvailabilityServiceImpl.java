@@ -11,7 +11,7 @@ import com.driftify.car.availability.dto.CarAvailabilityResponseDTO;
 import com.driftify.car.availability.dto.AvailabilityConflictRentalResponseDTO;
 import com.driftify.car.availability.model.enumeration.UnavailabilityReason;
 import com.driftify.car.availability.repository.CarAvailabilityRepository;
-import com.driftify.repository.RentalRepository;
+import com.driftify.rental.repository.RentalRepository;
 import com.driftify.car.availability.service.CarAvailabilityService;
 import com.driftify.car.availability.service.CarAvailabilityValidationService;
 import com.driftify.car.service.CarValidationService;

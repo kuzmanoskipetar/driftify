@@ -3,7 +3,7 @@ package com.driftify.service.impl;
 import com.driftify.exception.ResourceNotFoundException;
 import com.driftify.exception.UnauthorizedOperationException;
 import com.driftify.model.Payment;
-import com.driftify.model.Rental;
+import com.driftify.rental.model.Rental;
 import com.driftify.model.dto.PaymentStatusResponseDTO;
 import com.driftify.repository.PaymentRepository;
 import com.driftify.service.PaymentQueryService;

@@ -6,6 +6,8 @@ import com.driftify.car.model.enumeration.Transmission;
 import com.driftify.model.*;
 import com.driftify.model.embedded.Address;
 import com.driftify.model.enumeration.*;
+import com.driftify.rental.model.Rental;
+import com.driftify.rental.model.enumeration.RentalStatus;
 import com.driftify.service.payment.PaymentRefundRecoveryCandidate;
 import com.driftify.service.payment.PaymentRefundReconciliationCandidate;
 import org.junit.jupiter.api.Test;

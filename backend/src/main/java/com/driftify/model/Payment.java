@@ -4,6 +4,7 @@ import com.driftify.model.audit.CreationAuditedEntity;
 import com.driftify.model.enumeration.PaymentCurrency;
 import com.driftify.model.enumeration.PaymentProvider;
 import com.driftify.model.enumeration.PaymentState;
+import com.driftify.rental.model.Rental;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;

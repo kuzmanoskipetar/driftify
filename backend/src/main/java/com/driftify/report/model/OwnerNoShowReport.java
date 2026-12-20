@@ -1,6 +1,6 @@
 package com.driftify.report.model;
 
-import com.driftify.model.Rental;
+import com.driftify.rental.model.Rental;
 import com.driftify.model.User;
 import com.driftify.report.model.enumeration.OwnerNoShowReportStatus;
 import jakarta.persistence.*;

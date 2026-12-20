@@ -9,7 +9,7 @@ import com.driftify.car.dto.CarResponseDTO;
 import com.driftify.car.dto.CarUpdateDTO;
 import com.driftify.model.embedded.Address;
 import com.driftify.car.repository.CarRepository;
-import com.driftify.repository.RentalRepository;
+import com.driftify.rental.repository.RentalRepository;
 import com.driftify.car.service.CarService;
 import com.driftify.car.service.CarValidationService;
 import com.driftify.service.UserValidationService;

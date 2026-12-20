@@ -1,6 +1,6 @@
 package com.driftify.service;
 
-import com.driftify.model.Rental;
+import com.driftify.rental.model.Rental;
 
 import java.time.LocalDateTime;
 

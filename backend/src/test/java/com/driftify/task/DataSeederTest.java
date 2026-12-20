@@ -1,10 +1,10 @@
 package com.driftify.task;
 
-import com.driftify.model.Role;
-import com.driftify.model.User;
-import com.driftify.model.enumeration.RoleName;
-import com.driftify.repository.RoleRepository;
-import com.driftify.repository.UserRepository;
+import com.driftify.user.model.Role;
+import com.driftify.user.model.User;
+import com.driftify.user.model.enumeration.RoleName;
+import com.driftify.user.repository.RoleRepository;
+import com.driftify.user.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

@@ -1,7 +1,7 @@
 package com.driftify.report.controller;
 
 import com.driftify.config.filter.JwtFilter;
-import com.driftify.model.User;
+import com.driftify.user.model.User;
 import com.driftify.report.dto.OwnerNoShowReportResponseDTO;
 import com.driftify.report.model.enumeration.OwnerNoShowReportStatus;
 import com.driftify.report.service.OwnerNoShowReportService;

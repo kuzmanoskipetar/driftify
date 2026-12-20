@@ -3,7 +3,7 @@ package com.driftify.repository;
 import com.driftify.car.model.Car;
 import com.driftify.model.Payment;
 import com.driftify.rental.model.Rental;
-import com.driftify.model.User;
+import com.driftify.user.model.User;
 import com.driftify.model.embedded.Address;
 import com.driftify.car.model.enumeration.FuelType;
 import com.driftify.model.enumeration.PaymentCurrency;

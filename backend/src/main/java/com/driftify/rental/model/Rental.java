@@ -1,7 +1,7 @@
 package com.driftify.rental.model;
 
 import com.driftify.car.model.Car;
-import com.driftify.model.User;
+import com.driftify.user.model.User;
 import com.driftify.model.audit.CreationAuditedEntity;
 import com.driftify.model.enumeration.PaymentStatus;
 import com.driftify.rental.model.enumeration.RentalStatus;

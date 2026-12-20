@@ -1,6 +1,6 @@
 package com.driftify.service.impl;
 
-import com.driftify.repository.UserRepository;
+import com.driftify.user.repository.UserRepository;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.userdetails.UserDetails;

@@ -1,7 +1,7 @@
 package com.driftify.car.controller;
 
 import com.driftify.config.filter.JwtFilter;
-import com.driftify.model.User;
+import com.driftify.user.model.User;
 import com.driftify.car.dto.AddressDTO;
 import com.driftify.car.dto.CarRequestDTO;
 import com.driftify.car.dto.CarResponseDTO;

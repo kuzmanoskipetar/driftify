@@ -1,4 +1,4 @@
-package com.driftify.model.dto;
+package com.driftify.user.dto;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;

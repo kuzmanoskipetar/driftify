@@ -1,6 +1,7 @@
 package com.driftify.model;
 
 import com.driftify.model.enumeration.RefreshTokenRevocationReason;
+import com.driftify.user.model.User;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;

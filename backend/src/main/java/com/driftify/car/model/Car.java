@@ -2,7 +2,7 @@ package com.driftify.car.model;
 
 import com.driftify.car.availability.model.CarAvailability;
 import com.driftify.car.image.model.CarImage;
-import com.driftify.model.User;
+import com.driftify.user.model.User;
 import com.driftify.model.audit.AuditableEntity;
 import com.driftify.model.embedded.Address;
 import com.driftify.car.model.enumeration.FuelType;

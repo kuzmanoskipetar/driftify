@@ -2,7 +2,7 @@ package com.driftify.service.impl;
 
 import com.driftify.config.RefreshTokenProperties;
 import com.driftify.model.RefreshToken;
-import com.driftify.model.User;
+import com.driftify.user.model.User;
 import com.driftify.model.enumeration.RefreshTokenRevocationReason;
 import com.driftify.repository.RefreshTokenRepository;
 import com.driftify.service.auth.RefreshTokenGenerator;

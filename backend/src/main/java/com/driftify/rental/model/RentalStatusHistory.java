@@ -1,6 +1,6 @@
 package com.driftify.rental.model;
 
-import com.driftify.model.User;
+import com.driftify.user.model.User;
 import com.driftify.rental.model.enumeration.RentalCancellationReason;
 import com.driftify.rental.model.enumeration.RentalStatus;
 import com.driftify.rental.model.enumeration.RentalTransitionActorType;

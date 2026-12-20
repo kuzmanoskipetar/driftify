@@ -1,7 +1,7 @@
 package com.driftify.car.image.controller;
 
 import com.driftify.exception.handler.ExceptionResponse;
-import com.driftify.model.User;
+import com.driftify.user.model.User;
 import com.driftify.car.image.dto.CarImageResponseDTO;
 import com.driftify.car.image.dto.CarImageUploadResponseDTO;
 import com.driftify.car.image.service.CarImageService;

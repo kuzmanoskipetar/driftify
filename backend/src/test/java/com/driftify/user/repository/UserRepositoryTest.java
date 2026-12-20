@@ -1,6 +1,6 @@
-package com.driftify.repository;
+package com.driftify.user.repository;
 
-import com.driftify.model.User;
+import com.driftify.user.model.User;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;

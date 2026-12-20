@@ -5,7 +5,7 @@ import com.driftify.exception.UnauthorizedOperationException;
 import com.driftify.car.model.Car;
 import com.driftify.model.Payment;
 import com.driftify.rental.model.Rental;
-import com.driftify.model.User;
+import com.driftify.user.model.User;
 import com.driftify.model.dto.PaymentStatusResponseDTO;
 import com.driftify.model.enumeration.PaymentCurrency;
 import com.driftify.model.enumeration.PaymentState;

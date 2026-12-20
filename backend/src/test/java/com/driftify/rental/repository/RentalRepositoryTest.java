@@ -5,7 +5,7 @@ import com.driftify.model.Payment;
 import com.driftify.rental.model.Rental;
 import com.driftify.car.availability.dto.AvailabilityConflictRentalResponseDTO;
 import com.driftify.rental.model.RentalStatusHistory;
-import com.driftify.model.User;
+import com.driftify.user.model.User;
 import com.driftify.model.embedded.Address;
 import com.driftify.car.model.enumeration.FuelType;
 import com.driftify.model.enumeration.PaymentCurrency;

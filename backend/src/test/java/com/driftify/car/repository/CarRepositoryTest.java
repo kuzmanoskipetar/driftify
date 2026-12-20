@@ -1,7 +1,7 @@
 package com.driftify.car.repository;
 
 import com.driftify.car.model.Car;
-import com.driftify.model.User;
+import com.driftify.user.model.User;
 import com.driftify.model.embedded.Address;
 import com.driftify.car.model.enumeration.FuelType;
 import com.driftify.car.model.enumeration.Transmission;

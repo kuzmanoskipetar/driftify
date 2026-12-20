@@ -1,7 +1,7 @@
 package com.driftify.review.controller;
 
 import com.driftify.exception.handler.ExceptionResponse;
-import com.driftify.model.User;
+import com.driftify.user.model.User;
 import com.driftify.review.dto.CarReviewRequestDTO;
 import com.driftify.review.dto.CarReviewResponseDTO;
 import com.driftify.review.service.CarReviewService;

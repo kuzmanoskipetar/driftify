@@ -1,9 +1,9 @@
-package com.driftify.service.impl;
+package com.driftify.user.service.impl;
 
 import com.driftify.exception.UserNotFoundException;
-import com.driftify.model.User;
-import com.driftify.repository.UserRepository;
-import com.driftify.service.UserValidationService;
+import com.driftify.user.model.User;
+import com.driftify.user.repository.UserRepository;
+import com.driftify.user.service.UserValidationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

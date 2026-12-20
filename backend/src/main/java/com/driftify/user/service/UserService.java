@@ -1,7 +1,10 @@
-package com.driftify.service;
+package com.driftify.user.service;
 
 import com.driftify.car.dto.CarResponseDTO;
-import com.driftify.model.dto.*;
+import com.driftify.user.dto.DashboardResponseDTO;
+import com.driftify.user.dto.UserPublicResponseDTO;
+import com.driftify.user.dto.UserResponseDTO;
+import com.driftify.user.dto.UserUpdateDTO;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 

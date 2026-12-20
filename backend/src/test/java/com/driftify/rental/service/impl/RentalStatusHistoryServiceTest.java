@@ -2,7 +2,7 @@ package com.driftify.rental.service.impl;
 
 import com.driftify.rental.model.Rental;
 import com.driftify.rental.model.RentalStatusHistory;
-import com.driftify.model.User;
+import com.driftify.user.model.User;
 import com.driftify.rental.model.enumeration.RentalCancellationReason;
 import com.driftify.rental.model.enumeration.RentalStatus;
 import com.driftify.rental.model.enumeration.RentalTransitionActorType;

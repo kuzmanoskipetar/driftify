@@ -1,7 +1,7 @@
 package com.driftify.repository;
 
 import com.driftify.model.RefreshToken;
-import com.driftify.model.User;
+import com.driftify.user.model.User;
 import com.driftify.model.enumeration.RefreshTokenRevocationReason;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

@@ -1,4 +1,4 @@
-package com.driftify.model.dto;
+package com.driftify.user.dto;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -11,9 +11,8 @@ import lombok.Setter;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class RoleReputationDTO {
+public class UserReputationDTO {
 
-    private Double averageRating;
-    private long reviewCount;
-    private long completedRentals;
+    private RoleReputationDTO asOwner;
+    private RoleReputationDTO asRenter;
 }

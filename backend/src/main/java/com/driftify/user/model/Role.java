@@ -1,6 +1,6 @@
-package com.driftify.model;
+package com.driftify.user.model;
 
-import com.driftify.model.enumeration.RoleName;
+import com.driftify.user.model.enumeration.RoleName;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;

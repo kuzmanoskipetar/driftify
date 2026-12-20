@@ -1,7 +1,7 @@
 package com.driftify.car.availability.controller;
 
 import com.driftify.config.filter.JwtFilter;
-import com.driftify.model.User;
+import com.driftify.user.model.User;
 import com.driftify.car.availability.dto.CarAvailabilityBlockResponseDTO;
 import com.driftify.car.availability.dto.CarAvailabilityConflictPreviewResponseDTO;
 import com.driftify.car.availability.dto.CarAvailabilityRequestDTO;

@@ -1,9 +1,9 @@
 package com.driftify.service;
 
 import com.driftify.config.JwtProperties;
-import com.driftify.model.Role;
-import com.driftify.model.User;
-import com.driftify.model.enumeration.RoleName;
+import com.driftify.user.model.Role;
+import com.driftify.user.model.User;
+import com.driftify.user.model.enumeration.RoleName;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;

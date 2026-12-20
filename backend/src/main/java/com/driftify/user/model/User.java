@@ -1,4 +1,4 @@
-package com.driftify.model;
+package com.driftify.user.model;
 
 import com.driftify.model.audit.AuditableEntity;
 import jakarta.persistence.*;

@@ -1,6 +1,6 @@
-package com.driftify.service;
+package com.driftify.user.service;
 
-import com.driftify.model.User;
+import com.driftify.user.model.User;
 
 public interface UserValidationService {
     User getUserOrThrow(Long userId);

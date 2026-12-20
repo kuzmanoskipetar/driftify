@@ -1,9 +1,9 @@
-package com.driftify.service.impl;
+package com.driftify.user.service.impl;
 
 import com.driftify.config.ModelMapperConfig;
 import com.driftify.car.mapper.CarResponseMapper;
-import com.driftify.model.User;
-import com.driftify.service.UserService;
+import com.driftify.user.model.User;
+import com.driftify.user.service.UserService;
 import jakarta.persistence.EntityManagerFactory;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;

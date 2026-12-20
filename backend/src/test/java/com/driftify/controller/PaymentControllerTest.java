@@ -5,7 +5,7 @@ import com.driftify.exception.InvalidOperationException;
 import com.driftify.exception.PaymentProviderException;
 import com.driftify.exception.ResourceNotFoundException;
 import com.driftify.exception.UnauthorizedOperationException;
-import com.driftify.model.User;
+import com.driftify.user.model.User;
 import com.driftify.model.dto.PaymentIntentResponseDTO;
 import com.driftify.model.dto.PaymentStatusResponseDTO;
 import com.driftify.model.enumeration.PaymentCurrency;

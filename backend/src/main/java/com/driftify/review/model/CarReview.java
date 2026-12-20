@@ -1,7 +1,7 @@
 package com.driftify.review.model;
 
 import com.driftify.rental.model.Rental;
-import com.driftify.model.User;
+import com.driftify.user.model.User;
 import com.driftify.model.audit.CreationAuditedEntity;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Max;

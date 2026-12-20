@@ -1,6 +1,6 @@
 package com.driftify.service.auth;
 
-import com.driftify.model.User;
+import com.driftify.user.model.User;
 
 import java.util.UUID;
 

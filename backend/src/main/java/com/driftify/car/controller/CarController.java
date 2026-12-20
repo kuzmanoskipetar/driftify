@@ -1,7 +1,7 @@
 package com.driftify.car.controller;
 
 import com.driftify.exception.handler.ExceptionResponse;
-import com.driftify.model.User;
+import com.driftify.user.model.User;
 import com.driftify.car.dto.CarRequestDTO;
 import com.driftify.car.dto.CarResponseDTO;
 import com.driftify.car.dto.CarUpdateDTO;

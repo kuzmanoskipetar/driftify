@@ -1,9 +1,9 @@
 package com.driftify.service.impl;
 
 import com.driftify.exception.InvalidRefreshTokenException;
-import com.driftify.model.Role;
-import com.driftify.model.User;
-import com.driftify.model.enumeration.RoleName;
+import com.driftify.user.model.Role;
+import com.driftify.user.model.User;
+import com.driftify.user.model.enumeration.RoleName;
 import com.driftify.service.JwtService;
 import com.driftify.service.auth.AuthenticatedSession;
 import com.driftify.service.auth.IssuedRefreshToken;

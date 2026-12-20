@@ -4,7 +4,7 @@ import com.driftify.config.ModelMapperConfig;
 import com.driftify.car.mapper.CarResponseMapper;
 import com.driftify.car.model.Car;
 import com.driftify.car.image.model.CarImage;
-import com.driftify.model.User;
+import com.driftify.user.model.User;
 import com.driftify.car.dto.CarResponseDTO;
 import com.driftify.model.embedded.Address;
 import com.driftify.car.model.enumeration.FuelType;

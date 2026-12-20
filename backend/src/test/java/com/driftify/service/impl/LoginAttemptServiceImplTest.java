@@ -1,8 +1,8 @@
 package com.driftify.service.impl;
 
 import com.driftify.config.LoginProtectionProperties;
-import com.driftify.model.User;
-import com.driftify.repository.UserRepository;
+import com.driftify.user.model.User;
+import com.driftify.user.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

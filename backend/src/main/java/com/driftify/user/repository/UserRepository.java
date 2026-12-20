@@ -1,6 +1,6 @@
-package com.driftify.repository;
+package com.driftify.user.repository;
 
-import com.driftify.model.User;
+import com.driftify.user.model.User;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;

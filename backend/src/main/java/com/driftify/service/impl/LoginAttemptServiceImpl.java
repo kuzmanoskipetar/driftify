@@ -1,8 +1,8 @@
 package com.driftify.service.impl;
 
 import com.driftify.config.LoginProtectionProperties;
-import com.driftify.model.User;
-import com.driftify.repository.UserRepository;
+import com.driftify.user.model.User;
+import com.driftify.user.repository.UserRepository;
 import com.driftify.service.LoginAttemptService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

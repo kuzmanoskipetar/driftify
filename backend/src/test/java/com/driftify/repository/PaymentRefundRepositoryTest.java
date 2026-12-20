@@ -10,6 +10,7 @@ import com.driftify.rental.model.Rental;
 import com.driftify.rental.model.enumeration.RentalStatus;
 import com.driftify.service.payment.PaymentRefundRecoveryCandidate;
 import com.driftify.service.payment.PaymentRefundReconciliationCandidate;
+import com.driftify.user.model.User;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;

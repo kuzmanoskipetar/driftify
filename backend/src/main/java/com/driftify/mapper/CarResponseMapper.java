@@ -2,8 +2,8 @@ package com.driftify.mapper;
 
 import com.driftify.model.Car;
 import com.driftify.model.dto.CarResponseDTO;
-import com.driftify.repository.CarImageRepository;
-import com.driftify.repository.projection.CarPrimaryImageProjection;
+import com.driftify.car.image.repository.CarImageRepository;
+import com.driftify.car.image.repository.projection.CarPrimaryImageProjection;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.springframework.data.domain.Page;

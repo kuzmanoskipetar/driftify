@@ -1,4 +1,4 @@
-package com.driftify.config;
+package com.driftify.car.image.storage.cloudinary.config;
 
 import com.cloudinary.Cloudinary;
 import com.cloudinary.utils.ObjectUtils;

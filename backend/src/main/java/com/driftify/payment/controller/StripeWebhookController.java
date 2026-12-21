@@ -1,4 +1,4 @@
-package com.driftify.controller;
+package com.driftify.payment.controller;
 
 import com.driftify.exception.handler.ExceptionResponse;
 import com.driftify.payment.service.PaymentWebhookService;

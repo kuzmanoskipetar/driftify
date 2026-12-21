@@ -1,4 +1,4 @@
-package com.driftify.config;
+package com.driftify.car.config;
 
 import com.driftify.exception.InvalidSortDirectionException;
 import org.springframework.data.domain.Sort;

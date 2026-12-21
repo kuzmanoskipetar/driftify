@@ -1,4 +1,4 @@
-package com.driftify.config;
+package com.driftify.car.config;
 
 import com.driftify.car.model.enumeration.Transmission;
 import org.springframework.core.convert.converter.Converter;

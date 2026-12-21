@@ -5,7 +5,7 @@ import com.driftify.user.model.User;
 import com.driftify.car.dto.CarRequestDTO;
 import com.driftify.car.dto.CarResponseDTO;
 import com.driftify.car.dto.CarUpdateDTO;
-import com.driftify.model.enumeration.SortField;
+import com.driftify.car.model.enumeration.SortField;
 import com.driftify.car.service.CarService;
 import com.driftify.util.PageableFactory;
 import io.swagger.v3.oas.annotations.Operation;

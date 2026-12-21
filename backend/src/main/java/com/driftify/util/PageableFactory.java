@@ -1,6 +1,6 @@
 package com.driftify.util;
 
-import com.driftify.model.enumeration.SortField;
+import com.driftify.car.model.enumeration.SortField;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;

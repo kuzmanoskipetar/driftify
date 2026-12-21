@@ -1,6 +1,6 @@
-package com.driftify.config;
+package com.driftify.car.config;
 
-import com.driftify.model.enumeration.SortField;
+import com.driftify.car.model.enumeration.SortField;
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Component;

@@ -1,4 +1,4 @@
-package com.driftify.model.enumeration;
+package com.driftify.car.model.enumeration;
 
 import com.driftify.exception.InvalidSortFieldException;
 import lombok.Getter;

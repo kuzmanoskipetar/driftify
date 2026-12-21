@@ -1,7 +1,7 @@
 package com.driftify.auth.service;
 
 import com.driftify.auth.dto.AuthenticationResponse;
-import com.driftify.service.auth.IssuedRefreshToken;
+import com.driftify.auth.refreshtoken.service.IssuedRefreshToken;
 
 public record AuthenticatedSession(
         AuthenticationResponse response,

@@ -8,7 +8,7 @@ import com.driftify.model.dto.*;
 import com.driftify.model.enumeration.SortField;
 import com.driftify.user.service.UserService;
 import com.driftify.service.PasswordChangeService;
-import com.driftify.service.auth.RefreshTokenCookieFactory;
+import com.driftify.auth.refreshtoken.service.RefreshTokenCookieFactory;
 import com.driftify.util.PageableFactory;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;

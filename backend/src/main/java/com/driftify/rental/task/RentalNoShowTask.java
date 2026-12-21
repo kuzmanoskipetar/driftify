@@ -1,6 +1,6 @@
 package com.driftify.rental.task;
 
-import com.driftify.config.RentalNoShowProperties;
+import com.driftify.rental.config.RentalNoShowProperties;
 import com.driftify.rental.repository.RentalRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

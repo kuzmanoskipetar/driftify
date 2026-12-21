@@ -1,6 +1,6 @@
 package com.driftify.rental.task;
 
-import com.driftify.config.RentalNoShowProperties;
+import com.driftify.rental.config.RentalNoShowProperties;
 import com.driftify.rental.repository.RentalRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

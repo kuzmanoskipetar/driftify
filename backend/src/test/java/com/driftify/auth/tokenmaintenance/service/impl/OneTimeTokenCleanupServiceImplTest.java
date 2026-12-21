@@ -1,9 +1,9 @@
-package com.driftify.service.impl;
+package com.driftify.auth.tokenmaintenance.service.impl;
 
-import com.driftify.config.OneTimeTokenCleanupProperties;
+import com.driftify.auth.tokenmaintenance.config.OneTimeTokenCleanupProperties;
 import com.driftify.auth.email.repository.EmailVerificationTokenRepository;
 import com.driftify.auth.passwordreset.repository.PasswordResetTokenRepository;
-import com.driftify.service.auth.OneTimeTokenCleanupResult;
+import com.driftify.auth.tokenmaintenance.service.OneTimeTokenCleanupResult;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

@@ -1,4 +1,4 @@
-package com.driftify.config;
+package com.driftify.auth.tokenmaintenance.config;
 
 import org.junit.jupiter.api.Test;
 

@@ -1,7 +1,7 @@
-package com.driftify.task;
+package com.driftify.auth.tokenmaintenance.task;
 
-import com.driftify.service.OneTimeTokenCleanupService;
-import com.driftify.service.auth.OneTimeTokenCleanupResult;
+import com.driftify.auth.tokenmaintenance.service.OneTimeTokenCleanupService;
+import com.driftify.auth.tokenmaintenance.service.OneTimeTokenCleanupResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;

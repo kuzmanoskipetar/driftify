@@ -1,6 +1,6 @@
 package com.driftify.service;
 
-import com.driftify.model.dto.PaymentIntentResponseDTO;
+import com.driftify.payment.dto.PaymentIntentResponseDTO;
 
 public interface PaymentInitiationService {
 

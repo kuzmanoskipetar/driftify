@@ -2,10 +2,10 @@ package com.driftify.service.impl;
 
 import com.driftify.exception.ResourceNotFoundException;
 import com.driftify.exception.UnauthorizedOperationException;
-import com.driftify.model.Payment;
+import com.driftify.payment.model.Payment;
 import com.driftify.rental.model.Rental;
-import com.driftify.model.dto.PaymentStatusResponseDTO;
-import com.driftify.repository.PaymentRepository;
+import com.driftify.payment.dto.PaymentStatusResponseDTO;
+import com.driftify.payment.repository.PaymentRepository;
 import com.driftify.service.PaymentQueryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

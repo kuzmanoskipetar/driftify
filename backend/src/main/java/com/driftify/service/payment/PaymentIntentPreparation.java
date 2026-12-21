@@ -1,6 +1,6 @@
 package com.driftify.service.payment;
 
-import com.driftify.model.enumeration.PaymentProvider;
+import com.driftify.payment.model.enumeration.PaymentProvider;
 
 import java.time.LocalDateTime;
 

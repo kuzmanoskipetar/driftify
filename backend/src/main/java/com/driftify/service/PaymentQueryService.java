@@ -1,6 +1,6 @@
 package com.driftify.service;
 
-import com.driftify.model.dto.PaymentStatusResponseDTO;
+import com.driftify.payment.dto.PaymentStatusResponseDTO;
 
 public interface PaymentQueryService {
 

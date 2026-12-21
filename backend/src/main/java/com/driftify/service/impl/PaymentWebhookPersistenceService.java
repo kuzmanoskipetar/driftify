@@ -2,11 +2,11 @@ package com.driftify.service.impl;
 
 import com.driftify.exception.InvalidOperationException;
 import com.driftify.exception.ResourceNotFoundException;
-import com.driftify.model.Payment;
-import com.driftify.model.ProcessedPaymentWebhookEvent;
-import com.driftify.model.enumeration.PaymentState;
-import com.driftify.repository.PaymentRepository;
-import com.driftify.repository.ProcessedPaymentWebhookEventRepository;
+import com.driftify.payment.model.Payment;
+import com.driftify.payment.model.ProcessedPaymentWebhookEvent;
+import com.driftify.payment.model.enumeration.PaymentState;
+import com.driftify.payment.repository.PaymentRepository;
+import com.driftify.payment.repository.ProcessedPaymentWebhookEventRepository;
 import com.driftify.service.payment.PaymentWebhookEvent;
 import com.driftify.service.payment.ProviderPaymentSnapshot;
 import com.driftify.service.payment.ProviderPaymentStatus;

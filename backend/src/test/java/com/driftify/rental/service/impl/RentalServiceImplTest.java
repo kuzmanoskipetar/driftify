@@ -8,7 +8,7 @@ import com.driftify.rental.dto.RentalRequestDTO;
 import com.driftify.rental.dto.RentalResponseDTO;
 import com.driftify.rental.dto.RentalStatusResponseDTO;
 import com.driftify.rental.dto.RentalStatusUpdateDTO;
-import com.driftify.model.enumeration.PaymentStatus;
+import com.driftify.payment.model.enumeration.PaymentStatus;
 import com.driftify.rental.model.enumeration.RentalCancellationReason;
 import com.driftify.rental.model.enumeration.RentalStatus;
 import com.driftify.rental.repository.RentalRepository;

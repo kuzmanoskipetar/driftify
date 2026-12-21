@@ -1,7 +1,7 @@
 package com.driftify.task;
 
 import com.driftify.config.PaymentCancellationRecoveryProperties;
-import com.driftify.repository.PaymentRepository;
+import com.driftify.payment.repository.PaymentRepository;
 import com.driftify.service.PaymentCancellationService;
 import com.driftify.service.payment.PaymentCancellationCandidate;
 import lombok.RequiredArgsConstructor;

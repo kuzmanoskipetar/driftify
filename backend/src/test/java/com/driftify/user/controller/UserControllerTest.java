@@ -7,7 +7,6 @@ import com.driftify.exception.IncorrectCurrentPasswordException;
 import com.driftify.exception.NewPasswordDoesNotMatchException;
 import com.driftify.user.dto.*;
 import com.driftify.user.model.User;
-import com.driftify.model.dto.*;
 import com.driftify.user.service.UserService;
 import com.driftify.auth.passwordchange.service.PasswordChangeService;
 import com.driftify.auth.refreshtoken.service.RefreshTokenCookieFactory;

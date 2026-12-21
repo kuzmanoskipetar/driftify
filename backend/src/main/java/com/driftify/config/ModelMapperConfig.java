@@ -8,8 +8,6 @@ import com.driftify.car.dto.CarResponseDTO;
 import com.driftify.car.image.dto.CarImageResponseDTO;
 import com.driftify.car.image.model.CarImage;
 import com.driftify.car.model.Car;
-import com.driftify.model.*;
-import com.driftify.model.dto.*;
 import com.driftify.model.embedded.Address;
 import com.driftify.rental.dto.RentalResponseDTO;
 import com.driftify.rental.dto.RentalStatusResponseDTO;

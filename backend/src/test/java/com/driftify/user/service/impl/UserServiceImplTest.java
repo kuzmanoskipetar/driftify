@@ -12,7 +12,7 @@ import com.driftify.user.dto.UserUpdateDTO;
 import com.driftify.rental.model.enumeration.RentalStatus;
 import com.driftify.car.repository.CarRepository;
 import com.driftify.review.repository.CarReviewRepository;
-import com.driftify.repository.PaymentRepository;
+import com.driftify.payment.repository.PaymentRepository;
 import com.driftify.rental.repository.RentalRepository;
 import com.driftify.review.repository.RenterReviewRepository;
 import com.driftify.user.repository.UserRepository;

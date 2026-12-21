@@ -1,6 +1,6 @@
-package com.driftify.model;
+package com.driftify.payment.model;
 
-import com.driftify.model.enumeration.PaymentProvider;
+import com.driftify.payment.model.enumeration.PaymentProvider;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

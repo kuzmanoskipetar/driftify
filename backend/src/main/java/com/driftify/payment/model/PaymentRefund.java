@@ -1,8 +1,8 @@
-package com.driftify.model;
+package com.driftify.payment.model;
 
-import com.driftify.model.enumeration.PaymentCurrency;
-import com.driftify.model.enumeration.PaymentProvider;
-import com.driftify.model.enumeration.RefundState;
+import com.driftify.payment.model.enumeration.PaymentCurrency;
+import com.driftify.payment.model.enumeration.PaymentProvider;
+import com.driftify.payment.model.enumeration.RefundState;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;

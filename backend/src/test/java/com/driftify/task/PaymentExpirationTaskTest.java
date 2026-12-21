@@ -1,8 +1,8 @@
 package com.driftify.task;
 
 import com.driftify.config.PaymentExpirationProperties;
-import com.driftify.model.enumeration.PaymentProvider;
-import com.driftify.repository.PaymentRepository;
+import com.driftify.payment.model.enumeration.PaymentProvider;
+import com.driftify.payment.repository.PaymentRepository;
 import com.driftify.service.PaymentExpirationService;
 import com.driftify.service.payment.PaymentExpirationCandidate;
 import org.junit.jupiter.api.BeforeEach;

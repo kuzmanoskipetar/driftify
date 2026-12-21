@@ -3,7 +3,7 @@ package com.driftify.service.payment.stripe;
 import com.driftify.payment.stripe.config.StripeProperties;
 import com.driftify.exception.InvalidPaymentWebhookException;
 import com.driftify.exception.PaymentProviderException;
-import com.driftify.model.enumeration.PaymentProvider;
+import com.driftify.payment.model.enumeration.PaymentProvider;
 import com.driftify.service.payment.PaymentWebhookEvent;
 import com.driftify.service.payment.PaymentWebhookEventType;
 import com.google.gson.JsonObject;

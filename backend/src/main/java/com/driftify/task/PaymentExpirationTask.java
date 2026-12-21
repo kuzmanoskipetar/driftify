@@ -1,7 +1,7 @@
 package com.driftify.task;
 
 import com.driftify.config.PaymentExpirationProperties;
-import com.driftify.repository.PaymentRepository;
+import com.driftify.payment.repository.PaymentRepository;
 import com.driftify.service.PaymentExpirationService;
 import com.driftify.service.payment.PaymentExpirationCandidate;
 import lombok.RequiredArgsConstructor;

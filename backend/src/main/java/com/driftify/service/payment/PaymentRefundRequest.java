@@ -1,6 +1,6 @@
 package com.driftify.service.payment;
 
-import com.driftify.model.enumeration.PaymentCurrency;
+import com.driftify.payment.model.enumeration.PaymentCurrency;
 
 import java.math.BigDecimal;
 

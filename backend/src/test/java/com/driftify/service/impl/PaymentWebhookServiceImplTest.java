@@ -2,7 +2,7 @@ package com.driftify.service.impl;
 
 import com.driftify.exception.InvalidPaymentWebhookException;
 import com.driftify.exception.PaymentProviderException;
-import com.driftify.model.enumeration.PaymentProvider;
+import com.driftify.payment.model.enumeration.PaymentProvider;
 import com.driftify.service.payment.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

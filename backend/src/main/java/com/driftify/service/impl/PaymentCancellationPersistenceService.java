@@ -2,10 +2,10 @@ package com.driftify.service.impl;
 
 import com.driftify.exception.InvalidOperationException;
 import com.driftify.exception.ResourceNotFoundException;
-import com.driftify.model.Payment;
-import com.driftify.model.enumeration.PaymentState;
+import com.driftify.payment.model.Payment;
+import com.driftify.payment.model.enumeration.PaymentState;
 import com.driftify.rental.model.enumeration.RentalStatus;
-import com.driftify.repository.PaymentRepository;
+import com.driftify.payment.repository.PaymentRepository;
 import com.driftify.service.event.PaymentRefundRequestedEvent;
 import com.driftify.service.payment.PaymentCancellationCandidate;
 import com.driftify.service.payment.PaymentRefundRequest;

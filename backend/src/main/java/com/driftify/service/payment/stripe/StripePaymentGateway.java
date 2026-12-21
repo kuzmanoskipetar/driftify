@@ -1,7 +1,7 @@
 package com.driftify.service.payment.stripe;
 
 import com.driftify.exception.PaymentProviderException;
-import com.driftify.model.enumeration.PaymentProvider;
+import com.driftify.payment.model.enumeration.PaymentProvider;
 import com.driftify.service.payment.*;
 import com.stripe.StripeClient;
 import com.stripe.exception.StripeException;

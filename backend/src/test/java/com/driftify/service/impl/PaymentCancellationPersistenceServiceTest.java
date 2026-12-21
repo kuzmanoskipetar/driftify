@@ -1,10 +1,12 @@
 package com.driftify.service.impl;
 
-import com.driftify.model.Payment;
+import com.driftify.payment.model.Payment;
 import com.driftify.rental.model.Rental;
 import com.driftify.rental.model.enumeration.RentalStatus;
-import com.driftify.model.enumeration.*;
-import com.driftify.repository.PaymentRepository;
+import com.driftify.payment.model.enumeration.PaymentCurrency;
+import com.driftify.payment.model.enumeration.PaymentProvider;
+import com.driftify.payment.model.enumeration.PaymentState;
+import com.driftify.payment.repository.PaymentRepository;
 import com.driftify.service.event.PaymentRefundRequestedEvent;
 import com.driftify.service.payment.PaymentCancellationCandidate;
 import com.driftify.service.payment.PaymentRefundRequest;

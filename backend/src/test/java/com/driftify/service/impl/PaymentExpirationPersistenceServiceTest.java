@@ -2,12 +2,12 @@ package com.driftify.service.impl;
 
 import com.driftify.exception.ResourceNotFoundException;
 import com.driftify.car.model.Car;
-import com.driftify.model.Payment;
+import com.driftify.payment.model.Payment;
 import com.driftify.rental.model.Rental;
-import com.driftify.model.enumeration.PaymentProvider;
-import com.driftify.model.enumeration.PaymentState;
+import com.driftify.payment.model.enumeration.PaymentProvider;
+import com.driftify.payment.model.enumeration.PaymentState;
 import com.driftify.rental.model.enumeration.RentalStatus;
-import com.driftify.repository.PaymentRepository;
+import com.driftify.payment.repository.PaymentRepository;
 import com.driftify.rental.repository.RentalRepository;
 import com.driftify.rental.service.impl.RentalStatusHistoryService;
 import com.driftify.car.availability.service.CarAvailabilityService;

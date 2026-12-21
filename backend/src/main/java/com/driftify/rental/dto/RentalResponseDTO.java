@@ -1,6 +1,6 @@
 package com.driftify.rental.dto;
 
-import com.driftify.model.enumeration.PaymentStatus;
+import com.driftify.payment.model.enumeration.PaymentStatus;
 import com.driftify.rental.model.enumeration.RentalStatus;
 import lombok.*;
 

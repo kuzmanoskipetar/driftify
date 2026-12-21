@@ -1,4 +1,4 @@
-package com.driftify.model.enumeration;
+package com.driftify.payment.model.enumeration;
 
 public enum PaymentStatus {
     PENDING,

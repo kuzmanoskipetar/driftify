@@ -1,6 +1,6 @@
 package com.driftify.config;
 
-import com.driftify.model.enumeration.PaymentCurrency;
+import com.driftify.payment.model.enumeration.PaymentCurrency;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 

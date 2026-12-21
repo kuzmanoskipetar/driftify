@@ -1,8 +1,8 @@
-package com.driftify.repository;
+package com.driftify.payment.repository;
 
-import com.driftify.model.PaymentRefund;
-import com.driftify.model.enumeration.PaymentProvider;
-import com.driftify.model.enumeration.RefundState;
+import com.driftify.payment.model.PaymentRefund;
+import com.driftify.payment.model.enumeration.PaymentProvider;
+import com.driftify.payment.model.enumeration.RefundState;
 import com.driftify.service.payment.PaymentRefundRecoveryCandidate;
 import com.driftify.service.payment.PaymentRefundReconciliationCandidate;
 import jakarta.persistence.LockModeType;
@@ -39,7 +39,7 @@ public interface PaymentRefundRepository extends JpaRepository<PaymentRefund, Lo
             )
             FROM PaymentRefund refund
             JOIN refund.payment payment
-            WHERE refund.status = com.driftify.model.enumeration.RefundState.REQUESTED
+            WHERE refund.status = com.driftify.payment.model.enumeration.RefundState.REQUESTED
               AND refund.providerRefundId IS NULL
               AND refund.initiatedAt <= :recoveryCutoff
             ORDER BY refund.initiatedAt ASC, refund.id ASC
@@ -58,8 +58,8 @@ public interface PaymentRefundRepository extends JpaRepository<PaymentRefund, Lo
             FROM PaymentRefund refund
             JOIN refund.payment payment
             WHERE refund.status IN (
-                com.driftify.model.enumeration.RefundState.PENDING,
-                com.driftify.model.enumeration.RefundState.REQUIRES_ACTION
+                com.driftify.payment.model.enumeration.RefundState.PENDING,
+                com.driftify.payment.model.enumeration.RefundState.REQUIRES_ACTION
             )
               AND refund.providerRefundId IS NOT NULL
               AND COALESCE(refund.providerStatusCheckedAt, refund.statusUpdatedAt) <= :reconciliationCutoff

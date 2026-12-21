@@ -1,8 +1,8 @@
 package com.driftify.service.payment.stripe;
 
 import com.driftify.exception.PaymentProviderException;
-import com.driftify.model.enumeration.PaymentCurrency;
-import com.driftify.model.enumeration.PaymentProvider;
+import com.driftify.payment.model.enumeration.PaymentCurrency;
+import com.driftify.payment.model.enumeration.PaymentProvider;
 import com.driftify.service.payment.PaymentRefundRequest;
 import com.driftify.service.payment.ProviderRefundSnapshot;
 import com.driftify.service.payment.ProviderRefundStatus;

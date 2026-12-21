@@ -7,7 +7,7 @@ import com.driftify.review.model.RenterReview;
 import com.driftify.user.model.User;
 import com.driftify.model.embedded.Address;
 import com.driftify.car.model.enumeration.FuelType;
-import com.driftify.model.enumeration.PaymentStatus;
+import com.driftify.payment.model.enumeration.PaymentStatus;
 import com.driftify.rental.model.enumeration.RentalStatus;
 import com.driftify.car.model.enumeration.Transmission;
 import com.driftify.review.repository.projection.RatingStats;

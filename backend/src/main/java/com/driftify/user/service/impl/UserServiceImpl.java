@@ -9,7 +9,7 @@ import com.driftify.user.model.User;
 import com.driftify.user.dto.*;
 import com.driftify.rental.model.enumeration.RentalStatus;
 import com.driftify.rental.repository.RentalRepository;
-import com.driftify.repository.*;
+import com.driftify.payment.repository.PaymentRepository;
 import com.driftify.review.repository.CarReviewRepository;
 import com.driftify.review.repository.RenterReviewRepository;
 import com.driftify.review.repository.projection.RatingStats;

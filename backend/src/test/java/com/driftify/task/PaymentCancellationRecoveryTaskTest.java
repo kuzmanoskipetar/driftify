@@ -1,8 +1,8 @@
 package com.driftify.task;
 
 import com.driftify.config.PaymentCancellationRecoveryProperties;
-import com.driftify.model.enumeration.PaymentProvider;
-import com.driftify.repository.PaymentRepository;
+import com.driftify.payment.model.enumeration.PaymentProvider;
+import com.driftify.payment.repository.PaymentRepository;
 import com.driftify.service.PaymentCancellationService;
 import com.driftify.service.payment.PaymentCancellationCandidate;
 import org.junit.jupiter.api.BeforeEach;

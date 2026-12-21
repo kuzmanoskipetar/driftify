@@ -1,7 +1,7 @@
 package com.driftify.task;
 
 import com.driftify.config.PaymentRefundReconciliationProperties;
-import com.driftify.repository.PaymentRefundRepository;
+import com.driftify.payment.repository.PaymentRefundRepository;
 import com.driftify.service.PaymentRefundService;
 import com.driftify.service.payment.PaymentRefundReconciliationCandidate;
 import org.junit.jupiter.api.BeforeEach;

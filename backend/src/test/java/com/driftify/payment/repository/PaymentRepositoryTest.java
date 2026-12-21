@@ -1,14 +1,14 @@
-package com.driftify.repository;
+package com.driftify.payment.repository;
 
 import com.driftify.car.model.Car;
-import com.driftify.model.Payment;
+import com.driftify.payment.model.Payment;
 import com.driftify.rental.model.Rental;
 import com.driftify.user.model.User;
 import com.driftify.model.embedded.Address;
 import com.driftify.car.model.enumeration.FuelType;
-import com.driftify.model.enumeration.PaymentCurrency;
-import com.driftify.model.enumeration.PaymentProvider;
-import com.driftify.model.enumeration.PaymentState;
+import com.driftify.payment.model.enumeration.PaymentCurrency;
+import com.driftify.payment.model.enumeration.PaymentProvider;
+import com.driftify.payment.model.enumeration.PaymentState;
 import com.driftify.rental.model.enumeration.RentalStatus;
 import com.driftify.car.model.enumeration.Transmission;
 import com.driftify.service.payment.PaymentExpirationCandidate;

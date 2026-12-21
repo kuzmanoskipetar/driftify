@@ -1,8 +1,8 @@
-package com.driftify.repository;
+package com.driftify.payment.repository;
 
-import com.driftify.model.Payment;
-import com.driftify.model.enumeration.PaymentProvider;
-import com.driftify.model.enumeration.PaymentState;
+import com.driftify.payment.model.Payment;
+import com.driftify.payment.model.enumeration.PaymentProvider;
+import com.driftify.payment.model.enumeration.PaymentState;
 import com.driftify.service.payment.PaymentExpirationCandidate;
 import com.driftify.service.payment.PaymentCancellationCandidate;
 import jakarta.persistence.LockModeType;
@@ -40,10 +40,10 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
             FROM Payment payment
             WHERE payment.rental.car.owner.id = :ownerId
               AND payment.status IN (
-                  com.driftify.model.enumeration.PaymentState.SUCCEEDED,
-                  com.driftify.model.enumeration.PaymentState.REFUND_PENDING,
-                  com.driftify.model.enumeration.PaymentState.PARTIALLY_REFUNDED,
-                  com.driftify.model.enumeration.PaymentState.REFUNDED
+                  com.driftify.payment.model.enumeration.PaymentState.SUCCEEDED,
+                  com.driftify.payment.model.enumeration.PaymentState.REFUND_PENDING,
+                  com.driftify.payment.model.enumeration.PaymentState.PARTIALLY_REFUNDED,
+                  com.driftify.payment.model.enumeration.PaymentState.REFUNDED
               )
             """)
     BigDecimal calculateNetRevenueForOwner(@Param("ownerId") Long ownerId);
@@ -53,10 +53,10 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
             FROM Payment payment
             WHERE payment.rental.renter.id = :renterId
               AND payment.status IN (
-                  com.driftify.model.enumeration.PaymentState.SUCCEEDED,
-                  com.driftify.model.enumeration.PaymentState.REFUND_PENDING,
-                  com.driftify.model.enumeration.PaymentState.PARTIALLY_REFUNDED,
-                  com.driftify.model.enumeration.PaymentState.REFUNDED
+                  com.driftify.payment.model.enumeration.PaymentState.SUCCEEDED,
+                  com.driftify.payment.model.enumeration.PaymentState.REFUND_PENDING,
+                  com.driftify.payment.model.enumeration.PaymentState.PARTIALLY_REFUNDED,
+                  com.driftify.payment.model.enumeration.PaymentState.REFUNDED
               )
             """)
     BigDecimal calculateNetSpentByRenter(@Param("renterId") Long renterId);
@@ -72,7 +72,7 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
             FROM Payment payment
             JOIN payment.rental rental
             JOIN rental.car car
-            WHERE payment.status = com.driftify.model.enumeration.PaymentState.REQUIRES_PAYMENT
+            WHERE payment.status = com.driftify.payment.model.enumeration.PaymentState.REQUIRES_PAYMENT
               AND payment.paymentDueAt <= :expirationTime
             ORDER BY payment.paymentDueAt ASC, payment.id ASC
             """)
@@ -88,7 +88,7 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
                 payment.providerPaymentId
             )
             FROM Payment payment
-            WHERE payment.status = com.driftify.model.enumeration.PaymentState.CANCELLED
+            WHERE payment.status = com.driftify.payment.model.enumeration.PaymentState.CANCELLED
               AND payment.providerPaymentId IS NOT NULL
               AND payment.providerCancelledAt IS NULL
               AND COALESCE(payment.providerCancellationCheckedAt, payment.cancelledAt) <= :recoveryCutoff

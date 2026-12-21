@@ -1,7 +1,7 @@
 package com.driftify.task;
 
 import com.driftify.config.PaymentRefundRecoveryProperties;
-import com.driftify.repository.PaymentRefundRepository;
+import com.driftify.payment.repository.PaymentRefundRepository;
 import com.driftify.service.PaymentRefundService;
 import com.driftify.service.payment.PaymentRefundRecoveryCandidate;
 import lombok.RequiredArgsConstructor;

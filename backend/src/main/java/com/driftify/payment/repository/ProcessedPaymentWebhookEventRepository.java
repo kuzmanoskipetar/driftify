@@ -1,7 +1,7 @@
-package com.driftify.repository;
+package com.driftify.payment.repository;
 
-import com.driftify.model.ProcessedPaymentWebhookEvent;
-import com.driftify.model.enumeration.PaymentProvider;
+import com.driftify.payment.model.ProcessedPaymentWebhookEvent;
+import com.driftify.payment.model.enumeration.PaymentProvider;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 

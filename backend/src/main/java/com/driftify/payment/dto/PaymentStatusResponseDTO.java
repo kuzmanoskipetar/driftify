@@ -1,7 +1,7 @@
-package com.driftify.model.dto;
+package com.driftify.payment.dto;
 
-import com.driftify.model.enumeration.PaymentCurrency;
-import com.driftify.model.enumeration.PaymentState;
+import com.driftify.payment.model.enumeration.PaymentCurrency;
+import com.driftify.payment.model.enumeration.PaymentState;
 import lombok.*;
 
 import java.math.BigDecimal;

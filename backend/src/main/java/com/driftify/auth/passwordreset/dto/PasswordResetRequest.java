@@ -1,4 +1,4 @@
-package com.driftify.model.dto;
+package com.driftify.auth.passwordreset.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;

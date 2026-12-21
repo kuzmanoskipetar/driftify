@@ -1,4 +1,4 @@
-package com.driftify.service.auth;
+package com.driftify.auth.passwordreset.service;
 
 import java.time.LocalDateTime;
 

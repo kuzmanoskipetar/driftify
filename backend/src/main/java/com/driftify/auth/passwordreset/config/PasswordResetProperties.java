@@ -1,4 +1,4 @@
-package com.driftify.config;
+package com.driftify.auth.passwordreset.config;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

@@ -1,6 +1,6 @@
-package com.driftify.repository;
+package com.driftify.auth.passwordreset.repository;
 
-import com.driftify.model.PasswordResetToken;
+import com.driftify.auth.passwordreset.model.PasswordResetToken;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;

@@ -1,6 +1,6 @@
-package com.driftify.service.impl;
+package com.driftify.auth.passwordreset.service.impl;
 
-import com.driftify.config.PasswordResetProperties;
+import com.driftify.auth.passwordreset.config.PasswordResetProperties;
 import com.driftify.exception.EmailDeliveryException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

@@ -1,4 +1,4 @@
-package com.driftify.model;
+package com.driftify.auth.passwordreset.model;
 
 import com.driftify.user.model.User;
 import jakarta.persistence.*;

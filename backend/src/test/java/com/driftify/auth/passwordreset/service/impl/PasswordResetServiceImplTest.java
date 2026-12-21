@@ -1,18 +1,18 @@
-package com.driftify.service.impl;
+package com.driftify.auth.passwordreset.service.impl;
 
 import com.driftify.exception.InvalidPasswordResetTokenException;
 import com.driftify.exception.NewPasswordDoesNotMatchException;
-import com.driftify.model.PasswordResetToken;
+import com.driftify.auth.passwordreset.model.PasswordResetToken;
 import com.driftify.user.model.User;
-import com.driftify.model.dto.PasswordResetConfirmRequest;
+import com.driftify.auth.passwordreset.dto.PasswordResetConfirmRequest;
 import com.driftify.model.enumeration.RefreshTokenRevocationReason;
-import com.driftify.repository.PasswordResetTokenRepository;
+import com.driftify.auth.passwordreset.repository.PasswordResetTokenRepository;
 import com.driftify.repository.RefreshTokenRepository;
 import com.driftify.user.repository.UserRepository;
-import com.driftify.service.PasswordResetTokenIssuanceService;
-import com.driftify.service.auth.IssuedPasswordResetToken;
-import com.driftify.service.auth.PasswordResetRequestedEvent;
-import com.driftify.service.auth.PasswordResetTokenHasher;
+import com.driftify.auth.passwordreset.service.PasswordResetTokenIssuanceService;
+import com.driftify.auth.passwordreset.service.IssuedPasswordResetToken;
+import com.driftify.auth.passwordreset.service.PasswordResetRequestedEvent;
+import com.driftify.auth.passwordreset.service.PasswordResetTokenHasher;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

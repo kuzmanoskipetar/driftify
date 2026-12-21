@@ -1,7 +1,7 @@
-package com.driftify.service.auth;
+package com.driftify.auth.passwordreset.service;
 
 import com.driftify.exception.EmailDeliveryException;
-import com.driftify.service.PasswordResetDeliveryService;
+import com.driftify.auth.passwordreset.service.PasswordResetDeliveryService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;

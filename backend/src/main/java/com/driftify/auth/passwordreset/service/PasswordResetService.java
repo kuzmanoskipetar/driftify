@@ -1,6 +1,6 @@
-package com.driftify.service;
+package com.driftify.auth.passwordreset.service;
 
-import com.driftify.model.dto.PasswordResetConfirmRequest;
+import com.driftify.auth.passwordreset.dto.PasswordResetConfirmRequest;
 
 public interface PasswordResetService {
 

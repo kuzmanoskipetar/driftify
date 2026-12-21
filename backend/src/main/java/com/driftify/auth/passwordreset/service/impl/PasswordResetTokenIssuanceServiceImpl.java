@@ -1,15 +1,15 @@
-package com.driftify.service.impl;
+package com.driftify.auth.passwordreset.service.impl;
 
-import com.driftify.config.PasswordResetProperties;
+import com.driftify.auth.passwordreset.config.PasswordResetProperties;
 import com.driftify.exception.UserNotFoundException;
-import com.driftify.model.PasswordResetToken;
+import com.driftify.auth.passwordreset.model.PasswordResetToken;
 import com.driftify.user.model.User;
-import com.driftify.repository.PasswordResetTokenRepository;
+import com.driftify.auth.passwordreset.repository.PasswordResetTokenRepository;
 import com.driftify.user.repository.UserRepository;
-import com.driftify.service.PasswordResetTokenIssuanceService;
-import com.driftify.service.auth.IssuedPasswordResetToken;
-import com.driftify.service.auth.PasswordResetTokenGenerator;
-import com.driftify.service.auth.PasswordResetTokenHasher;
+import com.driftify.auth.passwordreset.service.PasswordResetTokenIssuanceService;
+import com.driftify.auth.passwordreset.service.IssuedPasswordResetToken;
+import com.driftify.auth.passwordreset.service.PasswordResetTokenGenerator;
+import com.driftify.auth.passwordreset.service.PasswordResetTokenHasher;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

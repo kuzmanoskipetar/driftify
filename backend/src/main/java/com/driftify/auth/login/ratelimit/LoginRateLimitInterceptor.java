@@ -1,8 +1,8 @@
-package com.driftify.config;
+package com.driftify.auth.login.ratelimit;
 
-import com.driftify.exception.LoginRateLimitExceededException;
-import com.driftify.auth.service.LoginRateLimitDecision;
-import com.driftify.auth.service.LoginRateLimiter;
+import com.driftify.auth.login.ratelimit.exception.LoginRateLimitExceededException;
+import com.driftify.auth.login.ratelimit.LoginRateLimitDecision;
+import com.driftify.auth.login.ratelimit.LoginRateLimiter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;

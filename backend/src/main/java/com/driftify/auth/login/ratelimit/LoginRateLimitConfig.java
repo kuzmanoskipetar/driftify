@@ -1,6 +1,6 @@
-package com.driftify.config;
+package com.driftify.auth.login.ratelimit;
 
-import com.driftify.auth.service.LoginRateLimiter;
+import com.driftify.auth.login.ratelimit.LoginRateLimiter;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

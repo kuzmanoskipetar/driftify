@@ -1,4 +1,4 @@
-package com.driftify.auth.service;
+package com.driftify.auth.login.service;
 
 public interface LoginAttemptService {
 

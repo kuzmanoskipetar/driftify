@@ -1,8 +1,8 @@
 package com.driftify.auth.controller;
 
 import com.driftify.auth.security.filter.JwtFilter;
-import com.driftify.config.LoginRateLimitInterceptor;
-import com.driftify.config.LoginRateLimitWebConfig;
+import com.driftify.auth.login.ratelimit.LoginRateLimitInterceptor;
+import com.driftify.auth.login.ratelimit.LoginRateLimitWebConfig;
 import com.driftify.exception.InvalidEmailVerificationTokenException;
 import com.driftify.exception.InvalidPasswordResetTokenException;
 import com.driftify.auth.dto.AuthenticationRequest;
@@ -15,8 +15,8 @@ import com.driftify.auth.passwordreset.service.PasswordResetService;
 import com.driftify.auth.refreshtoken.service.RefreshTokenService;
 import com.driftify.auth.service.AuthenticatedSession;
 import com.driftify.auth.refreshtoken.service.IssuedRefreshToken;
-import com.driftify.auth.service.LoginRateLimitDecision;
-import com.driftify.auth.service.LoginRateLimiter;
+import com.driftify.auth.login.ratelimit.LoginRateLimitDecision;
+import com.driftify.auth.login.ratelimit.LoginRateLimiter;
 import com.driftify.auth.refreshtoken.service.RefreshTokenCookieFactory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

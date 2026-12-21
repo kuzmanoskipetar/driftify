@@ -1,9 +1,9 @@
-package com.driftify.auth.service.impl;
+package com.driftify.auth.login.service.impl;
 
-import com.driftify.config.LoginProtectionProperties;
+import com.driftify.auth.login.LoginProtectionProperties;
 import com.driftify.user.model.User;
 import com.driftify.user.repository.UserRepository;
-import com.driftify.auth.service.LoginAttemptService;
+import com.driftify.auth.login.service.LoginAttemptService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;

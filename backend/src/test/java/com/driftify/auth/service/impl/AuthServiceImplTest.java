@@ -13,7 +13,7 @@ import com.driftify.user.repository.RoleRepository;
 import com.driftify.user.repository.UserRepository;
 import com.driftify.auth.email.service.EmailVerificationTokenIssuanceService;
 import com.driftify.auth.service.JwtService;
-import com.driftify.auth.service.LoginAttemptService;
+import com.driftify.auth.login.service.LoginAttemptService;
 import com.driftify.auth.refreshtoken.service.RefreshTokenIssuanceService;
 import com.driftify.auth.service.AuthenticatedSession;
 import com.driftify.auth.email.service.EmailVerificationRequestedEvent;

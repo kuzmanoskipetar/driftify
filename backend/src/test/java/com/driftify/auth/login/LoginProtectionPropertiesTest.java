@@ -1,4 +1,4 @@
-package com.driftify.config;
+package com.driftify.auth.login;
 
 import org.junit.jupiter.api.Test;
 

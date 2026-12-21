@@ -1,4 +1,4 @@
-package com.driftify.config;
+package com.driftify.auth.login.ratelimit;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;

@@ -1,6 +1,7 @@
 package com.driftify.exception.handler;
 
 import com.driftify.exception.*;
+import com.driftify.auth.login.ratelimit.exception.LoginRateLimitExceededException;
 import com.driftify.payment.exception.InvalidPaymentWebhookException;
 import com.driftify.payment.exception.PaymentProviderException;
 import com.fasterxml.jackson.databind.exc.InvalidFormatException;

@@ -1,4 +1,4 @@
-package com.driftify.config;
+package com.driftify.auth.login.ratelimit;
 
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;

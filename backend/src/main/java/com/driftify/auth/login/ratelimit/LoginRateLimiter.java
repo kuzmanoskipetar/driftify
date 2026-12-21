@@ -1,6 +1,6 @@
-package com.driftify.auth.service;
+package com.driftify.auth.login.ratelimit;
 
-import com.driftify.config.LoginRateLimitProperties;
+import com.driftify.auth.login.ratelimit.LoginRateLimitProperties;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import org.springframework.stereotype.Component;

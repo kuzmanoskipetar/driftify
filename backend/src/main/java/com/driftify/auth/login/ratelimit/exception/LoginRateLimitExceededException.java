@@ -1,4 +1,4 @@
-package com.driftify.exception;
+package com.driftify.auth.login.ratelimit.exception;
 
 import lombok.Getter;
 

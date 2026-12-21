@@ -1,4 +1,4 @@
-package com.driftify.config;
+package com.driftify.auth.login;
 
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;

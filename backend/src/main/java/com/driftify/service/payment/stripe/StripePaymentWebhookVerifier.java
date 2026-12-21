@@ -1,6 +1,6 @@
 package com.driftify.service.payment.stripe;
 
-import com.driftify.config.StripeProperties;
+import com.driftify.payment.stripe.config.StripeProperties;
 import com.driftify.exception.InvalidPaymentWebhookException;
 import com.driftify.exception.PaymentProviderException;
 import com.driftify.model.enumeration.PaymentProvider;

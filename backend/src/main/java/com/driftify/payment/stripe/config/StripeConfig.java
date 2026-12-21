@@ -1,4 +1,4 @@
-package com.driftify.config;
+package com.driftify.payment.stripe.config;
 
 import com.stripe.StripeClient;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;

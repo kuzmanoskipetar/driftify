@@ -1,15 +1,15 @@
-package com.driftify.service.impl;
+package com.driftify.auth.passwordchange.service.impl;
 
 import com.driftify.exception.IncorrectCurrentPasswordException;
 import com.driftify.exception.InvalidOperationException;
 import com.driftify.exception.NewPasswordDoesNotMatchException;
 import com.driftify.exception.UserNotFoundException;
 import com.driftify.user.model.User;
-import com.driftify.model.dto.PasswordChangeRequest;
+import com.driftify.auth.passwordchange.dto.PasswordChangeRequest;
 import com.driftify.auth.refreshtoken.model.enumeration.RefreshTokenRevocationReason;
 import com.driftify.auth.refreshtoken.repository.RefreshTokenRepository;
 import com.driftify.user.repository.UserRepository;
-import com.driftify.service.PasswordChangeService;
+import com.driftify.auth.passwordchange.service.PasswordChangeService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;

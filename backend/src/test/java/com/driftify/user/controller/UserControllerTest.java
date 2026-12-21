@@ -1,5 +1,6 @@
 package com.driftify.user.controller;
 
+import com.driftify.auth.passwordchange.dto.PasswordChangeRequest;
 import com.driftify.car.dto.CarResponseDTO;
 import com.driftify.config.filter.JwtFilter;
 import com.driftify.exception.IncorrectCurrentPasswordException;
@@ -8,7 +9,7 @@ import com.driftify.user.dto.*;
 import com.driftify.user.model.User;
 import com.driftify.model.dto.*;
 import com.driftify.user.service.UserService;
-import com.driftify.service.PasswordChangeService;
+import com.driftify.auth.passwordchange.service.PasswordChangeService;
 import com.driftify.auth.refreshtoken.service.RefreshTokenCookieFactory;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;

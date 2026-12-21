@@ -1,4 +1,4 @@
-package com.driftify.model.dto;
+package com.driftify.auth.passwordchange.dto;
 
 import com.driftify.validation.annotation.StrongPassword;
 import jakarta.validation.constraints.NotBlank;

@@ -1,6 +1,6 @@
 package com.driftify.payment.service.impl;
 
-import com.driftify.exception.PaymentProviderException;
+import com.driftify.payment.exception.PaymentProviderException;
 import com.driftify.payment.gateway.PaymentGateway;
 import com.driftify.payment.gateway.ProviderPaymentSnapshot;
 import com.driftify.payment.gateway.ProviderPaymentStatus;

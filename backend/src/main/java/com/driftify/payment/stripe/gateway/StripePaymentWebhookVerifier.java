@@ -1,8 +1,8 @@
 package com.driftify.payment.stripe.gateway;
 
 import com.driftify.payment.stripe.config.StripeProperties;
-import com.driftify.exception.InvalidPaymentWebhookException;
-import com.driftify.exception.PaymentProviderException;
+import com.driftify.payment.exception.InvalidPaymentWebhookException;
+import com.driftify.payment.exception.PaymentProviderException;
 import com.driftify.payment.model.enumeration.PaymentProvider;
 import com.driftify.payment.gateway.PaymentWebhookEvent;
 import com.driftify.payment.gateway.PaymentWebhookEventType;

@@ -1,7 +1,7 @@
 package com.driftify.payment.service.impl;
 
 import com.driftify.exception.InvalidOperationException;
-import com.driftify.exception.PaymentProviderException;
+import com.driftify.payment.exception.PaymentProviderException;
 import com.driftify.payment.model.enumeration.PaymentCurrency;
 import com.driftify.payment.model.enumeration.PaymentProvider;
 import com.driftify.payment.gateway.PaymentGateway;

@@ -1,8 +1,8 @@
 package com.driftify.payment.controller;
 
 import com.driftify.config.filter.JwtFilter;
-import com.driftify.exception.InvalidPaymentWebhookException;
-import com.driftify.exception.PaymentProviderException;
+import com.driftify.payment.exception.InvalidPaymentWebhookException;
+import com.driftify.payment.exception.PaymentProviderException;
 import com.driftify.payment.service.PaymentWebhookService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

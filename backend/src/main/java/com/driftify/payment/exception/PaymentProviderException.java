@@ -1,4 +1,4 @@
-package com.driftify.exception;
+package com.driftify.payment.exception;
 
 public class PaymentProviderException extends RuntimeException {
 

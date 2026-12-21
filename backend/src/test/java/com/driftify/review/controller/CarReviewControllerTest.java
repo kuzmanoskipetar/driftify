@@ -1,6 +1,6 @@
 package com.driftify.review.controller;
 
-import com.driftify.config.filter.JwtFilter;
+import com.driftify.auth.security.filter.JwtFilter;
 import com.driftify.user.model.User;
 import com.driftify.review.dto.CarReviewRequestDTO;
 import com.driftify.review.dto.CarReviewResponseDTO;

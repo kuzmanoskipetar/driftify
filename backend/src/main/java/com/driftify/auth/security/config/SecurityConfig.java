@@ -1,6 +1,6 @@
-package com.driftify.config;
+package com.driftify.auth.security.config;
 
-import com.driftify.config.filter.JwtFilter;
+import com.driftify.auth.security.filter.JwtFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

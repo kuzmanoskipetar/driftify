@@ -1,6 +1,6 @@
 package com.driftify.payment.controller;
 
-import com.driftify.config.filter.JwtFilter;
+import com.driftify.auth.security.filter.JwtFilter;
 import com.driftify.exception.InvalidOperationException;
 import com.driftify.payment.exception.PaymentProviderException;
 import com.driftify.exception.ResourceNotFoundException;

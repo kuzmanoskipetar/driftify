@@ -1,6 +1,6 @@
-package com.driftify.config;
+package com.driftify.auth.security.config;
 
-import com.driftify.config.filter.JwtFilter;
+import com.driftify.auth.security.filter.JwtFilter;
 import com.driftify.auth.service.JwtService;
 import io.jsonwebtoken.MalformedJwtException;
 import org.junit.jupiter.api.Test;

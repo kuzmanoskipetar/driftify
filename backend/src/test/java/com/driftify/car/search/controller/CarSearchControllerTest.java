@@ -1,6 +1,6 @@
 package com.driftify.car.search.controller;
 
-import com.driftify.config.filter.JwtFilter;
+import com.driftify.auth.security.filter.JwtFilter;
 import com.driftify.car.dto.CarResponseDTO;
 import com.driftify.car.search.dto.CarSearchRequestDTO;
 import com.driftify.car.model.enumeration.FuelType;

@@ -1,6 +1,6 @@
 package com.driftify.auth.controller;
 
-import com.driftify.config.filter.JwtFilter;
+import com.driftify.auth.security.filter.JwtFilter;
 import com.driftify.config.LoginRateLimitInterceptor;
 import com.driftify.config.LoginRateLimitWebConfig;
 import com.driftify.exception.InvalidEmailVerificationTokenException;

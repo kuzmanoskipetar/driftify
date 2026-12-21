@@ -1,6 +1,6 @@
 package com.driftify.payment.controller;
 
-import com.driftify.config.filter.JwtFilter;
+import com.driftify.auth.security.filter.JwtFilter;
 import com.driftify.payment.exception.InvalidPaymentWebhookException;
 import com.driftify.payment.exception.PaymentProviderException;
 import com.driftify.payment.service.PaymentWebhookService;

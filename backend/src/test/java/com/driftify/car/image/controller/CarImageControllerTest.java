@@ -1,6 +1,6 @@
 package com.driftify.car.image.controller;
 
-import com.driftify.config.filter.JwtFilter;
+import com.driftify.auth.security.filter.JwtFilter;
 import com.driftify.car.image.model.CarImage;
 import com.driftify.user.model.User;
 import com.driftify.car.image.dto.CarImageResponseDTO;

@@ -1,7 +1,7 @@
 package com.driftify.rental.controller;
 
 import com.driftify.config.BeansConfig;
-import com.driftify.config.filter.JwtFilter;
+import com.driftify.auth.security.filter.JwtFilter;
 import com.driftify.user.model.User;
 import com.driftify.rental.dto.RentalRequestDTO;
 import com.driftify.rental.dto.RentalResponseDTO;

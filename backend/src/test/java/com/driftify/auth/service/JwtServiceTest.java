@@ -1,6 +1,6 @@
 package com.driftify.auth.service;
 
-import com.driftify.config.JwtProperties;
+import com.driftify.auth.security.config.JwtProperties;
 import com.driftify.user.model.Role;
 import com.driftify.user.model.User;
 import com.driftify.user.model.enumeration.RoleName;

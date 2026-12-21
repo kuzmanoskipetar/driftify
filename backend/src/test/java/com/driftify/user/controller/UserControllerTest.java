@@ -2,7 +2,7 @@ package com.driftify.user.controller;
 
 import com.driftify.auth.passwordchange.dto.PasswordChangeRequest;
 import com.driftify.car.dto.CarResponseDTO;
-import com.driftify.config.filter.JwtFilter;
+import com.driftify.auth.security.filter.JwtFilter;
 import com.driftify.exception.IncorrectCurrentPasswordException;
 import com.driftify.exception.NewPasswordDoesNotMatchException;
 import com.driftify.user.dto.*;

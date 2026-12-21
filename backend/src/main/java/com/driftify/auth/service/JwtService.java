@@ -1,6 +1,6 @@
 package com.driftify.auth.service;
 
-import com.driftify.config.JwtProperties;
+import com.driftify.auth.security.config.JwtProperties;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;

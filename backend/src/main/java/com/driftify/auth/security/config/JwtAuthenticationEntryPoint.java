@@ -1,4 +1,4 @@
-package com.driftify.config;
+package com.driftify.auth.security.config;
 
 import com.driftify.exception.handler.ErrorCodes;
 import com.driftify.exception.handler.ExceptionResponse;

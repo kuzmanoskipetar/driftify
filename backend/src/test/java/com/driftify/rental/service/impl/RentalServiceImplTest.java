@@ -15,7 +15,7 @@ import com.driftify.rental.repository.RentalRepository;
 import com.driftify.car.availability.service.CarAvailabilityService;
 import com.driftify.car.availability.service.CarAvailabilityValidationService;
 import com.driftify.car.service.CarValidationService;
-import com.driftify.service.PaymentService;
+import com.driftify.payment.service.PaymentService;
 import com.driftify.user.service.UserValidationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

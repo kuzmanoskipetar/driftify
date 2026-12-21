@@ -3,8 +3,8 @@ package com.driftify.payment.repository;
 import com.driftify.payment.model.Payment;
 import com.driftify.payment.model.enumeration.PaymentProvider;
 import com.driftify.payment.model.enumeration.PaymentState;
-import com.driftify.service.payment.PaymentExpirationCandidate;
-import com.driftify.service.payment.PaymentCancellationCandidate;
+import com.driftify.payment.service.PaymentExpirationCandidate;
+import com.driftify.payment.service.PaymentCancellationCandidate;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -62,7 +62,7 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     BigDecimal calculateNetSpentByRenter(@Param("renterId") Long renterId);
 
     @Query("""
-            SELECT new com.driftify.service.payment.PaymentExpirationCandidate(
+            SELECT new com.driftify.payment.service.PaymentExpirationCandidate(
                 payment.id,
                 rental.id,
                 car.id,
@@ -82,7 +82,7 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     );
 
     @Query("""
-            SELECT new com.driftify.service.payment.PaymentCancellationCandidate(
+            SELECT new com.driftify.payment.service.PaymentCancellationCandidate(
                 payment.id,
                 payment.provider,
                 payment.providerPaymentId

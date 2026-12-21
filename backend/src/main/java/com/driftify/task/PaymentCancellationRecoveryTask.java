@@ -2,8 +2,8 @@ package com.driftify.task;
 
 import com.driftify.config.PaymentCancellationRecoveryProperties;
 import com.driftify.payment.repository.PaymentRepository;
-import com.driftify.service.PaymentCancellationService;
-import com.driftify.service.payment.PaymentCancellationCandidate;
+import com.driftify.payment.service.PaymentCancellationService;
+import com.driftify.payment.service.PaymentCancellationCandidate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;

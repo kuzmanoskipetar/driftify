@@ -11,7 +11,7 @@ import com.driftify.payment.model.enumeration.PaymentProvider;
 import com.driftify.payment.model.enumeration.PaymentState;
 import com.driftify.rental.model.enumeration.RentalStatus;
 import com.driftify.car.model.enumeration.Transmission;
-import com.driftify.service.payment.PaymentExpirationCandidate;
+import com.driftify.payment.service.PaymentExpirationCandidate;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;

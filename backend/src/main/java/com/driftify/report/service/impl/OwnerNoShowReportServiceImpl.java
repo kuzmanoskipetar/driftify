@@ -20,7 +20,7 @@ import com.driftify.rental.model.enumeration.RentalStatus;
 import com.driftify.report.repository.OwnerNoShowReportRepository;
 import com.driftify.rental.repository.RentalRepository;
 import com.driftify.report.service.OwnerNoShowReportService;
-import com.driftify.service.*;
+import com.driftify.payment.service.PaymentService;
 import com.driftify.user.service.UserValidationService;
 import com.driftify.rental.service.impl.RentalStatusHistoryService;
 import lombok.RequiredArgsConstructor;

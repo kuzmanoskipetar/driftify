@@ -1,7 +1,7 @@
 package com.driftify.controller;
 
 import com.driftify.exception.handler.ExceptionResponse;
-import com.driftify.service.PaymentWebhookService;
+import com.driftify.payment.service.PaymentWebhookService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;

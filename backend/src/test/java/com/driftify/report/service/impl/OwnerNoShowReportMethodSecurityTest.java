@@ -12,7 +12,7 @@ import com.driftify.report.model.enumeration.OwnerNoShowResolutionDecision;
 import com.driftify.report.repository.OwnerNoShowReportRepository;
 import com.driftify.report.service.OwnerNoShowReportService;
 import com.driftify.rental.repository.RentalRepository;
-import com.driftify.service.*;
+import com.driftify.payment.service.PaymentService;
 import com.driftify.rental.service.impl.RentalStatusHistoryService;
 import com.driftify.user.service.UserValidationService;
 import org.junit.jupiter.api.AfterEach;

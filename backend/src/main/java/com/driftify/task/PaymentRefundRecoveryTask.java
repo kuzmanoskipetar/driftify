@@ -2,8 +2,8 @@ package com.driftify.task;
 
 import com.driftify.config.PaymentRefundRecoveryProperties;
 import com.driftify.payment.repository.PaymentRefundRepository;
-import com.driftify.service.PaymentRefundService;
-import com.driftify.service.payment.PaymentRefundRecoveryCandidate;
+import com.driftify.payment.service.PaymentRefundService;
+import com.driftify.payment.service.PaymentRefundRecoveryCandidate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;

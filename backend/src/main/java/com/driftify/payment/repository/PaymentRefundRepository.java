@@ -3,8 +3,8 @@ package com.driftify.payment.repository;
 import com.driftify.payment.model.PaymentRefund;
 import com.driftify.payment.model.enumeration.PaymentProvider;
 import com.driftify.payment.model.enumeration.RefundState;
-import com.driftify.service.payment.PaymentRefundRecoveryCandidate;
-import com.driftify.service.payment.PaymentRefundReconciliationCandidate;
+import com.driftify.payment.service.PaymentRefundRecoveryCandidate;
+import com.driftify.payment.service.PaymentRefundReconciliationCandidate;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -33,7 +33,7 @@ public interface PaymentRefundRepository extends JpaRepository<PaymentRefund, Lo
     Optional<PaymentRefund> findByIdForUpdate(@Param("refundId") Long refundId);
 
     @Query("""
-            SELECT new com.driftify.service.payment.PaymentRefundRecoveryCandidate(
+            SELECT new com.driftify.payment.service.PaymentRefundRecoveryCandidate(
                 refund.id,
                 payment.id
             )
@@ -50,7 +50,7 @@ public interface PaymentRefundRepository extends JpaRepository<PaymentRefund, Lo
     );
 
     @Query("""
-            SELECT new com.driftify.service.payment.PaymentRefundReconciliationCandidate(
+            SELECT new com.driftify.payment.service.PaymentRefundReconciliationCandidate(
                 refund.id,
                 payment.id,
                 refund.providerRefundId

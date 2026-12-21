@@ -15,7 +15,7 @@ import com.driftify.rental.model.enumeration.RentalCancellationReason;
 import com.driftify.rental.model.enumeration.RentalStatus;
 import com.driftify.rental.repository.RentalRepository;
 import com.driftify.rental.service.RentalService;
-import com.driftify.service.*;
+import com.driftify.payment.service.PaymentService;
 import com.driftify.user.service.UserValidationService;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;

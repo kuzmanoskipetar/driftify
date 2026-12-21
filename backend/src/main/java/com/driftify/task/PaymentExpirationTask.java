@@ -2,8 +2,8 @@ package com.driftify.task;
 
 import com.driftify.config.PaymentExpirationProperties;
 import com.driftify.payment.repository.PaymentRepository;
-import com.driftify.service.PaymentExpirationService;
-import com.driftify.service.payment.PaymentExpirationCandidate;
+import com.driftify.payment.service.PaymentExpirationService;
+import com.driftify.payment.service.PaymentExpirationCandidate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;

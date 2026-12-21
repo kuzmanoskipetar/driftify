@@ -1,6 +1,6 @@
-package com.driftify.task;
+package com.driftify.payment.task;
 
-import com.driftify.config.PaymentCancellationRecoveryProperties;
+import com.driftify.payment.config.PaymentCancellationRecoveryProperties;
 import com.driftify.payment.model.enumeration.PaymentProvider;
 import com.driftify.payment.repository.PaymentRepository;
 import com.driftify.payment.service.PaymentCancellationService;

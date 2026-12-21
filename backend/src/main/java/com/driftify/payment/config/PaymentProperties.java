@@ -1,4 +1,4 @@
-package com.driftify.config;
+package com.driftify.payment.config;
 
 import com.driftify.payment.model.enumeration.PaymentCurrency;
 import jakarta.validation.constraints.DecimalMax;

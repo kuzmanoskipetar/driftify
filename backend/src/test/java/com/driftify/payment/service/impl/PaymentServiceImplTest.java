@@ -1,6 +1,6 @@
 package com.driftify.payment.service.impl;
 
-import com.driftify.config.PaymentProperties;
+import com.driftify.payment.config.PaymentProperties;
 import com.driftify.exception.DuplicateResourceException;
 import com.driftify.exception.InvalidOperationException;
 import com.driftify.payment.model.Payment;

@@ -1,6 +1,6 @@
-package com.driftify.task;
+package com.driftify.payment.task;
 
-import com.driftify.config.PaymentExpirationProperties;
+import com.driftify.payment.config.PaymentExpirationProperties;
 import com.driftify.payment.model.enumeration.PaymentProvider;
 import com.driftify.payment.repository.PaymentRepository;
 import com.driftify.payment.service.PaymentExpirationService;

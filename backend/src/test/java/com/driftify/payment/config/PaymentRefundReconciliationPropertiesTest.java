@@ -1,4 +1,4 @@
-package com.driftify.config;
+package com.driftify.payment.config;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;

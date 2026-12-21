@@ -1,4 +1,4 @@
-package com.driftify.config;
+package com.driftify.payment.config;
 
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
@@ -8,8 +8,8 @@ import org.springframework.validation.annotation.Validated;
 import java.time.Duration;
 
 @Validated
-@ConfigurationProperties(prefix = "application.payment.refund-recovery")
-public record PaymentRefundRecoveryProperties(
+@ConfigurationProperties(prefix = "application.payment.refund-reconciliation")
+public record PaymentRefundReconciliationProperties(
         @NotNull
         Duration checkInterval,
 
@@ -18,19 +18,19 @@ public record PaymentRefundRecoveryProperties(
 
         @Min(
                 value = 1,
-                message = "Payment refund recovery batch size must be at least one"
+                message = "Payment refund reconciliation batch size must be at least one"
         )
         int batchSize
 ) {
 
-    public PaymentRefundRecoveryProperties {
+    public PaymentRefundReconciliationProperties {
         validatePositiveDuration(
                 checkInterval,
-                "Payment refund recovery check interval must be greater than zero"
+                "Payment refund reconciliation check interval must be greater than zero"
         );
         validatePositiveDuration(
                 retryDelay,
-                "Payment refund recovery retry delay must be greater than zero"
+                "Payment refund reconciliation retry delay must be greater than zero"
         );
     }
 

@@ -1,6 +1,6 @@
-package com.driftify.task;
+package com.driftify.payment.task;
 
-import com.driftify.config.PaymentRefundRecoveryProperties;
+import com.driftify.payment.config.PaymentRefundRecoveryProperties;
 import com.driftify.payment.repository.PaymentRefundRepository;
 import com.driftify.payment.service.PaymentRefundService;
 import com.driftify.payment.service.PaymentRefundRecoveryCandidate;

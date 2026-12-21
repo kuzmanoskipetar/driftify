@@ -5,7 +5,7 @@ import com.driftify.car.service.impl.CarValidationServiceImpl;
 import com.driftify.car.availability.service.impl.CarAvailabilityServiceImpl;
 import com.driftify.car.availability.service.impl.CarAvailabilityValidationServiceImpl;
 import com.driftify.config.ModelMapperConfig;
-import com.driftify.config.PaymentConfig;
+import com.driftify.payment.config.PaymentConfig;
 import com.driftify.exception.CarNotFoundException;
 import com.driftify.car.mapper.CarResponseMapper;
 import com.driftify.car.model.Car;

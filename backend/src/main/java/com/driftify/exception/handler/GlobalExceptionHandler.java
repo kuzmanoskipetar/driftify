@@ -1,9 +1,19 @@
 package com.driftify.exception.handler;
 
 import com.driftify.exception.*;
+import com.driftify.auth.email.exception.InvalidEmailVerificationTokenException;
+import com.driftify.auth.exception.EmailAlreadyExistsException;
+import com.driftify.auth.exception.NewPasswordDoesNotMatchException;
+import com.driftify.auth.exception.RoleNotFoundException;
+import com.driftify.auth.exception.UsernameAlreadyExistsException;
 import com.driftify.auth.login.ratelimit.exception.LoginRateLimitExceededException;
+import com.driftify.auth.passwordchange.exception.IncorrectCurrentPasswordException;
+import com.driftify.auth.passwordreset.exception.InvalidPasswordResetTokenException;
+import com.driftify.auth.refreshtoken.exception.InvalidRefreshTokenException;
 import com.driftify.payment.exception.InvalidPaymentWebhookException;
 import com.driftify.payment.exception.PaymentProviderException;
+import com.driftify.user.exception.InvalidPhoneNumberException;
+import com.driftify.user.exception.UserNotFoundException;
 import com.fasterxml.jackson.databind.exc.InvalidFormatException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;

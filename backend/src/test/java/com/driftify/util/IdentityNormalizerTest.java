@@ -1,6 +1,6 @@
 package com.driftify.util;
 
-import com.driftify.exception.InvalidPhoneNumberException;
+import com.driftify.user.exception.InvalidPhoneNumberException;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;

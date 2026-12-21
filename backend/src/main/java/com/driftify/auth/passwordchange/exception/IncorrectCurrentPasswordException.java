@@ -1,4 +1,4 @@
-package com.driftify.exception;
+package com.driftify.auth.passwordchange.exception;
 
 public class IncorrectCurrentPasswordException extends RuntimeException {
 

@@ -1,7 +1,7 @@
 package com.driftify.auth.email.service.impl;
 
 import com.driftify.auth.email.config.EmailVerificationProperties;
-import com.driftify.exception.EmailDeliveryException;
+import com.driftify.auth.exception.EmailDeliveryException;
 import com.driftify.auth.email.service.EmailVerificationDeliveryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.mail.MailException;

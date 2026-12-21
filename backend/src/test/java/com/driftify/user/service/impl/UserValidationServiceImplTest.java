@@ -1,6 +1,6 @@
 package com.driftify.user.service.impl;
 
-import com.driftify.exception.UserNotFoundException;
+import com.driftify.user.exception.UserNotFoundException;
 import com.driftify.user.model.User;
 import com.driftify.user.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;

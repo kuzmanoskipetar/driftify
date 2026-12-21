@@ -1,4 +1,4 @@
-package com.driftify.exception;
+package com.driftify.auth.exception;
 
 public class EmailDeliveryException extends RuntimeException {
 

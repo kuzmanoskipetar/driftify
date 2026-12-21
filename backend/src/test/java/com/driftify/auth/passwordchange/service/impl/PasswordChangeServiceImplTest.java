@@ -1,9 +1,9 @@
 package com.driftify.auth.passwordchange.service.impl;
 
-import com.driftify.exception.IncorrectCurrentPasswordException;
+import com.driftify.auth.passwordchange.exception.IncorrectCurrentPasswordException;
 import com.driftify.exception.InvalidOperationException;
-import com.driftify.exception.NewPasswordDoesNotMatchException;
-import com.driftify.exception.UserNotFoundException;
+import com.driftify.auth.exception.NewPasswordDoesNotMatchException;
+import com.driftify.user.exception.UserNotFoundException;
 import com.driftify.user.model.User;
 import com.driftify.auth.passwordchange.dto.PasswordChangeRequest;
 import com.driftify.auth.refreshtoken.model.enumeration.RefreshTokenRevocationReason;

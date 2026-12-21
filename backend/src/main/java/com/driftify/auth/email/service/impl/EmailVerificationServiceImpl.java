@@ -1,6 +1,6 @@
 package com.driftify.auth.email.service.impl;
 
-import com.driftify.exception.InvalidEmailVerificationTokenException;
+import com.driftify.auth.email.exception.InvalidEmailVerificationTokenException;
 import com.driftify.auth.email.model.EmailVerificationToken;
 import com.driftify.user.model.User;
 import com.driftify.auth.email.repository.EmailVerificationTokenRepository;

@@ -1,4 +1,4 @@
-package com.driftify.exception;
+package com.driftify.auth.refreshtoken.exception;
 
 public class InvalidRefreshTokenException extends RuntimeException {
 

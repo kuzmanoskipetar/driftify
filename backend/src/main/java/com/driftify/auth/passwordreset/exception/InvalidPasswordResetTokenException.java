@@ -1,4 +1,4 @@
-package com.driftify.exception;
+package com.driftify.auth.passwordreset.exception;
 
 public class InvalidPasswordResetTokenException extends RuntimeException {
 

@@ -1,6 +1,6 @@
 package com.driftify.auth.refreshtoken.service.impl;
 
-import com.driftify.exception.InvalidRefreshTokenException;
+import com.driftify.auth.refreshtoken.exception.InvalidRefreshTokenException;
 import com.driftify.user.model.User;
 import com.driftify.auth.dto.AuthenticationResponse;
 import com.driftify.auth.service.JwtService;

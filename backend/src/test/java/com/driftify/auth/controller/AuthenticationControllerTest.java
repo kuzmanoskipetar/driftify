@@ -3,8 +3,8 @@ package com.driftify.auth.controller;
 import com.driftify.auth.security.filter.JwtFilter;
 import com.driftify.auth.login.ratelimit.LoginRateLimitInterceptor;
 import com.driftify.auth.login.ratelimit.LoginRateLimitWebConfig;
-import com.driftify.exception.InvalidEmailVerificationTokenException;
-import com.driftify.exception.InvalidPasswordResetTokenException;
+import com.driftify.auth.email.exception.InvalidEmailVerificationTokenException;
+import com.driftify.auth.passwordreset.exception.InvalidPasswordResetTokenException;
 import com.driftify.auth.dto.AuthenticationRequest;
 import com.driftify.auth.dto.AuthenticationResponse;
 import com.driftify.auth.passwordreset.dto.PasswordResetConfirmRequest;
@@ -543,7 +543,7 @@ class AuthenticationControllerTest {
     @Test
     void shouldPassMissingRefreshTokenCookieToServiceForSafeRejection() throws Exception {
         when(refreshTokenService.refresh(null))
-                .thenThrow(new com.driftify.exception.InvalidRefreshTokenException(
+                .thenThrow(new com.driftify.auth.refreshtoken.exception.InvalidRefreshTokenException(
                         "Refresh token is required"
                 ));
 

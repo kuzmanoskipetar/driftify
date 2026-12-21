@@ -1,6 +1,6 @@
 package com.driftify.util;
 
-import com.driftify.exception.InvalidPhoneNumberException;
+import com.driftify.user.exception.InvalidPhoneNumberException;
 import com.google.i18n.phonenumbers.NumberParseException;
 import com.google.i18n.phonenumbers.PhoneNumberUtil;
 import com.google.i18n.phonenumbers.Phonenumber.PhoneNumber;

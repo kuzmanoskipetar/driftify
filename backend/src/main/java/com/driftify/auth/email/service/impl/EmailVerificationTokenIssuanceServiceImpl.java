@@ -2,7 +2,7 @@ package com.driftify.auth.email.service.impl;
 
 import com.driftify.auth.email.config.EmailVerificationProperties;
 import com.driftify.exception.InvalidOperationException;
-import com.driftify.exception.UserNotFoundException;
+import com.driftify.user.exception.UserNotFoundException;
 import com.driftify.auth.email.model.EmailVerificationToken;
 import com.driftify.user.model.User;
 import com.driftify.auth.email.repository.EmailVerificationTokenRepository;

@@ -1,6 +1,6 @@
 package com.driftify.auth.passwordreset.service;
 
-import com.driftify.exception.EmailDeliveryException;
+import com.driftify.auth.exception.EmailDeliveryException;
 import com.driftify.auth.passwordreset.service.PasswordResetDeliveryService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

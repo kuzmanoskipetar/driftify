@@ -1,8 +1,8 @@
 package com.driftify.auth.service.impl;
 
-import com.driftify.exception.EmailAlreadyExistsException;
-import com.driftify.exception.RoleNotFoundException;
-import com.driftify.exception.UsernameAlreadyExistsException;
+import com.driftify.auth.exception.EmailAlreadyExistsException;
+import com.driftify.auth.exception.RoleNotFoundException;
+import com.driftify.auth.exception.UsernameAlreadyExistsException;
 import com.driftify.user.model.Role;
 import com.driftify.user.model.User;
 import com.driftify.auth.dto.AuthenticationRequest;

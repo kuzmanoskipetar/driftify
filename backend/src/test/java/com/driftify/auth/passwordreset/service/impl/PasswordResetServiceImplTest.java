@@ -1,7 +1,7 @@
 package com.driftify.auth.passwordreset.service.impl;
 
-import com.driftify.exception.InvalidPasswordResetTokenException;
-import com.driftify.exception.NewPasswordDoesNotMatchException;
+import com.driftify.auth.passwordreset.exception.InvalidPasswordResetTokenException;
+import com.driftify.auth.exception.NewPasswordDoesNotMatchException;
 import com.driftify.auth.passwordreset.model.PasswordResetToken;
 import com.driftify.user.model.User;
 import com.driftify.auth.passwordreset.dto.PasswordResetConfirmRequest;

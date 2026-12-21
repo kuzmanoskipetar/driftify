@@ -1,7 +1,7 @@
 package com.driftify.auth.passwordreset.service.impl;
 
 import com.driftify.auth.passwordreset.config.PasswordResetProperties;
-import com.driftify.exception.UserNotFoundException;
+import com.driftify.user.exception.UserNotFoundException;
 import com.driftify.auth.passwordreset.model.PasswordResetToken;
 import com.driftify.user.model.User;
 import com.driftify.auth.passwordreset.repository.PasswordResetTokenRepository;

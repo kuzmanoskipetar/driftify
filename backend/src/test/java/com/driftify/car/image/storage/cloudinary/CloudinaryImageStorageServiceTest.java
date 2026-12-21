@@ -2,7 +2,7 @@ package com.driftify.car.image.storage.cloudinary;
 
 import com.cloudinary.Cloudinary;
 import com.cloudinary.Uploader;
-import com.driftify.exception.ImageStorageException;
+import com.driftify.car.image.storage.exception.ImageStorageException;
 import com.driftify.car.image.storage.ImageUpload;
 import com.driftify.car.image.storage.StoredImage;
 import org.junit.jupiter.api.BeforeEach;

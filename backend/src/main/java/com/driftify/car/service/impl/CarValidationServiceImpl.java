@@ -1,6 +1,6 @@
 package com.driftify.car.service.impl;
 
-import com.driftify.exception.CarNotFoundException;
+import com.driftify.car.exception.CarNotFoundException;
 import com.driftify.exception.UnauthorizedOperationException;
 import com.driftify.car.model.Car;
 import com.driftify.car.repository.CarRepository;

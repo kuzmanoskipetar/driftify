@@ -2,7 +2,7 @@ package com.driftify.car.image.storage.cloudinary;
 
 import com.cloudinary.Cloudinary;
 import com.cloudinary.utils.ObjectUtils;
-import com.driftify.exception.ImageStorageException;
+import com.driftify.car.image.storage.exception.ImageStorageException;
 import com.driftify.car.image.storage.ImageStorageService;
 import com.driftify.car.image.storage.ImageUpload;
 import com.driftify.car.image.storage.StoredImage;

@@ -1,6 +1,6 @@
 package com.driftify.car.model.enumeration;
 
-import com.driftify.exception.InvalidTransmissionException;
+import com.driftify.car.exception.InvalidTransmissionException;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 

@@ -1,8 +1,8 @@
 package com.driftify.car.image.service.impl;
 
-import com.driftify.exception.ImageLimitExceededException;
-import com.driftify.exception.ImageStorageException;
-import com.driftify.exception.InvalidImageException;
+import com.driftify.car.image.exception.ImageLimitExceededException;
+import com.driftify.car.image.exception.InvalidImageException;
+import com.driftify.car.image.storage.exception.ImageStorageException;
 import com.driftify.car.model.Car;
 import com.driftify.car.image.model.CarImage;
 import com.driftify.car.image.dto.CarImageResponseDTO;

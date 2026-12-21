@@ -1,6 +1,6 @@
 package com.driftify.car.availability.service.impl;
 
-import com.driftify.exception.DateUnavailableException;
+import com.driftify.car.availability.exception.DateUnavailableException;
 import com.driftify.exception.InvalidOperationException;
 import com.driftify.car.model.Car;
 import com.driftify.car.availability.model.CarAvailability;

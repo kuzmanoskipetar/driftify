@@ -1,6 +1,6 @@
 package com.driftify.car.model.enumeration;
 
-import com.driftify.exception.InvalidFuelTypeException;
+import com.driftify.car.exception.InvalidFuelTypeException;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 

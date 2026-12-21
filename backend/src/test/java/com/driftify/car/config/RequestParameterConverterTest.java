@@ -1,9 +1,9 @@
 package com.driftify.car.config;
 
-import com.driftify.exception.InvalidFuelTypeException;
-import com.driftify.exception.InvalidSortDirectionException;
-import com.driftify.exception.InvalidSortFieldException;
-import com.driftify.exception.InvalidTransmissionException;
+import com.driftify.car.exception.InvalidFuelTypeException;
+import com.driftify.car.exception.InvalidSortDirectionException;
+import com.driftify.car.exception.InvalidSortFieldException;
+import com.driftify.car.exception.InvalidTransmissionException;
 import com.driftify.car.model.enumeration.FuelType;
 import com.driftify.car.model.enumeration.SortField;
 import com.driftify.car.model.enumeration.Transmission;

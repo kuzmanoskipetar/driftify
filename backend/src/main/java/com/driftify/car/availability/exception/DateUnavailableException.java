@@ -1,4 +1,4 @@
-package com.driftify.exception;
+package com.driftify.car.availability.exception;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ResponseStatus;

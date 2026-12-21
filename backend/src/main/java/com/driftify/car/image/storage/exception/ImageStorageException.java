@@ -1,4 +1,4 @@
-package com.driftify.exception;
+package com.driftify.car.image.storage.exception;
 
 public class ImageStorageException extends RuntimeException {
 

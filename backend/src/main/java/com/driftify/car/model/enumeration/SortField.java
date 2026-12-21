@@ -1,6 +1,6 @@
 package com.driftify.car.model.enumeration;
 
-import com.driftify.exception.InvalidSortFieldException;
+import com.driftify.car.exception.InvalidSortFieldException;
 import lombok.Getter;
 
 import java.util.Arrays;

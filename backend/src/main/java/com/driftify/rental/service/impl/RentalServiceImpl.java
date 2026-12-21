@@ -4,6 +4,7 @@ import com.driftify.car.availability.service.CarAvailabilityService;
 import com.driftify.car.availability.service.CarAvailabilityValidationService;
 import com.driftify.car.service.CarValidationService;
 import com.driftify.exception.*;
+import com.driftify.car.availability.exception.DateUnavailableException;
 import com.driftify.car.model.Car;
 import com.driftify.rental.model.Rental;
 import com.driftify.user.model.User;

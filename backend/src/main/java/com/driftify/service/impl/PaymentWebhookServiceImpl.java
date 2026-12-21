@@ -1,10 +1,10 @@
 package com.driftify.service.impl;
 
 import com.driftify.service.PaymentWebhookService;
-import com.driftify.service.payment.PaymentGateway;
-import com.driftify.service.payment.PaymentWebhookEvent;
-import com.driftify.service.payment.PaymentWebhookVerifier;
-import com.driftify.service.payment.ProviderPaymentSnapshot;
+import com.driftify.payment.gateway.PaymentGateway;
+import com.driftify.payment.gateway.PaymentWebhookEvent;
+import com.driftify.payment.gateway.PaymentWebhookVerifier;
+import com.driftify.payment.gateway.ProviderPaymentSnapshot;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 

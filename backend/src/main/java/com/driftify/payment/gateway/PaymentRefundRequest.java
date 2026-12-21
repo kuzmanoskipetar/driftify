@@ -1,12 +1,13 @@
-package com.driftify.service.payment;
+package com.driftify.payment.gateway;
 
 import com.driftify.payment.model.enumeration.PaymentCurrency;
 
 import java.math.BigDecimal;
 
-public record PaymentIntentRequest(
+public record PaymentRefundRequest(
+        Long refundId,
         Long paymentId,
-        Long rentalId,
+        String providerPaymentId,
         BigDecimal amount,
         PaymentCurrency currency
 ) {

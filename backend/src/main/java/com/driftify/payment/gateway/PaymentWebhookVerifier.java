@@ -1,4 +1,4 @@
-package com.driftify.service.payment;
+package com.driftify.payment.gateway;
 
 import java.util.Optional;
 

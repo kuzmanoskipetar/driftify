@@ -1,11 +1,11 @@
-package com.driftify.service.payment.stripe;
+package com.driftify.payment.stripe.gateway;
 
 import com.driftify.payment.stripe.config.StripeProperties;
 import com.driftify.exception.InvalidPaymentWebhookException;
 import com.driftify.exception.PaymentProviderException;
 import com.driftify.payment.model.enumeration.PaymentProvider;
-import com.driftify.service.payment.PaymentWebhookEvent;
-import com.driftify.service.payment.PaymentWebhookEventType;
+import com.driftify.payment.gateway.PaymentWebhookEvent;
+import com.driftify.payment.gateway.PaymentWebhookEventType;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonSyntaxException;
 import com.stripe.Stripe;

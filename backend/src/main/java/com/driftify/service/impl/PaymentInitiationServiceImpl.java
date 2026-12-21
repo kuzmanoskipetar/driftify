@@ -2,8 +2,8 @@ package com.driftify.service.impl;
 
 import com.driftify.payment.dto.PaymentIntentResponseDTO;
 import com.driftify.service.PaymentInitiationService;
-import com.driftify.service.payment.CreatedPaymentIntent;
-import com.driftify.service.payment.PaymentGateway;
+import com.driftify.payment.gateway.CreatedPaymentIntent;
+import com.driftify.payment.gateway.PaymentGateway;
 import com.driftify.service.payment.PaymentIntentPreparation;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

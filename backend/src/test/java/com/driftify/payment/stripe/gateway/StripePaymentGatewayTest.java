@@ -1,12 +1,12 @@
-package com.driftify.service.payment.stripe;
+package com.driftify.payment.stripe.gateway;
 
 import com.driftify.exception.PaymentProviderException;
 import com.driftify.payment.model.enumeration.PaymentCurrency;
 import com.driftify.payment.model.enumeration.PaymentProvider;
-import com.driftify.service.payment.CreatedPaymentIntent;
-import com.driftify.service.payment.PaymentIntentRequest;
-import com.driftify.service.payment.ProviderPaymentSnapshot;
-import com.driftify.service.payment.ProviderPaymentStatus;
+import com.driftify.payment.gateway.CreatedPaymentIntent;
+import com.driftify.payment.gateway.PaymentIntentRequest;
+import com.driftify.payment.gateway.ProviderPaymentSnapshot;
+import com.driftify.payment.gateway.ProviderPaymentStatus;
 import com.stripe.StripeClient;
 import com.stripe.exception.StripeException;
 import com.stripe.model.PaymentIntent;

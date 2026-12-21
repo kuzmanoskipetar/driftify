@@ -1,10 +1,10 @@
 package com.driftify.service.impl;
 
 import com.driftify.service.PaymentRefundService;
-import com.driftify.service.payment.PaymentGateway;
-import com.driftify.service.payment.PaymentRefundRequest;
+import com.driftify.payment.gateway.PaymentGateway;
+import com.driftify.payment.gateway.PaymentRefundRequest;
 import com.driftify.service.payment.PaymentRefundReconciliationCandidate;
-import com.driftify.service.payment.ProviderRefundSnapshot;
+import com.driftify.payment.gateway.ProviderRefundSnapshot;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 

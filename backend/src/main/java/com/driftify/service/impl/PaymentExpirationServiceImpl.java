@@ -3,9 +3,9 @@ package com.driftify.service.impl;
 import com.driftify.exception.InvalidOperationException;
 import com.driftify.service.PaymentExpirationService;
 import com.driftify.service.payment.PaymentExpirationCandidate;
-import com.driftify.service.payment.PaymentGateway;
-import com.driftify.service.payment.ProviderPaymentSnapshot;
-import com.driftify.service.payment.ProviderPaymentStatus;
+import com.driftify.payment.gateway.PaymentGateway;
+import com.driftify.payment.gateway.ProviderPaymentSnapshot;
+import com.driftify.payment.gateway.ProviderPaymentStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 

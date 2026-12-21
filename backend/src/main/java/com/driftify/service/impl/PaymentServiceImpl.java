@@ -12,7 +12,7 @@ import com.driftify.service.PaymentService;
 import com.driftify.service.event.PaymentRefundRequestedEvent;
 import com.driftify.service.event.PaymentCancellationRequestedEvent;
 import com.driftify.service.payment.PaymentCancellationCandidate;
-import com.driftify.service.payment.PaymentRefundRequest;
+import com.driftify.payment.gateway.PaymentRefundRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;

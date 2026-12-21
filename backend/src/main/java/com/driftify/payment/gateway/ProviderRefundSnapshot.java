@@ -1,13 +1,13 @@
-package com.driftify.service.payment;
+package com.driftify.payment.gateway;
 
 import com.driftify.payment.model.enumeration.PaymentProvider;
 
-public record ProviderPaymentSnapshot(
+public record ProviderRefundSnapshot(
         PaymentProvider provider,
+        String providerRefundId,
         String providerPaymentId,
-        ProviderPaymentStatus status,
+        ProviderRefundStatus status,
         long amountInMinorUnits,
-        long receivedAmountInMinorUnits,
         String currency
 ) {
 }

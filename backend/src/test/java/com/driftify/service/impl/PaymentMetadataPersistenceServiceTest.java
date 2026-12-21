@@ -11,7 +11,7 @@ import com.driftify.payment.model.enumeration.PaymentProvider;
 import com.driftify.payment.model.enumeration.PaymentState;
 import com.driftify.rental.model.enumeration.RentalStatus;
 import com.driftify.payment.repository.PaymentRepository;
-import com.driftify.service.payment.CreatedPaymentIntent;
+import com.driftify.payment.gateway.CreatedPaymentIntent;
 import com.driftify.service.payment.PaymentIntentPreparation;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

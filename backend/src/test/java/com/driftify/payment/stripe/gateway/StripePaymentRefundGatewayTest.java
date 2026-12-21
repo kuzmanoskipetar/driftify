@@ -1,11 +1,11 @@
-package com.driftify.service.payment.stripe;
+package com.driftify.payment.stripe.gateway;
 
 import com.driftify.exception.PaymentProviderException;
 import com.driftify.payment.model.enumeration.PaymentCurrency;
 import com.driftify.payment.model.enumeration.PaymentProvider;
-import com.driftify.service.payment.PaymentRefundRequest;
-import com.driftify.service.payment.ProviderRefundSnapshot;
-import com.driftify.service.payment.ProviderRefundStatus;
+import com.driftify.payment.gateway.PaymentRefundRequest;
+import com.driftify.payment.gateway.ProviderRefundSnapshot;
+import com.driftify.payment.gateway.ProviderRefundStatus;
 import com.stripe.StripeClient;
 import com.stripe.exception.StripeException;
 import com.stripe.model.Refund;

@@ -13,7 +13,7 @@ import com.driftify.payment.repository.PaymentRepository;
 import com.driftify.service.event.PaymentRefundRequestedEvent;
 import com.driftify.service.event.PaymentCancellationRequestedEvent;
 import com.driftify.service.payment.PaymentCancellationCandidate;
-import com.driftify.service.payment.PaymentRefundRequest;
+import com.driftify.payment.gateway.PaymentRefundRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

@@ -1,7 +1,7 @@
 package com.driftify.service;
 
 import com.driftify.service.payment.PaymentRefundReconciliationCandidate;
-import com.driftify.service.payment.PaymentRefundRequest;
+import com.driftify.payment.gateway.PaymentRefundRequest;
 
 public interface PaymentRefundService {
 

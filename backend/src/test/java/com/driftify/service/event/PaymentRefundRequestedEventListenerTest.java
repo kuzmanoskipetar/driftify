@@ -1,7 +1,7 @@
 package com.driftify.service.event;
 
 import com.driftify.service.PaymentRefundService;
-import com.driftify.service.payment.PaymentRefundRequest;
+import com.driftify.payment.gateway.PaymentRefundRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

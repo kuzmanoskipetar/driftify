@@ -1,4 +1,4 @@
-package com.driftify.repository;
+package com.driftify.infrastructure.persistence;
 
 import com.driftify.car.repository.CarRepository;
 import org.flywaydb.core.Flyway;

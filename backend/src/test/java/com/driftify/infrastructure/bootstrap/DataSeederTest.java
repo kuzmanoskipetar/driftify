@@ -1,4 +1,4 @@
-package com.driftify.task;
+package com.driftify.infrastructure.bootstrap;
 
 import com.driftify.user.model.Role;
 import com.driftify.user.model.User;

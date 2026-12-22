@@ -1,4 +1,4 @@
-package com.driftify.infrastructure;
+package com.driftify.infrastructure.persistence;
 
 import org.junit.jupiter.api.Test;
 import org.testcontainers.containers.PostgreSQLContainer;

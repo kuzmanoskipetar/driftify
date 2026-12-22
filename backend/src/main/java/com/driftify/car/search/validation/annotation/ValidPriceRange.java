@@ -1,6 +1,6 @@
-package com.driftify.validation.annotation;
+package com.driftify.car.search.validation.annotation;
 
-import com.driftify.validation.validator.PriceRangeValidator;
+import com.driftify.car.search.validation.validator.PriceRangeValidator;
 import jakarta.validation.Constraint;
 import jakarta.validation.Payload;
 

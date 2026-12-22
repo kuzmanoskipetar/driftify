@@ -2,8 +2,8 @@ package com.driftify.car.search.dto;
 
 import com.driftify.car.model.enumeration.FuelType;
 import com.driftify.car.model.enumeration.Transmission;
-import com.driftify.validation.annotation.ValidDateRange;
-import com.driftify.validation.annotation.ValidPriceRange;
+import com.driftify.car.search.validation.annotation.ValidDateRange;
+import com.driftify.car.search.validation.annotation.ValidPriceRange;
 import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.PositiveOrZero;

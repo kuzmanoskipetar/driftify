@@ -1,4 +1,4 @@
-package com.driftify.validation.validator;
+package com.driftify.car.search.validation.validator;
 
 import com.driftify.car.search.dto.CarSearchRequestDTO;
 import jakarta.validation.ConstraintViolation;

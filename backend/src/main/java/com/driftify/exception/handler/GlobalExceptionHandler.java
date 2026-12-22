@@ -2,6 +2,7 @@ package com.driftify.exception.handler;
 
 import com.driftify.exception.*;
 import com.driftify.car.availability.exception.DateUnavailableException;
+import com.driftify.car.availability.exception.InvalidDateRangeException;
 import com.driftify.car.exception.CarNotFoundException;
 import com.driftify.car.exception.InvalidFuelTypeException;
 import com.driftify.car.exception.InvalidSortDirectionException;
@@ -10,6 +11,7 @@ import com.driftify.car.exception.InvalidTransmissionException;
 import com.driftify.car.image.exception.ImageLimitExceededException;
 import com.driftify.car.image.exception.ImageNotFoundException;
 import com.driftify.car.image.exception.InvalidImageException;
+import com.driftify.car.search.exception.InvalidPriceRangeException;
 import com.driftify.auth.email.exception.InvalidEmailVerificationTokenException;
 import com.driftify.auth.exception.EmailAlreadyExistsException;
 import com.driftify.auth.exception.NewPasswordDoesNotMatchException;

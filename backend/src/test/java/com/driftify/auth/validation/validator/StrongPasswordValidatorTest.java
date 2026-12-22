@@ -1,4 +1,4 @@
-package com.driftify.validation.validator;
+package com.driftify.auth.validation.validator;
 
 import org.junit.jupiter.api.Test;
 

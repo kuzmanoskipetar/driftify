@@ -1,6 +1,6 @@
 package com.driftify.auth.passwordchange.dto;
 
-import com.driftify.validation.annotation.StrongPassword;
+import com.driftify.auth.validation.annotation.StrongPassword;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Getter;
 import lombok.Setter;

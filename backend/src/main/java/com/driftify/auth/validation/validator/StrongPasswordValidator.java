@@ -1,6 +1,6 @@
-package com.driftify.validation.validator;
+package com.driftify.auth.validation.validator;
 
-import com.driftify.validation.annotation.StrongPassword;
+import com.driftify.auth.validation.annotation.StrongPassword;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 

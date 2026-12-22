@@ -1,6 +1,6 @@
 package com.driftify.car.availability.service.impl;
 
-import com.driftify.exception.InvalidDateRangeException;
+import com.driftify.car.availability.exception.InvalidDateRangeException;
 import com.driftify.car.availability.repository.CarAvailabilityRepository;
 import com.driftify.car.availability.service.CarAvailabilityValidationService;
 import lombok.RequiredArgsConstructor;

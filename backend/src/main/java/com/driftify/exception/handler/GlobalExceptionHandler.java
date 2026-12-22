@@ -21,6 +21,7 @@ import com.driftify.auth.passwordreset.exception.InvalidPasswordResetTokenExcept
 import com.driftify.auth.refreshtoken.exception.InvalidRefreshTokenException;
 import com.driftify.payment.exception.InvalidPaymentWebhookException;
 import com.driftify.payment.exception.PaymentProviderException;
+import com.driftify.rental.exception.*;
 import com.driftify.user.exception.InvalidPhoneNumberException;
 import com.driftify.user.exception.UserNotFoundException;
 import com.fasterxml.jackson.databind.exc.InvalidFormatException;

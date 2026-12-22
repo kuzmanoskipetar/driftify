@@ -2,9 +2,9 @@ package com.driftify.review.service.impl;
 
 import com.driftify.exception.DuplicateResourceException;
 import com.driftify.exception.InvalidOperationException;
-import com.driftify.exception.RentalNotFoundException;
 import com.driftify.exception.ResourceNotFoundException;
 import com.driftify.exception.UnauthorizedOperationException;
+import com.driftify.rental.exception.RentalNotFoundException;
 import com.driftify.rental.model.Rental;
 import com.driftify.review.model.RenterReview;
 import com.driftify.user.model.User;

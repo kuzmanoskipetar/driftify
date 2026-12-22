@@ -5,6 +5,7 @@ import com.driftify.car.exception.CarNotFoundException;
 import com.driftify.car.model.Car;
 import com.driftify.review.model.CarReview;
 import com.driftify.rental.model.Rental;
+import com.driftify.rental.exception.RentalNotFoundException;
 import com.driftify.user.model.User;
 import com.driftify.review.dto.CarReviewRequestDTO;
 import com.driftify.review.dto.CarReviewResponseDTO;

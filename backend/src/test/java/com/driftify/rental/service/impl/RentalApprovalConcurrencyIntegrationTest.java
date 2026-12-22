@@ -5,7 +5,7 @@ import com.driftify.car.availability.service.impl.CarAvailabilityServiceImpl;
 import com.driftify.car.availability.service.impl.CarAvailabilityValidationServiceImpl;
 import com.driftify.config.ModelMapperConfig;
 import com.driftify.payment.config.PaymentConfig;
-import com.driftify.exception.InvalidStatusUpdateException;
+import com.driftify.rental.exception.InvalidStatusUpdateException;
 import com.driftify.car.model.Car;
 import com.driftify.payment.model.Payment;
 import com.driftify.rental.model.Rental;

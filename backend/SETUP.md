@@ -9,9 +9,11 @@ This guide explains how to run the Driftify Spring Boot API locally. The backend
 - A Cloudinary account and API credentials
 - A Stripe test-mode account and API key
 - Stripe CLI when testing webhook delivery locally
-- An SMTP server or a local mail catcher such as Mailpit
+- Mailpit, started through the repository's `docker-compose.yml`, for local email delivery
 
 Docker is optional. Driftify can run against a normal local PostgreSQL installation.
+If PostgreSQL is already installed locally, Compose can still be used only for
+Mailpit when a Docker-compatible runtime is available.
 
 ## 1. Create the database
 
@@ -115,6 +117,10 @@ Every variable below already has a development default. Override only the behavi
 | `PASSWORD_RESET_URL` | `http://localhost:5173/reset-password` | Frontend password-reset page |
 | `PASSWORD_RESET_SENDER` | `no-reply@driftify.local` | Password-reset email sender |
 
+The development defaults connect to Mailpit through SMTP at `localhost:1025`.
+Mailpit captures messages locally instead of delivering them to real inboxes.
+Its browser interface is available at `http://localhost:8025`.
+
 ### Scheduled maintenance and payments
 
 | Variable | Default | Purpose |
@@ -133,6 +139,23 @@ Every variable below already has a development default. Override only the behavi
 Cleanup and recovery jobs expose additional batch-size, retry-delay and retention-period overrides in `src/main/resources/application-dev.yml`. Their defaults are suitable for local development.
 
 ## 4. Start the API
+
+Start the local supporting services with a Docker-compatible runtime:
+
+```powershell
+docker compose up -d
+```
+
+If PostgreSQL already runs directly on the computer, start only Mailpit:
+
+```powershell
+docker compose up -d mailpit
+```
+
+The Compose command requires Docker Desktop or another Docker-compatible runtime.
+It cannot be executed until such a runtime is available. Running Mailpit does not
+consume an external email-provider quota and does not deliver messages to real
+email addresses.
 
 From the `backend` directory:
 
@@ -153,6 +176,12 @@ Useful development endpoints:
 - Swagger UI: `http://localhost:8081/api/v1/swagger-ui/index.html`
 - OpenAPI JSON: `http://localhost:8081/api/v1/v3/api-docs`
 - Health: `http://localhost:8081/api/v1/actuator/health`
+- Mailpit inbox: `http://localhost:8025`
+
+To verify local email delivery, register a user or request a password reset, open
+the Mailpit inbox, and use the token contained in the captured email. The current
+frontend does not yet implement the verification and password-reset pages, so the
+token can be submitted through Postman or Swagger UI.
 
 ## 5. Forward Stripe webhooks locally
 

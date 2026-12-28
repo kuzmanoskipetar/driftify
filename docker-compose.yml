@@ -7,17 +7,27 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
-        - "5432:5432"
+      - "5432:5432"
     volumes:
-        - driftify-data:/var/lib/postgresql/data
+      - driftify-data:/var/lib/postgresql/data
     networks:
-        - driftify-network
+      - driftify-network
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: driftify-mailpit
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    networks:
+      - driftify-network
     restart: unless-stopped
 
 volumes:
   driftify-data:
-      driver: local
+    driver: local
 
 networks:
-    driftify-network:
-      driver: bridge
+  driftify-network:
+    driver: bridge

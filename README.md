@@ -147,6 +147,7 @@ Deployment and production-environment guidance is available in the [backend depl
 ## Development Tools
 
 - Docker Compose
+- Mailpit
 - Testcontainers
 - JUnit 5 and Mockito
 

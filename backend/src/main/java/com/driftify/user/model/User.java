@@ -1,6 +1,6 @@
 package com.driftify.user.model;
 
-import com.driftify.model.audit.AuditableEntity;
+import com.driftify.infrastructure.persistence.audit.AuditableEntity;
 import jakarta.persistence.*;
 import lombok.*;
 import org.springframework.security.core.GrantedAuthority;

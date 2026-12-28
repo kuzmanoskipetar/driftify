@@ -1,11 +1,11 @@
 package com.driftify.car.image.repository;
 
-import com.driftify.car.model.Car;
+import com.driftify.car.listing.model.Car;
 import com.driftify.car.image.model.CarImage;
 import com.driftify.user.model.User;
-import com.driftify.model.embedded.Address;
-import com.driftify.car.model.enumeration.FuelType;
-import com.driftify.car.model.enumeration.Transmission;
+import com.driftify.car.listing.model.embedded.Address;
+import com.driftify.car.listing.model.enumeration.FuelType;
+import com.driftify.car.listing.model.enumeration.Transmission;
 import com.driftify.car.image.repository.projection.CarImageMetadataProjection;
 import com.driftify.car.image.repository.projection.CarPrimaryImageProjection;
 import org.junit.jupiter.api.Test;

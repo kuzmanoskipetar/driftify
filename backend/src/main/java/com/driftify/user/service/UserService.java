@@ -1,6 +1,6 @@
 package com.driftify.user.service;
 
-import com.driftify.car.dto.CarResponseDTO;
+import com.driftify.car.listing.dto.CarResponseDTO;
 import com.driftify.user.dto.DashboardResponseDTO;
 import com.driftify.user.dto.UserPublicResponseDTO;
 import com.driftify.user.dto.UserResponseDTO;

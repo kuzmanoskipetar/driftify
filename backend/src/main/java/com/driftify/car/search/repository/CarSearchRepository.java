@@ -1,6 +1,6 @@
 package com.driftify.car.search.repository;
 
-import com.driftify.car.model.Car;
+import com.driftify.car.listing.model.Car;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;

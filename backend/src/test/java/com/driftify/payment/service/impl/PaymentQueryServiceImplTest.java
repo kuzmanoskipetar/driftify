@@ -2,7 +2,7 @@ package com.driftify.payment.service.impl;
 
 import com.driftify.exception.ResourceNotFoundException;
 import com.driftify.exception.UnauthorizedOperationException;
-import com.driftify.car.model.Car;
+import com.driftify.car.listing.model.Car;
 import com.driftify.payment.model.Payment;
 import com.driftify.rental.model.Rental;
 import com.driftify.user.model.User;

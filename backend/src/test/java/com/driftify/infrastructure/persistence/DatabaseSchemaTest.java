@@ -1,6 +1,6 @@
 package com.driftify.infrastructure.persistence;
 
-import com.driftify.car.repository.CarRepository;
+import com.driftify.car.listing.repository.CarRepository;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

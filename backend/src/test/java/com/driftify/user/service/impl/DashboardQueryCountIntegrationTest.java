@@ -1,7 +1,7 @@
 package com.driftify.user.service.impl;
 
 import com.driftify.config.ModelMapperConfig;
-import com.driftify.car.mapper.CarResponseMapper;
+import com.driftify.car.listing.mapper.CarResponseMapper;
 import com.driftify.user.model.User;
 import com.driftify.user.service.UserService;
 import jakarta.persistence.EntityManagerFactory;

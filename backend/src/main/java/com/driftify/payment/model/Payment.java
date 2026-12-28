@@ -1,6 +1,6 @@
 package com.driftify.payment.model;
 
-import com.driftify.model.audit.CreationAuditedEntity;
+import com.driftify.infrastructure.persistence.audit.CreationAuditedEntity;
 import com.driftify.payment.model.enumeration.PaymentCurrency;
 import com.driftify.payment.model.enumeration.PaymentProvider;
 import com.driftify.payment.model.enumeration.PaymentState;

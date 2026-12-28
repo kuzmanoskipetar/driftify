@@ -1,16 +1,16 @@
 package com.driftify.car.image.repository;
 
 import com.driftify.config.ModelMapperConfig;
-import com.driftify.car.mapper.CarResponseMapper;
-import com.driftify.car.model.Car;
+import com.driftify.car.listing.mapper.CarResponseMapper;
+import com.driftify.car.listing.model.Car;
 import com.driftify.car.image.model.CarImage;
 import com.driftify.user.model.User;
-import com.driftify.car.dto.CarResponseDTO;
-import com.driftify.model.embedded.Address;
-import com.driftify.car.model.enumeration.FuelType;
-import com.driftify.car.model.enumeration.Transmission;
+import com.driftify.car.listing.dto.CarResponseDTO;
+import com.driftify.car.listing.model.embedded.Address;
+import com.driftify.car.listing.model.enumeration.FuelType;
+import com.driftify.car.listing.model.enumeration.Transmission;
 import com.driftify.car.image.repository.CarImageRepository;
-import com.driftify.car.repository.CarRepository;
+import com.driftify.car.listing.repository.CarRepository;
 import com.driftify.car.image.repository.projection.CarImageMetadataProjection;
 import jakarta.persistence.EntityManagerFactory;
 import org.hibernate.SessionFactory;

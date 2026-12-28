@@ -1,16 +1,16 @@
 package com.driftify.payment.repository;
 
-import com.driftify.car.model.Car;
+import com.driftify.car.listing.model.Car;
 import com.driftify.payment.model.Payment;
 import com.driftify.rental.model.Rental;
 import com.driftify.user.model.User;
-import com.driftify.model.embedded.Address;
-import com.driftify.car.model.enumeration.FuelType;
+import com.driftify.car.listing.model.embedded.Address;
+import com.driftify.car.listing.model.enumeration.FuelType;
 import com.driftify.payment.model.enumeration.PaymentCurrency;
 import com.driftify.payment.model.enumeration.PaymentProvider;
 import com.driftify.payment.model.enumeration.PaymentState;
 import com.driftify.rental.model.enumeration.RentalStatus;
-import com.driftify.car.model.enumeration.Transmission;
+import com.driftify.car.listing.model.enumeration.Transmission;
 import com.driftify.payment.service.PaymentExpirationCandidate;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

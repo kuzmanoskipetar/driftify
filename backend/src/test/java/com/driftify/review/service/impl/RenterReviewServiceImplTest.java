@@ -1,7 +1,7 @@
 package com.driftify.review.service.impl;
 
 import com.driftify.exception.*;
-import com.driftify.car.model.Car;
+import com.driftify.car.listing.model.Car;
 import com.driftify.rental.model.Rental;
 import com.driftify.rental.exception.RentalNotFoundException;
 import com.driftify.review.model.RenterReview;

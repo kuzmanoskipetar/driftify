@@ -1,6 +1,6 @@
 package com.driftify.util;
 
-import com.driftify.car.model.enumeration.SortField;
+import com.driftify.car.listing.model.enumeration.SortField;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.data.domain.Pageable;

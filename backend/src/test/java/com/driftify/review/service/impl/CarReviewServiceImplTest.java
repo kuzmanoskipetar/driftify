@@ -1,8 +1,8 @@
 package com.driftify.review.service.impl;
 
 import com.driftify.exception.*;
-import com.driftify.car.exception.CarNotFoundException;
-import com.driftify.car.model.Car;
+import com.driftify.car.listing.exception.CarNotFoundException;
+import com.driftify.car.listing.model.Car;
 import com.driftify.review.model.CarReview;
 import com.driftify.rental.model.Rental;
 import com.driftify.rental.exception.RentalNotFoundException;
@@ -13,7 +13,7 @@ import com.driftify.rental.model.enumeration.RentalStatus;
 import com.driftify.review.repository.CarReviewRepository;
 import com.driftify.rental.repository.RentalRepository;
 import com.driftify.review.repository.projection.RatingStats;
-import com.driftify.car.service.CarValidationService;
+import com.driftify.car.listing.service.CarValidationService;
 import com.driftify.user.service.UserValidationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

@@ -2,7 +2,7 @@ package com.driftify.car.availability.service.impl;
 
 import com.driftify.car.availability.exception.DateUnavailableException;
 import com.driftify.exception.InvalidOperationException;
-import com.driftify.car.model.Car;
+import com.driftify.car.listing.model.Car;
 import com.driftify.car.availability.model.CarAvailability;
 import com.driftify.car.availability.dto.CarAvailabilityBlockResponseDTO;
 import com.driftify.car.availability.dto.CarAvailabilityConflictPreviewResponseDTO;
@@ -14,7 +14,7 @@ import com.driftify.car.availability.repository.CarAvailabilityRepository;
 import com.driftify.rental.repository.RentalRepository;
 import com.driftify.car.availability.service.CarAvailabilityService;
 import com.driftify.car.availability.service.CarAvailabilityValidationService;
-import com.driftify.car.service.CarValidationService;
+import com.driftify.car.listing.service.CarValidationService;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.springframework.data.domain.Page;

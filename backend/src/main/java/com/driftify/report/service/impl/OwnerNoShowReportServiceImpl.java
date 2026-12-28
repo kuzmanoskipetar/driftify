@@ -1,7 +1,7 @@
 package com.driftify.report.service.impl;
 
 import com.driftify.car.availability.service.CarAvailabilityService;
-import com.driftify.car.service.CarValidationService;
+import com.driftify.car.listing.service.CarValidationService;
 import com.driftify.exception.DuplicateResourceException;
 import com.driftify.exception.InvalidOperationException;
 import com.driftify.exception.ResourceNotFoundException;

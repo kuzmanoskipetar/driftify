@@ -9,7 +9,7 @@ import com.driftify.payment.repository.PaymentRepository;
 import com.driftify.rental.repository.RentalRepository;
 import com.driftify.rental.service.impl.RentalStatusHistoryService;
 import com.driftify.car.availability.service.CarAvailabilityService;
-import com.driftify.car.service.CarValidationService;
+import com.driftify.car.listing.service.CarValidationService;
 import com.driftify.payment.service.PaymentExpirationCandidate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

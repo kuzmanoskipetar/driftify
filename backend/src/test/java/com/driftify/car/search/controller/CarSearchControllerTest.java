@@ -1,10 +1,10 @@
 package com.driftify.car.search.controller;
 
 import com.driftify.auth.security.filter.JwtFilter;
-import com.driftify.car.dto.CarResponseDTO;
+import com.driftify.car.listing.dto.CarResponseDTO;
 import com.driftify.car.search.dto.CarSearchRequestDTO;
-import com.driftify.car.model.enumeration.FuelType;
-import com.driftify.car.model.enumeration.Transmission;
+import com.driftify.car.listing.model.enumeration.FuelType;
+import com.driftify.car.listing.model.enumeration.Transmission;
 import com.driftify.car.search.service.CarSearchService;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;

@@ -1,7 +1,7 @@
 package com.driftify.car.image.model;
 
-import com.driftify.model.audit.CreationAuditedEntity;
-import com.driftify.car.model.Car;
+import com.driftify.infrastructure.persistence.audit.CreationAuditedEntity;
+import com.driftify.car.listing.model.Car;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;

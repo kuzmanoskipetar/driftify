@@ -1,8 +1,8 @@
 package com.driftify.rental.model;
 
-import com.driftify.car.model.Car;
+import com.driftify.car.listing.model.Car;
 import com.driftify.user.model.User;
-import com.driftify.model.audit.CreationAuditedEntity;
+import com.driftify.infrastructure.persistence.audit.CreationAuditedEntity;
 import com.driftify.payment.model.enumeration.PaymentStatus;
 import com.driftify.rental.model.enumeration.RentalStatus;
 import jakarta.persistence.*;

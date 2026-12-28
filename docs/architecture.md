@@ -21,6 +21,21 @@ The frontend never connects directly to PostgreSQL. It communicates through the 
 
 ## Application structure
 
+Driftify uses **package-by-feature** organization inside a single Spring Boot
+application. Major business areas such as `auth`, `car`, `rental`, `payment`,
+`review` and `user` own their complete vertical slice: HTTP controllers, DTOs,
+application services, persistence repositories, entities and feature-specific
+exceptions. Larger areas can contain smaller feature modules; for example,
+`car` contains `listing`, `availability`, `image` and `search`.
+
+Feature-specific provider adapters remain with the feature that owns them:
+Stripe integration belongs to `payment`, while Cloudinary integration belongs
+to `car.image`. Truly shared technical concerns live outside the business
+packages. Application-wide configuration and global exception handling have
+dedicated packages, while reusable persistence support and bootstrapping belong
+under `infrastructure`. This keeps the project navigable without splitting the
+portfolio application into separately deployed services.
+
 ```text
 HTTP request
     |

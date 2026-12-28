@@ -156,19 +156,34 @@ Deployment and production-environment guidance is available in the [backend depl
 
 ```text
 backend/
-├── config/
-├── controller/
-├── service/
-├── repository/
-├── model/
-├── exception/
-└── task/
+└── src/main/java/com/driftify/
+    ├── auth/              authentication, tokens and account security
+    ├── car/
+    │   ├── listing/       core listing management
+    │   ├── availability/  availability and conflict previews
+    │   ├── image/         image metadata and Cloudinary orchestration
+    │   └── search/        car-search queries
+    ├── rental/            rental lifecycle and status history
+    ├── payment/           payments, webhooks and refunds
+    ├── review/            car and renter reviews
+    ├── report/            owner no-show reports
+    ├── user/              profiles, roles and dashboards
+    ├── infrastructure/    shared persistence and bootstrapping
+    ├── config/            application-wide configuration
+    ├── exception/         global exception handling
+    └── util/              shared utilities
 
 frontend/
 ├── src/
 ├── public/
 └── assets/
 ```
+
+The backend is a modular monolith organized primarily by business feature. Each
+feature owns its controllers, DTOs, services, repositories, entities and
+feature-specific exceptions. Feature-specific provider adapters remain with
+their owning feature, while truly shared infrastructure stays in focused
+top-level packages.
 
 ---
 

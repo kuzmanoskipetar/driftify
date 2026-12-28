@@ -5,7 +5,7 @@ This guide explains how to run the Driftify Spring Boot API locally. The backend
 ## Prerequisites
 
 - Java 17
-- PostgreSQL 17, either installed locally or started with the repository's `docker-compose.yml`
+- PostgreSQL, either installed locally or started with the repository's `docker-compose.yml` (PostgreSQL 17)
 - A Cloudinary account and API credentials
 - A Stripe test-mode account and API key
 - Stripe CLI when testing webhook delivery locally
@@ -15,9 +15,15 @@ Docker is optional. Driftify can run against a normal local PostgreSQL installat
 If PostgreSQL is already installed locally, Compose can still be used only for
 Mailpit when a Docker-compatible runtime is available.
 
+Compose and the CI database service use PostgreSQL 17. The committed Testcontainers
+tests use PostgreSQL 16. Local application startup has also been verified on
+PostgreSQL 14.4; this is not a guarantee that every PostgreSQL version is tested.
+
 ## 1. Create the database
 
-Create an empty PostgreSQL database. Flyway owns the schema and applies every migration when the application starts.
+For a local PostgreSQL installation, create an empty database. If using Compose,
+its PostgreSQL service creates `POSTGRES_DB` when initializing a new data volume.
+Flyway owns the schema and applies every migration when the application starts.
 
 Example values used throughout this guide:
 
@@ -68,6 +74,10 @@ $env:STRIPE_WEBHOOK_SECRET = "whsec_..."
 ```
 
 These assignments affect only that PowerShell process. IntelliJ run configurations need the same values in their Environment variables field.
+
+A root `.env` file can supply variables to Docker Compose, but Spring Boot does
+not automatically load that file. Supply the API variables through its terminal
+environment or IntelliJ run configuration as shown above.
 
 ## 3. Optional configuration
 
@@ -140,7 +150,7 @@ Cleanup and recovery jobs expose additional batch-size, retry-delay and retentio
 
 ## 4. Start the API
 
-Start the local supporting services with a Docker-compatible runtime:
+From the repository root, start the local supporting services with a Docker-compatible runtime:
 
 ```powershell
 docker compose up -d
@@ -183,6 +193,14 @@ the Mailpit inbox, and use the token contained in the captured email. The curren
 frontend does not yet implement the verification and password-reset pages, so the
 token can be submitted through Postman or Swagger UI.
 
+If the API starts but health reports `DOWN` with the `mail` component down, check
+that Mailpit is running and reachable at the configured SMTP host and port.
+Successful API startup alone does not confirm that email delivery is available.
+
+Hibernate detects the database dialect through JDBC. Open Session in View is
+disabled, so services must load the data needed for response DTOs within their
+transactions; response serialization should not issue additional database queries.
+
 ## 5. Forward Stripe webhooks locally
 
 The API cannot receive Stripe webhooks through `localhost` without a forwarding process. Authenticate Stripe CLI with the same sandbox used by `STRIPE_SECRET_KEY`, then run:
@@ -201,7 +219,19 @@ The committed integration tests use Testcontainers and PostgreSQL:
 .\mvnw.cmd test
 ```
 
-Testcontainers must be able to start a PostgreSQL container through Docker or a compatible remote runtime. Unit and web-slice tests do not require a running database, but a full Maven test run includes integration tests that do.
+Testcontainers must be able to start a PostgreSQL container through Docker or a
+compatible remote runtime. Unit and web-slice tests do not require a running database.
+
+The full suite also includes `DriftifyApplicationTests.contextLoads`, which starts
+the application using the default `dev` profile. It needs the startup environment
+variables listed above and a reachable PostgreSQL database. Use a separate,
+disposable database such as `driftify_ci` for this test run: Flyway migrations and
+administrator seeding run when its application context starts. Do not point the
+full suite at a database containing data you want to preserve. GitHub Actions
+provides this separate database and placeholder provider credentials automatically.
+
+The placeholder provider credentials used by CI are sufficient for context
+creation; they do not verify real Stripe, Cloudinary or SMTP connectivity.
 
 The `test` profile intentionally uses:
 

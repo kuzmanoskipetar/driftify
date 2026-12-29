@@ -71,8 +71,6 @@ public class JwtFilter extends OncePerRequestFilter {
                 }
             }
 
-            filterChain.doFilter(request, response);
-
         } catch (JwtException | IllegalArgumentException exception) {
             SecurityContextHolder.clearContext();
 
@@ -81,10 +79,14 @@ public class JwtFilter extends OncePerRequestFilter {
                     response,
                     new BadCredentialsException("Invalid or expired access token", exception)
             );
+            return;
 
         } catch (AuthenticationException exception) {
             SecurityContextHolder.clearContext();
             authenticationEntryPoint.commence(request, response, exception);
+            return;
         }
+
+        filterChain.doFilter(request, response);
     }
 }

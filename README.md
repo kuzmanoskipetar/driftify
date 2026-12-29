@@ -2,63 +2,75 @@
 
 [![Backend CI](https://github.com/kuzmanoskipetar/driftify/actions/workflows/backend-ci.yml/badge.svg)](https://github.com/kuzmanoskipetar/driftify/actions/workflows/backend-ci.yml)
 
-A full-stack peer-to-peer car rental platform inspired by modern sharing-economy applications such as Turo and Airbnb.
+A peer-to-peer car rental platform built with Java 17, Spring Boot and PostgreSQL.
 
-Driftify enables users to list their vehicles for rent, manage availability, search available cars, create rental bookings, and leave reviews after completed rentals. The project is being developed as a portfolio application focused on real-world backend engineering, secure authentication, RESTful API development, and scalable application architecture.
+**Backend milestone complete · React frontend in development**
 
----
+Driftify lets users list vehicles, manage availability, book rentals, pay through Stripe and review completed rentals. This portfolio project focuses on backend engineering: concurrent booking workflows, secure authentication, external-service integration and recovery when payment operations fail.
 
-# Features
-
-## Authentication & Authorization
-
-- User registration and login
-- JWT-based authentication
-- Role-based authorization
-- Secure API access
-
-## Vehicle Management
-
-- Create vehicle listings
-- Update vehicle information
-- Vehicle image management
-- Availability scheduling
-- Vehicle ownership validation
-
-## Rental Workflow
-
-- Create rental requests
-- Availability conflict prevention
-- Rental status management
-- Owner and renter access control
-- Protection against self-rentals
-
-## Search & Discovery
-
-- Vehicle search functionality
-- Filtering support
-- Sorting capabilities
-- Price range validation
-
-## Reviews & Feedback
-
-- Create reviews
-- Retrieve reviews
-- Rental-based review system
-
-## Reliability & Validation
-
-- Global exception handling
-- Custom business exceptions
-- DTO-based API design
-- Input validation
-- Business rule enforcement
+Start with the [backend setup guide](backend/SETUP.md), explore the [architecture](docs/architecture.md), or try the [API examples and Postman collection](docs/api-examples.md).
 
 ---
 
-# Architecture
+## Features
+
+### Authentication & Authorization
+
+- Registration, email verification and password reset
+- Short-lived JWT access tokens with issuer and audience validation
+- Hashed refresh tokens with rotation, reuse detection and revocation
+- Role-based authorization and resource ownership checks
+- Account lockout, per-IP login rate limiting and explicit CORS configuration
+
+### Vehicle Management
+
+- Create, update and soft-delete vehicle listings
+- Cloudinary image storage with metadata persisted in PostgreSQL
+- Availability scheduling and maintenance-date blocking
+- Conflict previews with counts and paginated affected rental requests
+
+### Rental Workflow
+
+- Rental requests, owner approval, pickup, return and completion
+- Pessimistic locking and database constraints to protect concurrent operations
+- Recorded status transitions with cancellation reasons and actors
+- Scheduled no-show handling and administrator resolution of owner no-show reports
+- Owner and renter access control, including protection against self-rentals
+
+### Payments & Refunds
+
+- Stripe PaymentIntent creation and verified webhook processing
+- Idempotent provider requests and duplicate webhook handling
+- Payment deadlines and automatic expiration of eligible unpaid rentals
+- Refund workflows and scheduled reconciliation and recovery
+- External provider calls separated from database transactions that hold locks
+
+### Search & Discovery
+
+- Vehicle filtering, sorting and pagination
+- Date and price-range validation
+- Owner and renter dashboard statistics
+
+### Reviews & Feedback
+
+- Separate car and renter reviews tied to eligible rentals
+- Review eligibility and duplicate-review protection
+
+### Reliability & Validation
+
+- Flyway-managed schema with database constraints
+- Validated request DTOs and consistent API error responses
+- Unit, MVC, PostgreSQL repository and concurrency tests
+- GitHub Actions CI with Testcontainers and downloadable JaCoCo reports
+- Health checks and application metrics
+
+---
+
+## Architecture
 
 The backend is a modular monolith with layered request handling and explicit boundaries around external providers:
+
+It targets one application instance. Scheduled jobs and in-memory rate limiting follow that deployment model.
 
 ```text
 HTTP / Security
@@ -76,7 +88,7 @@ See the [architecture guide](docs/architecture.md) for the system context, major
 
 ---
 
-# Domain Model
+## Domain Model
 
 Core entities include:
 
@@ -99,7 +111,7 @@ See the [data-model guide](docs/data-model.md) for detailed domain diagrams, fie
 
 ---
 
-# Rental Lifecycle
+## Rental Lifecycle
 
 ![Driftify rental lifecycle](docs/diagrams/driftify-rental-lifecycle.svg)
 
@@ -107,7 +119,7 @@ See the [rental-lifecycle guide](docs/rental-lifecycle.md) for transition actors
 
 ---
 
-# API Documentation
+## API Documentation
 
 - [API examples and Postman workflow](docs/api-examples.md)
 - [Postman collection](postman/Driftify.postman_collection.json)
@@ -118,11 +130,11 @@ Deployment and production-environment guidance is available in the [backend depl
 
 ---
 
-# Tech Stack
+## Tech Stack
 
-## Backend
+### Backend
 
-- Java
+- Java 17
 - Spring Boot
 - Spring Security
 - Spring Data JPA
@@ -135,25 +147,26 @@ Deployment and production-environment guidance is available in the [backend depl
 - Springdoc OpenAPI
 - Maven
 
-## Database
+### Database
 
 - PostgreSQL
 
-## Frontend
+### Frontend (in development)
 
 - React
 - Vite
 
-## Development Tools
+### Development Tools
 
 - Docker Compose
 - Mailpit
 - Testcontainers
 - JUnit 5 and Mockito
+- GitHub Actions and JaCoCo
 
 ---
 
-# Project Structure
+## Project Structure
 
 ```text
 backend/
@@ -188,55 +201,57 @@ top-level packages.
 
 ---
 
-# Current Status
+## Current Status
 
-The backend implementation currently includes:
+The planned backend portfolio milestone is complete. GitHub Actions builds the application and runs the automated tests, including PostgreSQL integration tests through Testcontainers. The CI badge above links to the latest results; coverage reports are available as workflow artifacts.
 
-- JWT authentication with rotating, hashed refresh tokens
-- Email verification, password reset and login protection
-- Vehicle, image and availability management
-- Cloudinary-backed image storage
-- Rental lifecycle, status history and no-show reporting
-- Stripe PaymentIntent, webhook, expiration and refund workflows
-- Separate car and renter review systems
-- Search, dashboard and conflict-preview queries
-- Flyway-managed PostgreSQL schema
-- OpenAPI documentation and global error handling
-- Unit, MVC, repository and concurrency tests
-- JaCoCo test coverage reports generated locally and in CI
-
-The frontend application is currently in early development and additional production-oriented features are planned.
+The React frontend is in early development. Stripe integration is exercised in test mode, and Mailpit captures local development emails. A hosted production deployment is not part of the completed milestone.
 
 ---
 
-# Remaining Portfolio Work
-
-Remaining work is primarily portfolio presentation and delivery:
+## Next Steps
 
 - Complete React frontend
 - Optional hosted deployment
-- Final security, naming, query-plan and coverage reviews
 
 ---
 
-# Running Locally
+## Running Locally
 
-## Clone Repository
+Read [backend/SETUP.md](backend/SETUP.md) first for Java 17, PostgreSQL, provider credentials, SMTP configuration and test prerequisites. Configure the required environment variables and start the supporting services before launching the API. Docker Compose is available for local PostgreSQL and Mailpit; these services can also run separately on your machine.
+
+### Clone Repository
 
 ```bash
 git clone https://github.com/kuzmanoskipetar/driftify.git
+cd driftify
 ```
 
-## Backend
+### Backend
+
+From the repository root, on Linux or macOS:
 
 ```bash
 cd backend
 ./mvnw spring-boot:run
 ```
 
-Backend prerequisites and environment variables are documented in [backend/SETUP.md](backend/SETUP.md).
+On Windows PowerShell, from the repository root:
 
-## Frontend
+```powershell
+cd backend
+.\mvnw.cmd spring-boot:run
+```
+
+Once the API starts, open Swagger UI at `http://localhost:8081/api/v1/swagger-ui/index.html`. With Mailpit running, its development inbox is at `http://localhost:8025`.
+
+### Tests
+
+From `backend`, run `./mvnw clean verify` (or `.\mvnw.cmd clean verify` on Windows). The full suite requires a Docker-compatible runtime for Testcontainers and the environment described in the [setup guide](backend/SETUP.md). The query-plan test is opt-in through `RUN_QUERY_PLAN_TESTS=true`.
+
+### Frontend
+
+In a separate terminal, from the repository root:
 
 ```bash
 cd frontend
@@ -246,7 +261,7 @@ npm run dev
 
 ---
 
-# Learning Goals
+## Learning Goals
 
 This project is being used to strengthen practical experience with:
 
@@ -261,7 +276,7 @@ This project is being used to strengthen practical experience with:
 
 ---
 
-# Author
+## Author
 
 Petar Kuzmanoski
 

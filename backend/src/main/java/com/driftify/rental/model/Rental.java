@@ -3,7 +3,6 @@ package com.driftify.rental.model;
 import com.driftify.car.listing.model.Car;
 import com.driftify.user.model.User;
 import com.driftify.infrastructure.persistence.audit.CreationAuditedEntity;
-import com.driftify.payment.model.enumeration.PaymentStatus;
 import com.driftify.rental.model.enumeration.RentalStatus;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.DecimalMin;
@@ -78,11 +77,6 @@ public class Rental extends CreationAuditedEntity {
     )
     @Column(nullable = false)
     private BigDecimal totalPrice;
-
-    @Builder.Default
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private PaymentStatus paymentStatus = PaymentStatus.PENDING;
 
     @Column(name = "status_updated_at")
     private LocalDateTime statusUpdatedAt;

@@ -14,7 +14,6 @@ import com.driftify.rental.dto.RentalStatusResponseDTO;
 import com.driftify.rental.dto.RentalStatusUpdateDTO;
 import com.driftify.car.listing.model.embedded.Address;
 import com.driftify.car.listing.model.enumeration.FuelType;
-import com.driftify.payment.model.enumeration.PaymentStatus;
 import com.driftify.payment.model.enumeration.PaymentState;
 import com.driftify.rental.model.enumeration.RentalStatus;
 import com.driftify.car.listing.model.enumeration.Transmission;
@@ -304,7 +303,6 @@ class RentalApprovalConcurrencyIntegrationTest {
                 .dailyRate(new BigDecimal("50.00"))
                 .totalDays(5L)
                 .totalPrice(new BigDecimal("250.00"))
-                .paymentStatus(PaymentStatus.PENDING)
                 .build();
 
         return rentalRepository.saveAndFlush(rental);

@@ -1,6 +1,5 @@
 package com.driftify.rental.dto;
 
-import com.driftify.payment.model.enumeration.PaymentStatus;
 import com.driftify.rental.model.enumeration.RentalStatus;
 import lombok.*;
 
@@ -25,7 +24,6 @@ public class RentalResponseDTO {
     private BigDecimal dailyRate;
     private Long totalDays;
     private BigDecimal totalPrice;
-    private PaymentStatus paymentStatus;
     private LocalDateTime createdAt;
     private LocalDateTime statusUpdatedAt;
     private LocalDateTime pickedUpAt;

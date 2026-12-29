@@ -7,7 +7,6 @@ import com.driftify.rental.dto.RentalRequestDTO;
 import com.driftify.rental.dto.RentalResponseDTO;
 import com.driftify.rental.dto.RentalStatusResponseDTO;
 import com.driftify.rental.dto.RentalStatusUpdateDTO;
-import com.driftify.payment.model.enumeration.PaymentStatus;
 import com.driftify.rental.model.enumeration.RentalCancellationReason;
 import com.driftify.rental.model.enumeration.RentalStatus;
 import com.driftify.rental.service.RentalService;
@@ -128,6 +127,7 @@ class RentalControllerTest {
                 .andExpect(jsonPath("$.scheduledPickupAt").value("2027-01-10T14:00:00"))
                 .andExpect(jsonPath("$.scheduledReturnAt").value("2027-01-13T10:00:00"))
                 .andExpect(jsonPath("$.status").value("PENDING"))
+                .andExpect(jsonPath("$.paymentStatus").doesNotHaveJsonPath())
                 .andExpect(jsonPath("$.totalDays").value(3))
                 .andExpect(jsonPath("$.totalPrice").value(300.00));
 
@@ -229,7 +229,8 @@ class RentalControllerTest {
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.id").value(RENTAL_ID))
                 .andExpect(jsonPath("$.carId").value(CAR_ID))
-                .andExpect(jsonPath("$.renterId").value(USER_ID));
+                .andExpect(jsonPath("$.renterId").value(USER_ID))
+                .andExpect(jsonPath("$.paymentStatus").doesNotHaveJsonPath());
 
         verify(rentalService).getRentalById(USER_ID, RENTAL_ID);
     }
@@ -382,7 +383,6 @@ class RentalControllerTest {
                 .dailyRate(new BigDecimal("100.00"))
                 .totalDays(3L)
                 .totalPrice(new BigDecimal("300.00"))
-                .paymentStatus(PaymentStatus.PENDING)
                 .createdAt(LocalDateTime.of(2027, 1, 5, 10, 30))
                 .build();
     }

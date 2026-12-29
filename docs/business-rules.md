@@ -219,6 +219,12 @@ provider state, Driftify cancels an unpaid PaymentIntent or creates and tracks a
 refund for a captured payment. Driftify does not currently charge a separate
 cancellation fee.
 
+Payment status is stored only in `payments.status`; rentals do not maintain a
+second copy. Rental responses describe the rental lifecycle and do not include
+the obsolete `paymentStatus` field. The renter or owner can retrieve the current
+payment state through `GET /api/v1/payments/rentals/{rentalId}`. Before a payment
+record exists, this endpoint returns `404` rather than an invented payment state.
+
 ## 6. Rental timestamps
 
 The rental stores:

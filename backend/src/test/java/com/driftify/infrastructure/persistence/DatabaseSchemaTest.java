@@ -50,7 +50,7 @@ class DatabaseSchemaTest {
         assertNotNull(flyway.info().current());
 
         assertAll(
-                () -> assertEquals("35", flyway.info().current().getVersion().getVersion()),
+                () -> assertEquals("36", flyway.info().current().getVersion().getVersion()),
                 () -> assertEquals(0, flyway.info().pending().length)
         );
     }
@@ -80,6 +80,36 @@ class DatabaseSchemaTest {
         assertAll(
                 () -> assertEquals(0L, tokenTableCount),
                 () -> assertEquals(0L, tokenSequenceCount)
+        );
+    }
+
+    @Test
+    void shouldKeepPaymentStatusOnlyOnPayments() {
+        Long rentalPaymentStatusColumns = jdbcTemplate.queryForObject(
+                """
+                        SELECT COUNT(*)
+                        FROM information_schema.columns
+                        WHERE table_schema = 'public'
+                          AND table_name = 'rentals'
+                          AND column_name = 'payment_status'
+                        """,
+                Long.class
+        );
+
+        Long paymentStatusColumns = jdbcTemplate.queryForObject(
+                """
+                        SELECT COUNT(*)
+                        FROM information_schema.columns
+                        WHERE table_schema = 'public'
+                          AND table_name = 'payments'
+                          AND column_name = 'status'
+                        """,
+                Long.class
+        );
+
+        assertAll(
+                () -> assertEquals(0L, rentalPaymentStatusColumns),
+                () -> assertEquals(1L, paymentStatusColumns)
         );
     }
 

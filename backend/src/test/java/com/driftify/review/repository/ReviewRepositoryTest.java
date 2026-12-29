@@ -7,7 +7,6 @@ import com.driftify.review.model.RenterReview;
 import com.driftify.user.model.User;
 import com.driftify.car.listing.model.embedded.Address;
 import com.driftify.car.listing.model.enumeration.FuelType;
-import com.driftify.payment.model.enumeration.PaymentStatus;
 import com.driftify.rental.model.enumeration.RentalStatus;
 import com.driftify.car.listing.model.enumeration.Transmission;
 import com.driftify.review.repository.projection.RatingStats;
@@ -209,7 +208,6 @@ class ReviewRepositoryTest {
                 .dailyRate(new BigDecimal("50.00"))
                 .totalDays(2L)
                 .totalPrice(new BigDecimal("100.00"))
-                .paymentStatus(PaymentStatus.COMPLETED)
                 .build();
 
         return entityManager.persistAndFlush(rental);

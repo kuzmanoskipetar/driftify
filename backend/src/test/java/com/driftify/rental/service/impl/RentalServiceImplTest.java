@@ -10,7 +10,6 @@ import com.driftify.rental.dto.RentalRequestDTO;
 import com.driftify.rental.dto.RentalResponseDTO;
 import com.driftify.rental.dto.RentalStatusResponseDTO;
 import com.driftify.rental.dto.RentalStatusUpdateDTO;
-import com.driftify.payment.model.enumeration.PaymentStatus;
 import com.driftify.rental.model.enumeration.RentalCancellationReason;
 import com.driftify.rental.model.enumeration.RentalStatus;
 import com.driftify.rental.repository.RentalRepository;
@@ -902,7 +901,6 @@ class RentalServiceImplTest {
         assertEquals(3L, savedRental.getTotalDays());
         assertEquals(new BigDecimal("150.00"), savedRental.getTotalPrice());
         assertEquals(RentalStatus.PENDING, savedRental.getStatus());
-        assertEquals(PaymentStatus.PENDING, savedRental.getPaymentStatus());
 
         verify(availabilityValidationService).isCarAvailable(
                 CAR_ID,

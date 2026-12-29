@@ -10,7 +10,6 @@ import com.driftify.car.listing.model.embedded.Address;
 import com.driftify.car.listing.model.enumeration.FuelType;
 import com.driftify.payment.model.enumeration.PaymentCurrency;
 import com.driftify.payment.model.enumeration.PaymentState;
-import com.driftify.payment.model.enumeration.PaymentStatus;
 import com.driftify.rental.model.enumeration.RentalStatus;
 import com.driftify.rental.model.enumeration.RentalTransitionActorType;
 import com.driftify.car.listing.model.enumeration.Transmission;
@@ -725,7 +724,6 @@ class RentalRepositoryTest {
                 .dailyRate(new BigDecimal("50.00"))
                 .totalDays(totalDays)
                 .totalPrice(new BigDecimal(totalPrice))
-                .paymentStatus(PaymentStatus.COMPLETED)
                 .build();
 
         return entityManager.persistAndFlush(rental);
